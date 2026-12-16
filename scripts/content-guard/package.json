@@ -8,6 +8,7 @@
     "content-guard": "src/cli.mjs"
   },
   "scripts": {
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:cov": "node --test \"test/*.test.mjs\""
   }
 }
