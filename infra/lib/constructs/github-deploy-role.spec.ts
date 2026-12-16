@@ -1,7 +1,8 @@
+import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 
 import { createApp, STACK_NAME } from '../../bin/app';
-import type { CardCheckoutStack } from '../card-checkout-stack';
+import { CardCheckoutStack } from '../card-checkout-stack';
 
 const app = createApp({ PAYMENT_PROVIDER_ORIGIN: 'https://provider.example' });
 const template = Template.fromStack(app.node.findChild(STACK_NAME) as CardCheckoutStack);
@@ -26,8 +27,32 @@ describe('GitHubDeployRoleConstruct', () => {
               StringEquals: {
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
                 'token.actions.githubusercontent.com:sub':
-                  'repo:ilemarandrade/card-checkout:environment:production',
+                  'repo:ilemarandrade@49600555/card-checkout@1498577429:environment:production',
               },
+            },
+          }),
+        ],
+      },
+    });
+  });
+
+  it('accepts a context override for the subject prefix', () => {
+    const custom = new App({ context: { githubSubjectPrefix: 'repo:other@1/card-checkout@2' } });
+    const t = Template.fromStack(
+      new CardCheckoutStack(custom, 'Custom', {
+        env: { region: 'us-east-2' },
+        paymentProviderOrigin: 'https://provider.example',
+      }),
+    );
+    t.hasResourceProperties('AWS::IAM::Role', {
+      AssumeRolePolicyDocument: {
+        Statement: [
+          Match.objectLike({
+            Condition: {
+              StringEquals: Match.objectLike({
+                'token.actions.githubusercontent.com:sub':
+                  'repo:other@1/card-checkout@2:environment:production',
+              }),
             },
           }),
         ],
