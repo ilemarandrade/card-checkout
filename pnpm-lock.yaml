@@ -199,6 +199,8 @@ importers:
 
   scripts/project-status: {}
 
+  scripts/readme-sync: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':
