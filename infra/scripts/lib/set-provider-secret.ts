@@ -5,8 +5,7 @@ import { join } from 'node:path';
 import { buildProviderSecret } from './provider-secret';
 import type { CommandRunner } from './run';
 import { parseStackOutputs } from './stack-outputs';
-
-const REGION = 'us-east-1';
+import { REGION } from '../../lib/region';
 
 /** Writes the provider secret via a temp file (`file://`) so the value never appears in argv. */
 export function setProviderSecret(

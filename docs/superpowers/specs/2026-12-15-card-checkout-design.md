@@ -81,7 +81,7 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 
 **Costo estimado:** ~USD 30–45 al mes (ALB, Fargate 0.25 vCPU, RDS t4g.micro). Destruir con `cdk destroy` después de la evaluación.
 
-**Cuenta de AWS:** el usuario no tiene cuenta. **La crea él mismo el martes** (la verificación de tarjeta y teléfono es suya). Las cuentas nuevas reciben créditos del plan gratuito, que deberían cubrir el costo durante la evaluación. Región: `us-east-1` (decisión mía: más barata, con todos los servicios disponibles). Al crearla se configura una **alerta de presupuesto** de USD 20 y un usuario IAM o SSO para la CLI; nunca se usan las credenciales root. Después se corre `cdk bootstrap`.
+**Cuenta de AWS:** el usuario no tiene cuenta. **La crea él mismo el martes** (la verificación de tarjeta y teléfono es suya). Las cuentas nuevas reciben créditos del plan gratuito, que deberían cubrir el costo durante la evaluación. Región: `us-east-2` (la política de la organización de la cuenta niega los servicios de carga —CloudFormation, EC2, ECS, RDS— en `us-east-1`, que queda solo para servicios globales como CloudFront e IAM). Al crearla se configura una **alerta de presupuesto** de USD 20 y un usuario IAM o SSO para la CLI; nunca se usan las credenciales root. Después se corre `cdk bootstrap`.
 
 ## 5. Backend (`apps/api`)
 
@@ -437,7 +437,7 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 9. Merge commits sin squash.
 10. UI, README y documentación en español; código, nombres y commits en inglés.
 11. Reconciliador programado cada 5 min; un timeout del proveedor nunca libera stock.
-12. Región `us-east-1`; alerta de presupuesto de USD 20.
+12. Región `us-east-2`; alerta de presupuesto de USD 20.
 13. Errores con Problem Details (RFC 9457) y `openapi.json` versionado con chequeo de desvío en el CI.
 14. Storybook publicado en GitHub Pages; stories reutilizadas en Jest con `composeStories`.
 15. Ambiente QA en Railway y Cloudflare Pages (decidido con el usuario); Pages Function como proxy de `/api` para tener el mismo origen que producción.

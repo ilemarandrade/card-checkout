@@ -1,8 +1,7 @@
 import type { CommandRunner } from './run';
 import { parseStackOutputs } from './stack-outputs';
 import { planWebDeploy } from './web-deploy';
-
-const REGION = 'us-east-1';
+import { REGION } from '../../lib/region';
 
 /** Builds the web app with the `VITE_*` env and publishes it to S3 + CloudFront. */
 export function deployWeb(

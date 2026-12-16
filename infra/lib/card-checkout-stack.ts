@@ -6,6 +6,7 @@ import { DatabaseConstruct } from './constructs/database';
 import { GitHubDeployRoleConstruct } from './constructs/github-deploy-role';
 import { NetworkConstruct } from './constructs/network';
 import { WebDistributionConstruct } from './constructs/web-distribution';
+import { CLOUDFRONT_PREFIX_LIST_ID } from './region';
 
 export interface CardCheckoutStackProps extends StackProps {
   /** Origin (scheme + host) of the payment provider, allowed in the CSP `connect-src`. */
@@ -32,7 +33,7 @@ export class CardCheckoutStack extends Stack {
       // Placeholder: replaced below by the distribution domain once it exists.
       corsOrigin: 'https://localhost',
       cloudfrontPrefixListId: String(
-        this.node.tryGetContext('cloudfrontPrefixListId') ?? 'pl-3b927c52',
+        this.node.tryGetContext('cloudfrontPrefixListId') ?? CLOUDFRONT_PREFIX_LIST_ID,
       ),
     });
 

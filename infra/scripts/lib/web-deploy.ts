@@ -1,4 +1,5 @@
-const REGION = 'us-east-1';
+import { REGION } from '../../lib/region';
+
 const IMMUTABLE = 'public,max-age=31536000,immutable';
 
 /** Ordered `aws` commands (argument arrays, no shell) that publish the web build. */
