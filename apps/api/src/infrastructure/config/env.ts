@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { resolveDatabaseUrl } from './database-url';
+
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 export interface AppConfig {
@@ -33,9 +35,17 @@ const envSchema = z.object({
   PAYMENT_PROVIDER_TIMEOUT_MS: int.default(8000),
 });
 
+function withDatabaseUrl(raw: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  try {
+    return { ...raw, DATABASE_URL: resolveDatabaseUrl(raw) };
+  } catch {
+    return raw;
+  }
+}
+
 /** Validates the environment. On failure the error lists variable names only, never values. */
 export function parseEnv(raw: NodeJS.ProcessEnv): AppConfig {
-  const result = envSchema.safeParse(raw);
+  const result = envSchema.safeParse(withDatabaseUrl(raw));
   if (!result.success) {
     const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
     throw new Error(`Invalid environment configuration: ${names.join(', ')}`);

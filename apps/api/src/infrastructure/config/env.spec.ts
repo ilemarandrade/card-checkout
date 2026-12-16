@@ -39,4 +39,17 @@ describe('parseEnv', () => {
     expect(config.port).toBe(4000);
     expect(config.paymentProvider.timeoutMs).toBe(1500);
   });
+
+  it('builds the database url from DB_* parts', () => {
+    const raw: NodeJS.ProcessEnv = {
+      ...validEnv,
+      DB_HOST: 'h',
+      DB_NAME: 'n',
+      DB_USERNAME: 'u',
+      DB_PASSWORD: 'p',
+      DB_SSL: 'false',
+    };
+    delete raw.DATABASE_URL;
+    expect(parseEnv(raw).databaseUrl).toBe('postgresql://u:p@h:5432/n');
+  });
 });
