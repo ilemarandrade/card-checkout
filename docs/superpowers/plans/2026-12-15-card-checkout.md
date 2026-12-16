@@ -42,6 +42,7 @@
 - [ ] Crear el repo: `gh repo create card-checkout --public --source . --remote origin --push`
 - [ ] Guardar la lista de términos protegidos como secreto: `gh secret set GUARD_TERMS < .local/guard-terms.txt`
 - [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y un milestone por slice (S0–S5, tabla de abajo).
+- [x] Tablero GitHub Project `card-checkout` (#4, público, enlazado al repo, columnas Todo / In Progress / Done). Cada issue nueva se agrega con `gh project item-add 4 --owner ilemarandrade --url <issue-url>`; al abrir su PR pasa a *In Progress* y al hacer merge a *Done*.
 - [ ] **Las issues se crean de a una, al empezar cada parte**, con `gh issue create`. Una tarea partida entre slices genera una issue por slice, con solo la parte de ese slice. Cada issue lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests) y un enlace a la tarea del plan.
 - [ ] Cuando la tarea 4 esté integrada: proteger `main` (exigir PR y que pasen los checks `ci / verify` y `content-guard`).
 
