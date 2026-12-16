@@ -390,6 +390,13 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 5:** merge a `qa`, y luego `curl -s https://<proyecto>.pages.dev/api/health` → `{"status":"ok"}`. `curl -sI https://<proyecto>.pages.dev/` incluye `strict-transport-security` y `content-security-policy`. La issue queda en QA en el tablero.
 - [ ] **Paso 6:** commit `ci(infra): deploy qa environment to railway and cloudflare pages`.
 
+### Tarea 30: Docker local y imagen de producción de la API (#10)
+
+- `resolveDatabaseUrl` arma `DATABASE_URL` desde `DB_*` (SSL por defecto) y `parseEnv` lo usa.
+- `apps/api/Dockerfile` multi-stage desde la raíz del monorepo; `prod` es la última etapa.
+- `docker-compose.yml` con `db`, `api` (target `dev`), `web` y el perfil `prod-like`.
+- Job `docker` en `ci.yml`: usuario no root, sin `.env`/`.local`/pruebas en la imagen, `/api/health` 200.
+
 ### Tarea 22: Infraestructura AWS (CDK) y despliegue esqueleto (primero del día)
 
 **Agente:** infra-builder · **Etiquetas:** area:infra, type:feat · **Slice:** S0
