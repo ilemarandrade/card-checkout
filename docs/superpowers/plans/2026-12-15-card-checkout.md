@@ -42,7 +42,7 @@
 - [ ] Crear el repo: `gh repo create card-checkout --public --source . --remote origin --push`
 - [ ] Guardar la lista de términos protegidos como secreto: `gh secret set GUARD_TERMS < .local/guard-terms.txt`
 - [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y un milestone por slice (S0–S5, tabla de abajo).
-- [x] Tablero GitHub Project `card-checkout` (#4, público, enlazado al repo, columnas Todo / In Progress / Done). Cada issue nueva se agrega con `gh project item-add 4 --owner ilemarandrade --url <issue-url>`; al abrir su PR pasa a *In Progress* y al hacer merge a *Done*.
+- [x] Tablero GitHub Project `card-checkout` (#4, público, enlazado al repo, columnas Todo / In Progress / Done). Cada issue nueva se agrega con `gh project item-add 4 --owner ilemarandrade --url <issue-url>`; al abrir su PR pasa a _In Progress_ y al hacer merge a _Done_.
 - [ ] **Las issues se crean de a una, al empezar cada parte**, con `gh issue create`. Una tarea partida entre slices genera una issue por slice, con solo la parte de ese slice. Cada issue lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests) y un enlace a la tarea del plan.
 - [ ] Cuando la tarea 4 esté integrada: proteger `main` (exigir PR y que pasen los checks `ci / verify` y `content-guard`).
 
@@ -50,11 +50,12 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 ---
 
-
 ### Tarea 1: Monorepo y herramientas de calidad
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:chore · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `package.json` (raíz: `"private": true`, `"workspaces": ["apps/*","infra","scripts/*"]`, `"engines": {"node": ">=22 <23"}`)
 - Crear: `.nvmrc` (`22`), `.gitattributes` (`* text=auto eol=lf`), `.editorconfig`
 - Crear: `eslint.config.mjs` (base TS, `import/order`, `eslint-config-prettier`), `.prettierrc.json` (`singleQuote: true, semi: true, printWidth: 100, trailingComma: "all"`), `.prettierignore`
@@ -63,6 +64,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - Crear: `.env.example` con todas las variables de las tareas 5, 8, 14 y 22 sin valores
 
 **Interfaces:**
+
 - Produce: scripts raíz `lint`, `format`, `typecheck`, `test` y `test:cov` que delegan a los workspaces con `npm run <x> --workspaces --if-present`.
 
 - [ ] **Paso 1:** `git add --renormalize .` después de crear `.gitattributes`, para normalizar los finales de línea.
@@ -71,9 +73,11 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 4:** commit `chore(repo): set up npm workspaces, lint, prettier, husky and commitlint`.
 
 ### Tarea 2: Guardián de contenido (términos protegidos) y gitleaks
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `scripts/content-guard/package.json` (`"type": "module"`, `"test": "node --test"`)
 - Crear: `scripts/content-guard/src/terms.mjs`, `src/scan.mjs`, `src/sources.mjs`, `src/cli.mjs`
 - Prueba: `scripts/content-guard/test/terms.test.mjs`, `test/scan.test.mjs`
@@ -81,6 +85,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - Crear: `.gitleaks.toml` (extiende las reglas por defecto y agrega reglas para llaves con prefijo `pub_`, `prv_`, `*_events_*` e `*_integrity_*` del proveedor)
 
 **Interfaces:**
+
 - Produce: `loadTerms({ env, cwd }): string[]`. Lanza `GuardConfigError` si no hay lista. Recorta espacios e ignora líneas vacías y comentarios `#`.
 - Produce: `scanText(text: string, terms: string[]): Array<{ termIndex: number; line: number }>`, sin distinguir mayúsculas.
 - Produce: modos de la CLI `--staged | --message <file> | --history | --github`. Salida `content-guard: protected term #<n> found in <path>:<line>`, con código 1 si hay hallazgos y código 2 si falta configuración.
@@ -101,9 +106,11 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 6:** commit `feat(repo): add content guard and gitleaks hooks`.
 
 ### Tarea 3: Contexto para la IA: CLAUDE.md, agentes, skills y plantillas de GitHub
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:docs · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `CLAUDE.md` (raíz). Contenido:
   - Propósito en 3 líneas y enlace al spec y al plan.
   - Restricciones globales de este plan.
@@ -128,9 +135,11 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 3:** commit `docs(repo): add claude context, agents, skills and github templates`.
 
 ### Tarea 4: CI y worker programado del guardián
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:ci · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `.github/workflows/ci.yml`: job `verify` en `pull_request` y en `push` a `main`.
   - Servicio `postgres:16` (para la tarea 7).
   - Pasos: `setup-node` (`.nvmrc`, cache npm) → `npm ci` → `npm run lint` → `npm run typecheck` → `npm run test:cov` → `npm run build --workspaces --if-present` → `gitleaks/gitleaks-action@v2` → `node scripts/content-guard/src/cli.mjs --history` con `GUARD_TERMS: ${{ secrets.GUARD_TERMS }}`.
@@ -146,15 +155,18 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 4 (coordinador):** proteger `main` (tarea 0, último paso).
 
 ### Tarea 5: Esqueleto de la API (Nest, configuración validada, health)
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `apps/api/` (Nest CLI con `--strict`, sin la carpeta `test/` por defecto), `apps/api/jest.config.ts` (`ts-jest`, `coverageThreshold` 85, `collectCoverageFrom: ['src/**/*.ts','!src/main.ts','!src/**/*.module.ts']`), `apps/api/eslint.config.mjs` (extiende la raíz más `import/no-restricted-paths` con zonas `src/domain` ← `src/{application,infrastructure,interfaces}`, `src/application` ← `src/{infrastructure,interfaces}` y patrones prohibidos `@nestjs/*` y `@prisma/*` dentro de `src/domain` y `src/application`)
 - Crear: `apps/api/src/infrastructure/config/env.ts`, `apps/api/src/interfaces/http/health.controller.ts`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts` (prefijo global `api`)
 - Crear: `docker-compose.yml` (raíz: `postgres:16`, puerto 5432, db `card_checkout`)
 - Prueba: `apps/api/src/infrastructure/config/env.spec.ts`, `apps/api/src/interfaces/http/health.controller.spec.ts`
 
 **Interfaces:**
+
 - Produce: `parseEnv(raw: NodeJS.ProcessEnv): AppConfig` (zod). Lanza un error que lista **solo los nombres** de las variables inválidas o faltantes, nunca sus valores. `AppConfig = { port: number; databaseUrl: string; corsOrigin: string; baseFeeInCents: number; deliveryFeeInCents: number; paymentProvider: { apiUrl: string; publicKey: string; privateKey: string; integritySecret: string; timeoutMs: number } }`. Valores por defecto: `port 3000`, `timeoutMs 8000` y las tarifas de las restricciones globales.
 - Produce: el token de inyección `APP_CONFIG`.
 - Produce: `GET /api/health` → `200 { status: 'ok' }`.
@@ -169,17 +181,20 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 5:** commit `feat(api): scaffold nest app with validated config and health endpoint`.
 
 ### Tarea 6: Núcleo del dominio: Result, Money, entidades, errores y puertos
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 > Desviación del spec: `Result` vive en `domain/shared/result.ts`, y no en `application/shared`, porque las entidades también lo devuelven y `domain` no puede importar `application`.
 
 **Archivos:**
+
 - Crear: `apps/api/src/domain/shared/result.ts`, `domain/value-objects/money.ts`, `domain/value-objects/transaction-status.ts`, `domain/errors/domain-error.ts`
 - Crear: `domain/entities/product.ts`, `customer.ts`, `transaction.ts`, `delivery.ts`
 - Crear: `domain/ports/*.ts` (interfaces de abajo)
 - Prueba: `*.spec.ts` junto a cada archivo
 
 **Interfaces (producidas):**
+
 ```ts
 // domain/shared/result.ts
 type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
@@ -245,9 +260,11 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 5:** commit `feat(api): add domain core with result type, money, entities and ports`.
 
 ### Tarea 14: Esqueleto web, tokens del sistema de diseño y Storybook
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S0
 
 **Archivos:**
+
 - Crear: `apps/web/` (Vite react-ts), `apps/web/jest.config.ts` (`testEnvironment: 'jsdom'`, transform con `babel-jest` + presets env/react/ts, `moduleNameMapper` de `\.module\.css$` a `identity-obj-proxy` y de assets a un stub, `setupFilesAfterEnv` con `@testing-library/jest-dom`, umbral de cobertura 85, exclusiones de las restricciones globales)
 - Crear: `apps/web/src/design-system/tokens.css`, `reset.css`, `global.css`, `apps/web/stylelint.config.mjs` (`declaration-property-value-disallowed-list` para hex, rgb y px crudos fuera de `src/design-system/`)
 - Crear: `apps/web/src/app/router.tsx` (rutas `/`, `/checkout/summary` y `/checkout/result` con páginas placeholder), `apps/web/src/App.tsx`, `apps/web/src/main.tsx`
@@ -263,9 +280,11 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 7:** commit `feat(web): scaffold spa with design tokens, router and storybook`.
 
 ### Tarea 15: Utilidades de tarjeta y formato
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:**
+
 - Crear: `apps/web/src/lib/card.ts`, `apps/web/src/lib/format.ts`
 - Prueba: `apps/web/src/lib/card.spec.ts`, `apps/web/src/lib/format.spec.ts`
 
@@ -284,11 +303,12 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 ---
 
-
 ### Tarea 22: Infraestructura AWS (CDK) y despliegue esqueleto (primero del día)
+
 **Agente:** infra-builder · **Etiquetas:** area:infra, type:feat · **Slice:** S0
 
 **Prerrequisitos del usuario (no los hace el agente):**
+
 1. Crear la cuenta de AWS.
 2. Alerta de presupuesto de USD 20.
 3. Usuario IAM o SSO para la CLI.
@@ -296,17 +316,20 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 5. `npx cdk bootstrap aws://<cuenta>/us-east-1`.
 
 **Archivos:**
+
 - Crear: `apps/api/Dockerfile` (multi-stage `node:22-alpine`; usuario no root; `CMD` = `npx prisma migrate deploy && node dist/prisma/seed.js && node dist/main.js`; mientras no exista la tarea 7, solo `node dist/main.js`), `apps/api/.dockerignore`
 - Crear: `infra/package.json`, `infra/cdk.json`, `infra/bin/app.ts`, `infra/lib/card-checkout-stack.ts`, `infra/lib/constructs/{network,database,api-service,web-distribution}.ts`
 - Crear: `infra/scripts/set-provider-secret.mjs` (lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.mjs` (`npm run build -w apps/web` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
 - Prueba: `infra/test/card-checkout-stack.spec.ts` (`aws-cdk-lib/assertions`)
 
 **Interfaces:**
+
 - Consume: `GET /api/health` (tarea 5) para el health check del target group.
 - Produce: los outputs del stack `DistributionDomainName`, `WebBucketName`, `DistributionId`, `ApiServiceName` y `ProviderSecretArn`.
 - Lee del env en el `synth`: `PAYMENT_PROVIDER_ORIGIN` (para el `connect-src` del CSP). `cdk.context.json` está en `.gitignore`.
 
 Recursos (según §7 del spec):
+
 - VPC con 2 AZ, `natGateways: 0`, subredes `PUBLIC` y `PRIVATE_ISOLATED`.
 - RDS `postgres16` `t4g.micro`, `publiclyAccessible: false`, credenciales generadas.
 - Fargate 256/512 con `assignPublicIp: true`, imagen `ContainerImage.fromAsset('../apps/api')` y secretos de RDS y del proveedor como `ecs.Secret`.
@@ -330,16 +353,19 @@ Recursos (según §7 del spec):
 - [ ] **Paso 7:** commit `feat(infra): add cdk stack with cloudfront, alb, fargate and rds`.
 
 ### Tarea 7: Persistencia: Prisma, migraciones, seed y adaptadores
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
+
 - Crear: `apps/api/prisma/schema.prisma` (modelos de §5.3 del spec, más `Transaction.requestHash String`, `@@index([status, createdAt])`, `CHECK (stock >= 0)` en la migración SQL), `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts` (3 productos con `upsert` por `id` fijo y `imageUrl` en `/images/products/*.webp`)
 - Crear: `apps/api/src/infrastructure/persistence/prisma/prisma.service.ts`, `mappers.ts`, `prisma-{product,stock,transaction,customer,delivery}.repository.ts`, `prisma-unit-of-work.ts`
 - Prueba: `apps/api/src/infrastructure/persistence/prisma/*.spec.ts` (unitarias con `jest-mock-extended` sobre `PrismaClient`), `apps/api/test/integration/stock.int-spec.ts` (Postgres real con `DATABASE_URL`; script `test:int`, que corre en el CI con el servicio de la tarea 4)
 
 **Interfaces:**
+
 - Consume: los puertos de la tarea 6.
-- Produce: implementaciones de esos puertos. `PrismaStockRepository.reserve` usa `$executeRaw\`UPDATE "Product" SET stock = stock - ${qty}, "updatedAt" = now() WHERE id = ${id} AND stock >= ${qty}\``, y `=== 1` es éxito. `PrismaUnitOfWork.run` usa `prisma.$transaction(async tx => …)` y, si `work` devuelve `err`, lanza un `RollbackSignal` interno que atrapa y convierte de nuevo en ese `err`. Esta es la única excepción permitida y vive en `infrastructure`.
+- Produce: implementaciones de esos puertos. `PrismaStockRepository.reserve` usa `$executeRaw\`UPDATE "Product" SET stock = stock - ${qty}, "updatedAt" = now() WHERE id = ${id} AND stock >= ${qty}\``, y `=== 1`es éxito.`PrismaUnitOfWork.run`usa`prisma.$transaction(async tx => …)`y, si`work`devuelve`err`, lanza un `RollbackSignal`interno que atrapa y convierte de nuevo en ese`err`. Esta es la única excepción permitida y vive en `infrastructure`.
 
 - [ ] **Paso 1: tests que fallan.**
   - (Unit) `reserve` devuelve false cuando `$executeRaw` resuelve 0.
@@ -353,13 +379,16 @@ Recursos (según §7 del spec):
 - [ ] **Paso 6:** commit `feat(api): add prisma schema, seed and repository adapters`.
 
 ### Tarea 8: Adaptador del proveedor de pagos
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S2
 
 **Archivos:**
+
 - Crear: `apps/api/src/infrastructure/payment-provider/http-payment-gateway.ts`, `integrity-signature.ts`, `provider-status.mapper.ts`
 - Prueba: `*.spec.ts` (con `global.fetch` mockeado)
 
 **Interfaces:**
+
 - Consume: `AppConfig.paymentProvider` (tarea 5) y el puerto `PaymentGateway` (tarea 6).
 - Produce: `integritySignature(reference: string, amountInCents: number, currency: 'COP', secret: string): string`, el hex de `sha256(reference + amountInCents + currency + secret)`.
 - Produce: `HttpPaymentGateway implements PaymentGateway`.
@@ -379,14 +408,17 @@ Recursos (según §7 del spec):
 - [ ] **Paso 5:** commit `feat(api): add payment provider http adapter with integrity signature`.
 
 ### Tarea 9: Casos de uso de lectura
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
+
 - Crear: `apps/api/src/application/use-cases/{list-products,get-product,get-product-stock,get-checkout-config,get-customer,get-delivery}.use-case.ts`
 - Crear: `apps/api/test/fakes/in-memory-*.ts` (fakes de todos los puertos, reutilizados en las tareas 10 y 11)
 - Prueba: `*.use-case.spec.ts`
 
 **Interfaces (producidas):**
+
 - `ListProducts.execute(): Promise<Result<Product[], never>>`
 - `GetProduct.execute(id)` → `PRODUCT_NOT_FOUND`
 - `GetProductStock.execute(id): Result<{ productId, available }>`
@@ -402,15 +434,19 @@ Recursos (según §7 del spec):
 - [ ] **Paso 5:** commit `feat(api): add read use cases for products, stock, checkout config, customers and deliveries`.
 
 ### Tarea 10: Caso de uso CreateTransaction (pipeline ROP)
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S3
 
 **Archivos:**
+
 - Crear: `apps/api/src/application/use-cases/create-transaction.use-case.ts`, `apps/api/src/application/use-cases/apply-final-status.ts`, `apps/api/src/application/dto/create-transaction.input.ts`, `apps/api/src/application/dto/transaction.view.ts`, `apps/api/src/application/shared/request-hash.ts`
 - Prueba: `create-transaction.use-case.spec.ts`
 
 **Interfaces:**
+
 - Consume: los puertos (tarea 6), los fakes (tarea 9) y `AppConfig` (solo las tarifas, inyectadas como números).
 - Produce:
+
 ```ts
 CreateTransactionInput { idempotencyKey: string; productId: string; quantity: number;
   customer: { fullName: string; email: string; phone: string };
@@ -424,6 +460,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   // idempotente: si ya no está PENDING devuelve la vista actual sin tocar stock.
   // APPROVED → delivery.assign(); otro → delivery.cancel() + stock.release(productId, quantity)
 ```
+
 - Referencia: `CC-${idGenerator.uuid()}`.
 - Pipeline:
   1. Buscar por idempotencyKey. Si existe con el mismo hash, `ok({replayed: true})`; si existe con otro hash, `IDEMPOTENCY_CONFLICT`.
@@ -446,14 +483,17 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(api): add create transaction use case with stock reservation and idempotency`.
 
 ### Tarea 11: Estado de la transacción y reconciliador programado
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S4
 
 **Archivos:**
+
 - Crear: `apps/api/src/application/use-cases/get-transaction-status.use-case.ts`, `reconcile-pending-transactions.use-case.ts`
 - Crear: `apps/api/src/interfaces/scheduling/reconciliation.job.ts` (`@nestjs/schedule`, `@Cron('*/5 * * * *')`)
 - Prueba: `*.spec.ts`
 
 **Interfaces (producidas):**
+
 - Consume: `applyFinalStatus` (tarea 10).
 - `GetTransactionStatus.execute(id)`: `TRANSACTION_NOT_FOUND`. Si está `PENDING` y tiene `providerTransactionId`, hace `getPayment`; si el estado es final, aplica `applyFinalStatus`. Si el gateway falla, devuelve la vista `PENDING` (no es un error para el cliente).
 - `ReconcilePendingTransactions.execute(now): Promise<Result<{ checked: number; resolved: number }, never>>`:
@@ -470,9 +510,11 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(api): add transaction status sync and scheduled reconciliation`.
 
 ### Tarea 12: Capa HTTP: controladores, DTOs, Problem Details, seguridad y Swagger
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
+
 - Crear: `apps/api/src/interfaces/http/controllers/{products,checkout,transactions,customers,deliveries}.controller.ts`
 - Crear: `apps/api/src/interfaces/http/dto/*.ts` (requests con `class-validator`; responses con `@ApiProperty` y ejemplos), `apps/api/src/interfaces/http/problem-details.ts`, `domain-error.filter.ts`, `result-to-http.ts`, `swagger.ts`, `swagger-examples.ts`
 - Crear: `apps/api/src/app.module.ts` (wiring: use cases con `useFactory` y los puertos con tokens `Symbol`)
@@ -480,21 +522,23 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - Prueba: `apps/api/src/interfaces/http/controllers/*.controller.spec.ts` (supertest con use cases sobre fakes)
 
 **Interfaces:**
+
 - Consume: todos los use cases (tareas 9–11).
 - Produce: los endpoints de §5.5 del spec. `POST /api/transactions` responde 201 (nueva) o 200 (`replayed`); exige el header `Idempotency-Key` UUID v4 (si falta o es inválido, 400 con `code: 'VALIDATION'`).
 - Produce: `toProblem(error: DomainError, instance: string): ProblemDetails` con `type: 'https://card-checkout.dev/problems/<code-kebab>'`. Mapa de códigos:
 
-| code | status |
-|---|---|
-| VALIDATION | 400 |
-| PRODUCT_NOT_FOUND, TRANSACTION_NOT_FOUND, CUSTOMER_NOT_FOUND, DELIVERY_NOT_FOUND | 404 |
-| OUT_OF_STOCK, IDEMPOTENCY_CONFLICT, INVALID_TRANSITION | 409 |
-| PAYMENT_REJECTED | 422 |
-| PAYMENT_PROVIDER_UNAVAILABLE | 502 |
-| errores no controlados | 500 (`detail` genérico, sin stack) |
-| throttler | 429 (con `Retry-After`) |
+| code                                                                             | status                             |
+| -------------------------------------------------------------------------------- | ---------------------------------- |
+| VALIDATION                                                                       | 400                                |
+| PRODUCT_NOT_FOUND, TRANSACTION_NOT_FOUND, CUSTOMER_NOT_FOUND, DELIVERY_NOT_FOUND | 404                                |
+| OUT_OF_STOCK, IDEMPOTENCY_CONFLICT, INVALID_TRANSITION                           | 409                                |
+| PAYMENT_REJECTED                                                                 | 422                                |
+| PAYMENT_PROVIDER_UNAVAILABLE                                                     | 502                                |
+| errores no controlados                                                           | 500 (`detail` genérico, sin stack) |
+| throttler                                                                        | 429 (con `Retry-After`)            |
 
-  `details.transactionId`, si existe, se expone como la extensión `transactionId` del problem.
+`details.transactionId`, si existe, se expone como la extensión `transactionId` del problem.
+
 - Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` cumple `^\+?\d{7,15}$`; `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen `MaxLength(120)` y un trim.
 - Swagger: cada operación declara **todas** sus respuestas con `examples` con nombre según §5.6 del spec (los objetos de ejemplo viven en `swagger-examples.ts`); headers `Idempotency-Key`, `Retry-After` y `X-RateLimit-*`; tags; `operationId` = `<Tag>_<accion>`; la descripción general con el flujo y el diagrama de estados.
 
@@ -515,9 +559,11 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 6:** commit `feat(api): expose rest endpoints with problem details, security middleware and swagger`.
 
 ### Tarea 13: OpenAPI versionado y prueba de completitud
+
 **Agente:** api-builder · **Etiquetas:** area:api, type:test · **Slice:** S5
 
 **Archivos:**
+
 - Crear: `apps/api/scripts/export-openapi.ts` (levanta la app con los puertos simulados, sin BD, y escribe `docs/api/openapi.json` ordenado y con indentación de 2 espacios), y el script `openapi:export` y `openapi:check` (`export` + `git diff --exit-code docs/api/openapi.json`)
 - Crear: `docs/api/openapi.json`
 - Prueba: `apps/api/src/interfaces/http/openapi-completeness.spec.ts`
@@ -533,11 +579,13 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `test(api): version openapi document and enforce response documentation`.
 
 ### Tarea 16: Átomos
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (requiere la aprobación de los tokens, tarea 14, paso 6)
 
 **Archivos:** `apps/web/src/components/atoms/<Name>/{<Name>.tsx, <Name>.module.css, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
 
 **Interfaces (producidas):**
+
 - `Button({ variant: 'primary'|'secondary'|'ghost', size?: 'md'|'lg', loading?: boolean, fullWidth?: boolean, ...ButtonHTMLAttributes })`. Con `loading` queda `disabled` y `aria-busy`.
 - `Input` (`forwardRef`, `invalid?: boolean` → `aria-invalid`).
 - `Label`.
@@ -557,11 +605,13 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(web): add atomic components with stories`.
 
 ### Tarea 17: Moléculas
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:** misma estructura en `components/molecules/` para `FormField`, `CardNumberField`, `ExpiryCvcRow`, `QuantitySelector`, `SummaryRow` y `StockIndicator`.
 
 **Interfaces (producidas):**
+
 - `FormField({ label, error?, children })`: enlaza `id`, `aria-describedby` y el error con `role="alert"`.
 - `CardNumberField({ value, onChange(digits: string), error? })`: muestra `formatCardNumber` y el `CardBrandLogo` detectado.
 - `ExpiryCvcRow({ month, year, cvc, onChange, errors })`.
@@ -578,14 +628,17 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(web): add molecules for forms, quantity and summary`.
 
 ### Tarea 18: Servicios y store de Redux
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (no requiere la aprobación de los tokens)
 
 **Archivos:**
+
 - Crear: `apps/web/src/services/api-client.ts`, `apps/web/src/services/payment-provider-client.ts`, `apps/web/src/services/types.ts`
 - Crear: `apps/web/src/features/catalog/catalog.slice.ts`, `features/checkout/checkout.slice.ts`, `features/transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
 - Prueba: `*.spec.ts` por archivo (con `fetch` mockeado y un store real)
 
 **Interfaces (producidas):**
+
 ```ts
 // services
 class ApiError extends Error { problem: ProblemDetails }
@@ -621,14 +674,17 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): add api services and redux store for checkout flow`.
 
 ### Tarea 19: Persistencia segura y rehidratación
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:**
+
 - Crear: `apps/web/src/app/persistence.ts`
 - Modificar: `apps/web/src/app/store.ts` (`createListenerMiddleware` y `preloadedState`)
 - Prueba: `apps/web/src/app/persistence.spec.ts`
 
 **Interfaces (producidas):**
+
 - `STORAGE_KEY = 'cc:checkout:v1'`.
 - `selectPersistable(state): PersistedState`, una **lista blanca explícita**: `checkout.{step, productId, quantity, customer, delivery, cardMeta, acceptance, idempotencyKey}` y `transaction.{id, status}`.
 - `loadPersistedState(storage = localStorage): Partial<RootState> | undefined`: ignora JSON inválido o con versión distinta y lo borra.
@@ -643,11 +699,13 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): persist whitelisted checkout state and rehydrate on load`.
 
 ### Tarea 20: Organismos y plantillas
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1
 
 **Archivos:** estructura atómica en `components/organisms/` para `ProductCard`, `CardForm`, `DeliveryForm`, `PaymentModal`, `SummaryBackdrop` y `TransactionResult`, y en `components/templates/` para `MobileLayout` y `CheckoutLayout`.
 
 **Interfaces (producidas):**
+
 - `ProductCard({ product, onPay(quantity) })`: imagen con `width`, `height`, `loading="lazy"`, `decoding="async"` y `srcSet`; el botón "Pagar con tarjeta de crédito" queda deshabilitado si el stock es 0.
 - `CardForm` y `DeliveryForm`: controlados, con `onSubmit(values)`. La validación usa las utilidades de la tarea 15 y muestra estos mensajes exactos:
   - "Número de tarjeta inválido"
@@ -673,9 +731,11 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): add checkout organisms and layout templates`.
 
 ### Tarea 21: Páginas, flujo de 5 pasos y recuperación
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1
 
 **Archivos:**
+
 - Crear: `apps/web/src/pages/ProductPage.tsx`, `SummaryPage.tsx`, `ResultPage.tsx` (con sus `.module.css`)
 - Modificar: `apps/web/src/app/router.tsx` (guards: `/checkout/summary` exige `cardMeta`; `/checkout/result` exige `transaction.id`; si falta, redirige a `/`), `App.tsx` (al montar, si `step === 'RESULT' && status === 'PENDING'`, despacha `pollTransaction`)
 - Crear: `apps/web/public/images/products/*.webp` (3 imágenes, cada una de menos de 200 KB, a 1x y 2x)
@@ -696,15 +756,18 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 6:** commit `feat(web): wire five-step checkout pages with guards and recovery`.
 
 ### Tarea 24: Verificador determinista de la rúbrica
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S5
 
 **Archivos:**
+
 - Crear: `scripts/rubric-check/package.json` (`"type": "module"`, `node --test`), `src/index.mjs`, `src/report.mjs`, `src/checks/*.mjs` (un archivo por fila de la tabla §10 del spec)
 - Crear: `.claude/skills/rubric-check/SKILL.md` (corre `npm run rubric`, lee `rubric-report.json` y por cada FAIL propone la issue o tarea que lo resuelve; nunca edita código), y el script raíz `"rubric": "node scripts/rubric-check/src/index.mjs"`
 - Modificar: `.github/workflows/ci.yml` (paso `npm run rubric -- --offline`)
 - Prueba: `scripts/rubric-check/test/*.test.mjs` con directorios fixture
 
 **Interfaces (producidas):**
+
 - `Check { id: string; title: string; points: number; kind: 'base'|'bonus'; online: boolean; run(ctx): Promise<{ status: 'PASS'|'FAIL'|'MANUAL'; evidence: string }> }`
 - `ctx = { root, git(args): string, fetch, deployUrl /* de README "URL de la app" o env DEPLOY_URL */, terms /* loadTerms de la tarea 2 */ }`
 - Salida: una tabla en stdout ordenada por `id`, `rubric-report.json` (ignorado por git) y código 1 si algún check `base` da FAIL. Con `--offline`, los checks `online` salen como `MANUAL`.
@@ -722,11 +785,12 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 ---
 
-
 ### Tarea 23: Pipelines de despliegue y Storybook en GitHub Pages
+
 **Agente:** infra-builder · **Etiquetas:** area:infra, type:ci · **Slice:** S5
 
 **Archivos:**
+
 - Crear: `.github/workflows/storybook.yml` (en `push` a `main` con cambios en `apps/web/**`: `build-storybook` → `actions/upload-pages-artifact` → `actions/deploy-pages`)
 - Crear: `.github/workflows/deploy.yml` (en `push` a `main` después de `ci`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `repo:<owner>/card-checkout:ref:refs/heads/main`; corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
 - Modificar: `infra/lib/card-checkout-stack.ts` (proveedor OIDC y el rol)
@@ -736,9 +800,11 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 3:** commit `ci: add storybook pages and oidc deploy pipelines`.
 
 ### Tarea 25: README, ADRs y diagramas
+
 **Agente:** infra-builder (redacción) con revisión de `code-reviewer` · **Etiquetas:** area:repo, type:docs · **Slice:** S5
 
 **Archivos:**
+
 - Modificar: `README.md`, con estas secciones **exactas** (las verifica `rubric-check`):
   - `## Descripción`
   - `## URLs` (con las líneas `URL de la app:`, `URL de la API:`, `Swagger:` y `Storybook:`)
@@ -758,6 +824,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 3:** commit `docs: complete readme with architecture, data model, coverage and adrs`.
 
 ### Tarea 26: Verificación final en producción
+
 **Agente:** rubric-auditor (diagnóstico) y el agente dueño de cada hallazgo (corrección) · **Etiquetas:** area:repo, type:test · **Slice:** S5
 
 - [ ] **Paso 1:** `DEPLOY_URL=https://<dominio> npm run rubric` → todos los ítems base en PASS y "Flujo completo" en MANUAL.
@@ -771,6 +838,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `test: record final verification results`.
 
 ### Tarea 27 (opcional, solo si sobra tiempo): e2e del camino feliz con Cypress
+
 **Agente:** web-builder · **Etiquetas:** area:web, type:test · **Slice:** S5
 
 **Archivos:** `apps/web/cypress.config.ts`, `apps/web/cypress/e2e/checkout.cy.ts` y el script `e2e` (`baseUrl` = `DEPLOY_URL`).
@@ -783,15 +851,15 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 ## Orden por slices verticales
 
-Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con *(parte)* se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
+Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con _(parte)_ se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
 
-| Slice | Resultado visible | Tareas |
-|---|---|---|
-| **S0 Fundación y despliegue esqueleto** | Página vacía en CloudFront que llama a `/api/health` en ECS | 1 → 2 → 3 → 4 → 5 → 14 → 22 |
-| **S1 Catálogo** | Pantalla 1: productos con stock reales desde RDS | 6 → 7 → 9 *(parte: ListProducts, GetProduct, GetProductStock)* → 12 *(parte: products, stock, Problem Details, Swagger base)* → 16 → 17 *(parte: QuantitySelector, StockIndicator)* → 18 *(parte: catalog slice, getProducts)* → 20 *(parte: ProductCard, MobileLayout)* → 21 *(parte: ProductPage)* → deploy |
-| **S2 Datos de pago y entrega** | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh | 8 *(parte: getAcceptance)* → 9 *(parte: GetCheckoutConfig)* → 12 *(parte: checkout/config)* → 15 → 17 *(parte: FormField, CardNumberField, ExpiryCvcRow)* → 18 *(parte: checkout slice, tokenizeCard)* → 19 → 20 *(parte: CardForm, DeliveryForm, PaymentModal)* → deploy |
-| **S3 Pago** | Pantalla 3: resumen en backdrop y cobro real en el sandbox | 8 *(parte: createCardPayment)* → 10 → 12 *(parte: POST /transactions)* → 17 *(parte: SummaryRow)* → 18 *(parte: submitPayment)* → 20 *(parte: SummaryBackdrop, CheckoutLayout)* → 21 *(parte: SummaryPage)* → deploy |
-| **S4 Resultado y conciliación** | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación | 8 *(parte: getPayment, findPaymentByReference)* → 11 → 9 *(parte: GetCustomer, GetDelivery)* → 12 *(parte: transactions/:id, customers, deliveries)* → 18 *(parte: pollTransaction)* → 20 *(parte: TransactionResult)* → 21 *(parte: ResultPage, guards, recuperación)* → deploy |
-| **S5 Calidad y entrega** | Todo verificado y documentado | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo) |
+| Slice                                   | Resultado visible                                                                     | Tareas                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S0 Fundación y despliegue esqueleto** | Página vacía en CloudFront que llama a `/api/health` en ECS                           | 1 → 2 → 3 → 4 → 5 → 14 → 22                                                                                                                                                                                                                                                                                   |
+| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                      | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
+| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
+| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                            | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
+| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación           | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
+| **S5 Calidad y entrega**                | Todo verificado y documentado                                                         | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
 
 Cada parte: issue → rama → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR → CI en verde → merge.

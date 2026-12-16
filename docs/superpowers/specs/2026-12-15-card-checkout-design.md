@@ -14,29 +14,31 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 
 ### Rúbrica (guía de prioridades)
 
-| Ítem | Pts | Cómo lo cubrimos |
-|---|---|---|
-| README completo | 5 | Secciones obligatorias (§9.4), revisadas por `rubric-check` |
-| Imágenes rápidas, sin desbordes de UI | 5 | WebP, `width/height`, `srcset`, lazy loading; layout probado a 320–375 px |
-| Flujo completo de pago con tarjeta | 20 | 5 pantallas, recuperación tras refresh |
-| API funcionando | 20 | Endpoints de §5.5, Swagger público |
-| Cobertura > 80 % (Jest, front y back) | 30 | Umbral de Jest en 85 % para tener margen |
-| Desplegado en la nube | 20 | AWS (§7) |
-| Bono: OWASP, HTTPS, headers | 5 | CloudFront con política de headers, Helmet, throttling |
-| Bono: responsive y multinavegador | 5 | Mobile-first, prueba manual en Chrome, Safari y Firefox |
-| Bono: CSS | 10 | CSS propio con tokens, flexbox y grid, sin framework |
-| Bono: clean code | 10 | ESLint, Prettier, SOLID, reglas de CLAUDE.md |
-| Bono: hexagonal (puertos y adaptadores) | 10 | §5.1 |
-| Bono: ROP | 10 | `Result<T, E>` en todos los casos de uso |
+| Ítem                                    | Pts | Cómo lo cubrimos                                                          |
+| --------------------------------------- | --- | ------------------------------------------------------------------------- |
+| README completo                         | 5   | Secciones obligatorias (§9.4), revisadas por `rubric-check`               |
+| Imágenes rápidas, sin desbordes de UI   | 5   | WebP, `width/height`, `srcset`, lazy loading; layout probado a 320–375 px |
+| Flujo completo de pago con tarjeta      | 20  | 5 pantallas, recuperación tras refresh                                    |
+| API funcionando                         | 20  | Endpoints de §5.5, Swagger público                                        |
+| Cobertura > 80 % (Jest, front y back)   | 30  | Umbral de Jest en 85 % para tener margen                                  |
+| Desplegado en la nube                   | 20  | AWS (§7)                                                                  |
+| Bono: OWASP, HTTPS, headers             | 5   | CloudFront con política de headers, Helmet, throttling                    |
+| Bono: responsive y multinavegador       | 5   | Mobile-first, prueba manual en Chrome, Safari y Firefox                   |
+| Bono: CSS                               | 10  | CSS propio con tokens, flexbox y grid, sin framework                      |
+| Bono: clean code                        | 10  | ESLint, Prettier, SOLID, reglas de CLAUDE.md                              |
+| Bono: hexagonal (puertos y adaptadores) | 10  | §5.1                                                                      |
+| Bono: ROP                               | 10  | `Result<T, E>` en todos los casos de uso                                  |
 
 ## 2. Metas, no-metas y anti-metas
 
 **Metas**
+
 - Los 6 ítems base completos y verificables con `rubric-check`.
 - Todos los bonos, priorizando los baratos: hexagonal, ROP, headers, CSS y clean code.
 - Historial que muestre avance incremental: issue → rama → PR → merge.
 
 **No-metas**
+
 - Endpoint para crear productos (el enunciado lo excluye; se siembran).
 - Autenticación o cuentas de usuario.
 - Carrito con varios productos distintos (una compra = un producto, con cantidad).
@@ -44,6 +46,7 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 - i18n.
 
 **Anti-metas** (fallaría aunque "funcione")
+
 - El nombre de la empresa en cualquier parte del repo o de su historial.
 - Secretos del proveedor commiteados (incluido el PDF del enunciado).
 - Número de tarjeta o CVC llegando al backend, o guardados en `localStorage`.
@@ -64,17 +67,17 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 
 ## 4. Enfoques considerados (despliegue y datos)
 
-| | Enfoque | A favor | En contra |
-|---|---|---|---|
-| A | Serverless: Lambda + API Gateway + DynamoDB | HTTPS gratis, free tier, stock atómico con condicionales | Modelado estilo Dynamo, arranques en frío |
+|                 | Enfoque                                                                     | A favor                                                                      | En contra                                                      |
+| --------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A               | Serverless: Lambda + API Gateway + DynamoDB                                 | HTTPS gratis, free tier, stock atómico con condicionales                     | Modelado estilo Dynamo, arranques en frío                      |
 | **B (elegido)** | **Contenedor en ECS Fargate + RDS PostgreSQL**, frontend en S3 + CloudFront | SQL relacional natural para clientes, transacciones y entregas; ORM conocido | Más infraestructura (VPC, ALB, RDS); costo fuera del free tier |
-| C | Un servidor con Docker Compose (EC2 o Lightsail) | Lo más rápido de montar | HTTPS requiere dominio; impresión más débil en "nube" |
+| C               | Un servidor con Docker Compose (EC2 o Lightsail)                            | Lo más rápido de montar                                                      | HTTPS requiere dominio; impresión más débil en "nube"          |
 
 **Decisión del usuario: B**, por dominio de PostgreSQL.
 
 **Decisión mía dentro de B:** ECS Fargate detrás de un ALB, con **CloudFront delante de todo**: `/*` va a S3 y `/api/*` va al ALB. Así hay HTTPS sin comprar dominio, un solo origen (sin CORS en producción) y los headers de seguridad se aplican en un solo lugar. Descarto App Runner porque su disponibilidad para cuentas nuevas no es segura.
 
-**Limitación conocida:** el tramo CloudFront → ALB va por HTTP, porque no tenemos dominio para el certificado. El ALB solo acepta tráfico desde la *managed prefix list* de CloudFront más un header secreto. Esto se documenta en el README.
+**Limitación conocida:** el tramo CloudFront → ALB va por HTTP, porque no tenemos dominio para el certificado. El ALB solo acepta tráfico desde la _managed prefix list_ de CloudFront más un header secreto. Esto se documenta en el README.
 
 **Costo estimado:** ~USD 30–45 al mes (ALB, Fargate 0.25 vCPU, RDS t4g.micro). Destruir con `cdk destroy` después de la evaluación.
 
@@ -146,12 +149,14 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
    7. Responder `201`.
 
    Si el proveedor falla: `ERROR` y se libera el stock. Si llega la misma `Idempotency-Key`, se devuelve la transacción existente sin cobrar de nuevo.
+
 5. **Front:** consulta cada ~2 s (máximo ~60 s) `GET /api/transactions/:id`.
 6. **`GetTransactionStatus`:** si la transacción sigue `PENDING`, consulta al proveedor y aplica el estado final de forma **idempotente** (solo transiciona desde `PENDING`):
    - `APPROVED`: la entrega pasa a `ASSIGNED` (producto asignado) y el stock queda descontado.
    - `DECLINED`, `VOIDED` o `ERROR`: la entrega pasa a `CANCELLED` y **el stock se devuelve**.
 
 **Fallas inciertas y reservas abandonadas (decisión mía):**
+
 - Se distingue el **rechazo definitivo** del proveedor (respuesta 4xx, o estado final `DECLINED`/`ERROR`) del **resultado desconocido** (timeout, 5xx o red caída).
   - Rechazo definitivo: `ERROR` y se libera el stock.
   - Resultado desconocido: la transacción **sigue `PENDING`**. Nunca se libera stock sin saber si hubo cobro.
@@ -166,17 +171,17 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
 
 ### 5.5 Endpoints (prefijo `/api`, Swagger público en `/api/docs`)
 
-| Método | Ruta | Respuesta |
-|---|---|---|
-| GET | `/health` | 200 `{status:'ok'}` |
-| GET | `/products` | 200 lista con stock |
-| GET | `/products/:id` | 200 / 404 |
-| GET | `/products/:id/stock` | 200 `{productId, available}` / 404 |
-| GET | `/checkout/config` | 200 tarifas + tokens de aceptación con sus enlaces |
-| POST | `/transactions` | 201 / 400 validación / 404 producto / 409 sin stock o key reutilizada con otro cuerpo / 502 proveedor |
-| GET | `/transactions/:id` | 200 estado (sincroniza si está PENDING) / 404 |
-| GET | `/customers/:id` | 200 (datos mínimos, email enmascarado) / 404 |
-| GET | `/deliveries/:id` | 200 / 404 |
+| Método | Ruta                  | Respuesta                                                                                             |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET    | `/health`             | 200 `{status:'ok'}`                                                                                   |
+| GET    | `/products`           | 200 lista con stock                                                                                   |
+| GET    | `/products/:id`       | 200 / 404                                                                                             |
+| GET    | `/products/:id/stock` | 200 `{productId, available}` / 404                                                                    |
+| GET    | `/checkout/config`    | 200 tarifas + tokens de aceptación con sus enlaces                                                    |
+| POST   | `/transactions`       | 201 / 400 validación / 404 producto / 409 sin stock o key reutilizada con otro cuerpo / 502 proveedor |
+| GET    | `/transactions/:id`   | 200 estado (sincroniza si está PENDING) / 404                                                         |
+| GET    | `/customers/:id`      | 200 (datos mínimos, email enmascarado) / 404                                                          |
+| GET    | `/deliveries/:id`     | 200 / 404                                                                                             |
 
 ### 5.6 Documentación Swagger (OpenAPI 3) robusta
 
@@ -241,14 +246,14 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 
 1. **Producto** (`/`): catálogo de los productos sembrados, con descripción, precio y stock; selector de cantidad; botón "Pagar con tarjeta de crédito".
 2. **Modal de tarjeta y entrega:** número con detección de marca (logos VISA y Mastercard) y validación Luhn, expiración, CVC, titular, cuotas; datos de entrega y de contacto; checkbox de términos del proveedor.
-3. **Resumen** (`/checkout/summary`): *backdrop* (estilo Material) con el monto del producto, la tarifa base, la tarifa de envío, el total y el botón de pagar.
+3. **Resumen** (`/checkout/summary`): _backdrop_ (estilo Material) con el monto del producto, la tarifa base, la tarifa de envío, el total y el botón de pagar.
 4. **Resultado** (`/checkout/result`): aprobado o rechazado, con el detalle.
 5. **Volver al producto**, con el stock recargado.
 
 ### 6.4 Estado y resiliencia
 
 - Slices: `catalog` (productos), `checkout` (paso, productId, cantidad, cliente, entrega, `cardMeta`, `idempotencyKey`) y `transaction` (id, estado).
-- **Persistencia:** un *listener middleware* guarda en `localStorage` un subconjunto seguro y lo rehidrata al cargar. **Nunca se persisten el número de tarjeta, el CVC ni la fecha completa.** Solo se guardan el token del proveedor, la marca y los últimos 4 dígitos.
+- **Persistencia:** un _listener middleware_ guarda en `localStorage` un subconjunto seguro y lo rehidrata al cargar. **Nunca se persisten el número de tarjeta, el CVC ni la fecha completa.** Solo se guardan el token del proveedor, la marca y los últimos 4 dígitos.
 - Si se refresca en el paso 2 sin token, hay que reingresar la tarjeta; el resto del formulario se conserva.
 - Si se refresca en el paso 4 con estado `PENDING`, la consulta periódica se reanuda.
 
@@ -261,7 +266,7 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 
 ### 6.6 Storybook (pedido del usuario)
 
-- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de *Foundations* (colores, tipografía, espaciado, radios y sombras, leídos de `tokens.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
+- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de _Foundations_ (colores, tipografía, espaciado, radios y sombras, leídos de `tokens.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
 - **Toda pieza de `components/` tiene su `*.stories.tsx`** con los estados relevantes: por defecto, deshabilitado, error, cargando y, en tarjetas, VISA, Mastercard y desconocida. Las stories corren en viewport móvil por defecto (addon de viewport, iPhone SE).
 - Addons: `essentials`, `a11y` (accesibilidad) e `interactions`.
 - **Las stories se reutilizan en las pruebas de Jest** con `composeStories`, así no se repiten los fixtures. Los archivos `*.stories.tsx` se excluyen de la cobertura.
@@ -274,7 +279,7 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 - **RDS PostgreSQL 16:** t4g.micro, single-AZ, credenciales en Secrets Manager.
 - **ECR + ECS Fargate:** 0.25 vCPU / 0.5 GB, 1 tarea, health check en `/api/health`.
 - **ALB:** su security group solo acepta la prefix list de CloudFront.
-- **S3 privado + CloudFront** con OAC: behavior `/api/*` hacia el ALB sin caché y fallback SPA (403/404 → `index.html`). La *Response Headers Policy* incluye HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
+- **S3 privado + CloudFront** con OAC: behavior `/api/*` hacia el ALB sin caché y fallback SPA (403/404 → `index.html`). La _Response Headers Policy_ incluye HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
 - **Deploy:** el primer día, `cdk deploy` desde la máquina local (esqueleto que responde `/api/health` y una página vacía). Después, si da el tiempo, GitHub Actions con OIDC despliega al hacer merge a `main`.
 - La URL y las llaves del proveedor llegan como parámetros o secretos de despliegue y **nunca se escriben en el código**. `.env.example` solo trae nombres de variables con valores vacíos.
 - **Las credenciales sandbox ya existen** (vienen en el enunciado, que el usuario tiene fuera del repo). En local van en `.env` (ignorado) y en AWS en Secrets Manager. El dominio del proveedor (por ejemplo para el `connect-src` del CSP y la URL de tokenización del front) se lee de variables de entorno al momento de `cdk deploy` y del build. `cdk.context.json` se ignora en git y nada del proveedor se escribe en código CDK.
@@ -323,20 +328,20 @@ No se crea un paquete compartido de tipos: el contrato entre front y back es Swa
 ### 9.1 Contexto para la IA
 
 - **`CLAUDE.md` raíz:** propósito, regla del nombre prohibido, mapa del monorepo, comandos, convenciones de git, definición de "terminado" (pruebas, lint, cobertura y `rubric-check` sin regresiones) y enlace a este diseño.
-- **`apps/api/CLAUDE.md`:** reglas hexagonales, ROP, convenciones de nombres y cómo probar cada capa (dominio y casos de uso con *fakes* de los puertos; adaptadores con HTTP simulado).
+- **`apps/api/CLAUDE.md`:** reglas hexagonales, ROP, convenciones de nombres y cómo probar cada capa (dominio y casos de uso con _fakes_ de los puertos; adaptadores con HTTP simulado).
 - **`apps/web/CLAUDE.md`:** reglas atómicas, uso de tokens, qué se persiste y qué jamás, y cómo probar componentes y slices.
 - **graphify:** se genera el grafo del repo después del andamiaje y en cada hito, para que los agentes naveguen por él. La salida (`graphify-out/`) no se versiona.
 - **superpowers:** `writing-plans` produce el plan; `subagent-driven-development` lo ejecuta; `test-driven-development` se usa en cada tarea; `requesting-code-review` va antes de cada PR; `verification-before-completion` va antes de cerrar una issue.
 
 ### 9.2 Agentes (`.claude/agents/`)
 
-| Agente | Responsabilidad | Herramientas |
-|---|---|---|
-| `api-builder` | Implementa issues del backend respetando hexagonal, ROP y TDD | Lectura y escritura, `npm` en `apps/api` |
-| `web-builder` | Implementa issues del frontend: diseño atómico, tokens, Redux y TDD | Lectura y escritura, `npm` en `apps/web` |
-| `infra-builder` | CDK, Dockerfile, CI/CD | Lectura y escritura, `cdk`, `docker` |
-| `code-reviewer` | Revisa el diff contra CLAUDE.md: SOLID, límites de capas, nombres, secretos, nombre prohibido | Solo lectura |
-| `rubric-auditor` | Corre `rubric-check`, interpreta los fallos y propone qué issue los resuelve | Solo lectura + script |
+| Agente           | Responsabilidad                                                                               | Herramientas                             |
+| ---------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `api-builder`    | Implementa issues del backend respetando hexagonal, ROP y TDD                                 | Lectura y escritura, `npm` en `apps/api` |
+| `web-builder`    | Implementa issues del frontend: diseño atómico, tokens, Redux y TDD                           | Lectura y escritura, `npm` en `apps/web` |
+| `infra-builder`  | CDK, Dockerfile, CI/CD                                                                        | Lectura y escritura, `cdk`, `docker`     |
+| `code-reviewer`  | Revisa el diff contra CLAUDE.md: SOLID, límites de capas, nombres, secretos, nombre prohibido | Solo lectura                             |
+| `rubric-auditor` | Corre `rubric-check`, interpreta los fallos y propone qué issue los resuelve                  | Solo lectura + script                    |
 
 ### 9.3 Skills propias (`.claude/skills/`)
 
@@ -361,40 +366,40 @@ No se crea un paquete compartido de tipos: el contrato entre front y back es Swa
 
 Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resultado**. Imprime una tabla (ítem, puntos, PASS/FAIL/MANUAL, evidencia), escribe `rubric-report.json` y sale con código ≠ 0 si falla algún ítem base. Con `--offline` omite los chequeos de red (modo CI).
 
-| Chequeo | Método |
-|---|---|
-| Nombre prohibido | Búsqueda sin distinguir mayúsculas en archivos versionados, `git log --all -p`, mensajes, nombres de ramas y nombre del remoto |
-| Sin secretos | gitleaks + patrones de llaves del proveedor en el historial |
-| README | Encabezados obligatorios presentes, URLs válidas, tabla de cobertura que coincide con `coverage-summary.json` |
-| Cobertura | `apps/*/coverage/coverage-summary.json` ≥ 80 en lines, statements, functions y branches |
-| Stack | `react`, `@reduxjs/toolkit`, `@nestjs/core` y `jest` en los package.json; sin otros frameworks prohibidos |
-| Hexagonal | Ningún import de `@nestjs`, `@prisma` ni `infrastructure` desde `domain/` o `application/` |
-| ROP | Todos los `use-cases/*.ts` exportan una función o clase que retorna `Result` (análisis con el compilador de TS) y no hay `throw` en `domain` ni `application` |
-| Redux | Existe un store con slices y no hay estado global ad hoc |
-| Datos sensibles | Ningún campo de PAN o CVC en el código de persistencia del front ni en los DTO del back |
-| Imágenes | Todas las `<img>` tienen `width`, `height` y `loading`; los assets son WebP y pesan menos de 200 KB |
-| Seed | El script de seed existe y crea al menos 1 producto |
-| Conventional commits | Todos los commits de `main` cumplen el formato |
-| Despliegue (online) | `GET` a la URL de CloudFront → 200; `/api/health` → 200; `/api/products` → lista no vacía; `/api/docs` → 200 |
-| Headers (online) | HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` presentes; HTTP redirige a HTTPS |
-| OpenAPI | `docs/api/openapi.json` coincide con el generado; cada operación tiene 2xx y 4xx con ejemplos; los errores usan el esquema Problem Details |
-| Storybook | Cada componente en `components/**` tiene un `*.stories.tsx` hermano; `build-storybook` termina sin errores |
-| Flujo completo | **MANUAL** (o PASS si existe y pasa la e2e opcional) |
+| Chequeo              | Método                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nombre prohibido     | Búsqueda sin distinguir mayúsculas en archivos versionados, `git log --all -p`, mensajes, nombres de ramas y nombre del remoto                                |
+| Sin secretos         | gitleaks + patrones de llaves del proveedor en el historial                                                                                                   |
+| README               | Encabezados obligatorios presentes, URLs válidas, tabla de cobertura que coincide con `coverage-summary.json`                                                 |
+| Cobertura            | `apps/*/coverage/coverage-summary.json` ≥ 80 en lines, statements, functions y branches                                                                       |
+| Stack                | `react`, `@reduxjs/toolkit`, `@nestjs/core` y `jest` en los package.json; sin otros frameworks prohibidos                                                     |
+| Hexagonal            | Ningún import de `@nestjs`, `@prisma` ni `infrastructure` desde `domain/` o `application/`                                                                    |
+| ROP                  | Todos los `use-cases/*.ts` exportan una función o clase que retorna `Result` (análisis con el compilador de TS) y no hay `throw` en `domain` ni `application` |
+| Redux                | Existe un store con slices y no hay estado global ad hoc                                                                                                      |
+| Datos sensibles      | Ningún campo de PAN o CVC en el código de persistencia del front ni en los DTO del back                                                                       |
+| Imágenes             | Todas las `<img>` tienen `width`, `height` y `loading`; los assets son WebP y pesan menos de 200 KB                                                           |
+| Seed                 | El script de seed existe y crea al menos 1 producto                                                                                                           |
+| Conventional commits | Todos los commits de `main` cumplen el formato                                                                                                                |
+| Despliegue (online)  | `GET` a la URL de CloudFront → 200; `/api/health` → 200; `/api/products` → lista no vacía; `/api/docs` → 200                                                  |
+| Headers (online)     | HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` presentes; HTTP redirige a HTTPS                                                   |
+| OpenAPI              | `docs/api/openapi.json` coincide con el generado; cada operación tiene 2xx y 4xx con ejemplos; los errores usan el esquema Problem Details                    |
+| Storybook            | Cada componente en `components/**` tiene un `*.stories.tsx` hermano; `build-storybook` termina sin errores                                                    |
+| Flujo completo       | **MANUAL** (o PASS si existe y pasa la e2e opcional)                                                                                                          |
 
 ## 11. Pruebas
 
-- **Backend:** el dominio y los casos de uso con *fakes* en memoria de los puertos (la mayor parte de la cobertura). Los adaptadores Prisma, contra la base de Docker Compose o con mocks del cliente (el constructor decide). El adaptador del proveedor, con `fetch` simulado. Los controladores, con `@nestjs/testing` y supertest.
+- **Backend:** el dominio y los casos de uso con _fakes_ en memoria de los puertos (la mayor parte de la cobertura). Los adaptadores Prisma, contra la base de Docker Compose o con mocks del cliente (el constructor decide). El adaptador del proveedor, con `fetch` simulado. Los controladores, con `@nestjs/testing` y supertest.
 - **Frontend:** `lib/` (Luhn, marcas, formatos), slices y thunks con un store real y servicios simulados, componentes con Testing Library, middleware de persistencia.
 - `coverageThreshold` global de 85 en ambos proyectos; el CI falla si baja.
 - Se excluyen de la cobertura solo `main.ts`, los módulos de wiring y los archivos de configuración, y la lista se documenta.
 
 ## 12. Cronograma
 
-| Día | Entregables |
-|---|---|
-| **Martes 15** | **El usuario crea la cuenta de AWS** (alerta de presupuesto, IAM/SSO, `cdk bootstrap`). Diseño aprobado → plan → issues en GitHub. Base del repo: monorepo, ESLint, Prettier, Husky, commitlint, gitleaks, hook del nombre, CI, CLAUDE.md, agentes y skills. Tokens del diseño y vista previa aprobada. |
-| **Miércoles 16** | Temprano: **esqueleto desplegado en AWS** (el mayor riesgo, primero). Backend: dominio, casos de uso, adaptadores, endpoints y pruebas. Frontend, en paralelo con otro agente: átomos → organismos → pantallas, store y persistencia. |
-| **Jueves 17** | Integración real con el sandbox en AWS, cobertura ≥ 85, headers, README, `rubric-check` en verde, prueba en varios navegadores. Si sobra tiempo: e2e con Cypress del camino feliz y webhook. **Entrega en la noche.** |
+| Día              | Entregables                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Martes 15**    | **El usuario crea la cuenta de AWS** (alerta de presupuesto, IAM/SSO, `cdk bootstrap`). Diseño aprobado → plan → issues en GitHub. Base del repo: monorepo, ESLint, Prettier, Husky, commitlint, gitleaks, hook del nombre, CI, CLAUDE.md, agentes y skills. Tokens del diseño y vista previa aprobada. |
+| **Miércoles 16** | Temprano: **esqueleto desplegado en AWS** (el mayor riesgo, primero). Backend: dominio, casos de uso, adaptadores, endpoints y pruebas. Frontend, en paralelo con otro agente: átomos → organismos → pantallas, store y persistencia.                                                                   |
+| **Jueves 17**    | Integración real con el sandbox en AWS, cobertura ≥ 85, headers, README, `rubric-check` en verde, prueba en varios navegadores. Si sobra tiempo: e2e con Cypress del camino feliz y webhook. **Entrega en la noche.**                                                                                   |
 
 ## 13. Decisiones tomadas por mí (revisables)
 
