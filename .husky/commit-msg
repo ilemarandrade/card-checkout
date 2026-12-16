@@ -1,1 +1,2 @@
+node scripts/content-guard/src/cli.mjs --message "$1"
 npx --no -- commitlint --edit "$1"
