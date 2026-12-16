@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@theme {
+@theme static {
   --color-*: initial;
   --text-*: initial;
   --font-*: initial;

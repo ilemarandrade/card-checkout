@@ -60,7 +60,7 @@ export default [
     },
   },
   {
-    // dentro de su propia carpeta, el barrel y los specs sÃ­ usan el archivo interno
+    // dentro de su propia carpeta, el barrel y los specs sí usan el archivo interno
     files: ['**/*/index.ts', '**/*.spec.tsx', '**/*.stories.tsx'],
     rules: { 'no-restricted-imports': 'off' },
   },
