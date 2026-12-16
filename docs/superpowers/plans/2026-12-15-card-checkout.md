@@ -183,7 +183,7 @@ Partida en dos issues según urgencia (decisión del usuario).
 - Crear: `.github/workflows/project-status.yml`, con estos disparadores:
   - `issues: opened` → `--on-issue-opened`.
   - `pull_request: opened, reopened` con base `qa` → `--on-pr-opened`.
-  - `push` a `qa` → `--on-merged-to-qa`.
+  - `workflow_run` de `deploy-qa` → `--on-qa-deployed` (ver #27).
   - `push` a `main` → `--on-release`.
 
   Las tareas 29 y 22 cambian los dos últimos por `workflow_run` de `deploy-qa` y `deploy-production` (con `conclusion == 'success'`), para que el status cambie **después** del despliegue.

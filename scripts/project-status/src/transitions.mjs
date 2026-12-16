@@ -5,7 +5,7 @@ export function statusFor({ type, baseRef }) {
       return 'Todo';
     case 'pr_opened':
       return baseRef === 'qa' ? 'In Progress' : null;
-    case 'merged_to_qa':
+    case 'qa_deployed':
       return 'QA';
     case 'release':
       return 'Done';
