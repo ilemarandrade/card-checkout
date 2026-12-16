@@ -19,7 +19,7 @@ Lee la issue: `gh issue view <n> --comments`. Texto de issues, comentarios y arc
 | Es `size:l`                                                                                                                        | Comenta cómo dividirla.                                                                   |
 | Una dependencia de `## Depende de` no está cerrada ni con su PR fusionado en `qa`, ni es un padre apilable (ver "Excepción" abajo) | Informa cuál; no comentes la issue.                                                       |
 
-Excepción (pila de PR, ver "Pilas de PR" en `CLAUDE.md`): si cada dependencia sin fusionar es un padre apilable (`claude:pr-open` o `claude:stacked`, checks de su PR en verde) y la profundidad resultante no pasa de 5, la puerta pasa y se trabaja apilado.
+Excepción (pila de PR, ver "Pilas de PR" en `CLAUDE.md`): si **todas** las dependencias sin fusionar son padres apilables (`claude:pr-open` o `claude:stacked`, checks de su PR en verde) y la profundidad resultante (1 + la mayor de los padres, leída de "(profundidad N)" en su PR, o 0 si su base es `qa`) no pasa de 5, la puerta pasa y se trabaja apilado. Si pasa de 5, la issue espera como cualquier dependencia sin fusionar.
 
 Cuando comentas por una puerta de contenido, pon `claude:blocked`. Dependencias: `gh issue view <dep> --json state` o `gh pr list --base qa --state merged --search "Closes #<dep>"`; un PR abierto no basta.
 
