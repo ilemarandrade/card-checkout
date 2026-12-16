@@ -18,8 +18,11 @@ const STS_AUDIENCE = 'sts.amazonaws.com';
 const CDK_BOOTSTRAP_QUALIFIER = 'hnb659fds';
 
 export interface GitHubDeployRoleProps {
-  /** `<owner>/<repo>` allowed to assume the role (from the `githubRepo` context). */
-  githubRepo: string;
+  /**
+   * OIDC subject prefix of the repo (its `sub_claim_prefix`, from the `githubSubjectPrefix`
+   * context). The repo uses GitHub's immutable subject, so it carries owner and repo ids.
+   */
+  subjectPrefix: string;
   webBucket: IBucket;
   distribution: IDistribution;
 }
@@ -47,7 +50,7 @@ export class GitHubDeployRoleConstruct extends Construct {
       assumedBy: new WebIdentityPrincipal(provider.oidcProviderArn, {
         StringEquals: {
           [`${GITHUB_OIDC_HOST}:aud`]: STS_AUDIENCE,
-          [`${GITHUB_OIDC_HOST}:sub`]: `repo:${props.githubRepo}:environment:production`,
+          [`${GITHUB_OIDC_HOST}:sub`]: `${props.subjectPrefix}:environment:production`,
         },
       }),
     });
