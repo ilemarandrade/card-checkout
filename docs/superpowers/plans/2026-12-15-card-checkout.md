@@ -340,8 +340,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 **Archivos:**
 
-- Crear: `apps/web/src/lib/card.ts`, `apps/web/src/lib/format.ts`
-- Prueba: `apps/web/src/lib/card.spec.ts`, `apps/web/src/lib/format.spec.ts`
+- Crear: `apps/web/src/shared/lib/card.ts`, `apps/web/src/shared/lib/format.ts`
+- Prueba: `apps/web/src/shared/lib/card.spec.ts`, `apps/web/src/shared/lib/format.spec.ts`
 
 **Interfaces (producidas):**
 `normalizeCardNumber(raw: string): string` (solo dígitos) · `isValidLuhn(digits: string): boolean` · `detectCardBrand(digits: string): 'VISA' | 'MASTERCARD' | 'UNKNOWN'` (VISA `^4`; MASTERCARD `^5[1-5]` o `^2(2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)`) · `formatCardNumber(raw: string): string` (grupos de 4, máximo 19 dígitos) · `isValidExpiry(month: number, year2: number, now: Date): boolean` (vigente hasta el último día del mes) · `isValidCvc(cvc: string): boolean` (3 o 4 dígitos) · `formatCOP(cents: number): string` (`Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` sobre `cents / 100`) · `maskEmail(email: string): string`.
@@ -669,7 +669,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (requiere la aprobación de los tokens, tarea 14, paso 6)
 
-**Archivos:** `apps/web/src/components/atoms/<Name>/{<Name>.tsx, <Name>.module.css, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
+**Archivos:** `apps/web/src/shared/ui/atoms/<Name>/{<Name>.tsx, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
 
 **Interfaces (producidas):**
 
@@ -720,8 +720,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Archivos:**
 
-- Crear: `apps/web/src/services/api-client.ts`, `apps/web/src/services/payment-provider-client.ts`, `apps/web/src/services/types.ts`
-- Crear: `apps/web/src/features/catalog/catalog.slice.ts`, `features/checkout/checkout.slice.ts`, `features/transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
+- Crear: `apps/web/src/shared/api/api-client.ts`, `apps/web/src/shared/api/payment-provider-client.ts`, `apps/web/src/shared/api/types.ts`
+- Crear: `apps/web/src/catalog/catalog.slice.ts`, `checkout/checkout.slice.ts`, `transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
 - Prueba: `*.spec.ts` por archivo (con `fetch` mockeado y un store real)
 
 **Interfaces (producidas):**
@@ -823,10 +823,10 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 **Archivos:**
 
-- Crear: `apps/web/src/pages/ProductPage.tsx`, `SummaryPage.tsx`, `ResultPage.tsx` (con sus `.module.css`)
+- Crear: `apps/web/src/catalog/screens/ProductScreen/`, `checkout/screens/SummaryScreen/`, `transaction/screens/ResultScreen/` (cada pantalla en su carpeta con `.tsx`, `.spec.tsx` e `index.ts`; sin CSS Modules)
 - Modificar: `apps/web/src/app/router.tsx` (guards: `/checkout/summary` exige `cardMeta`; `/checkout/result` exige `transaction.id`; si falta, redirige a `/`), `App.tsx` (al montar, si `step === 'RESULT' && status === 'PENDING'`, despacha `pollTransaction`)
 - Crear: `apps/web/public/images/products/*.webp` (3 imágenes, cada una de menos de 200 KB, a 1x y 2x)
-- Prueba: `apps/web/src/pages/checkout-flow.spec.tsx`
+- Prueba: `apps/web/src/app/checkout-flow.spec.tsx`
 
 - [ ] **Paso 1: tests que fallan (store real y servicios mockeados).**
   - Flujo completo:
