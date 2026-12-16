@@ -53,7 +53,7 @@ Con el primer commit pusheado, abre el PR borrador (`gh pr create --draft --base
 
 No te fíes del reporte del agente. Corre tú:
 
-- `npm run lint`, `npm run typecheck`, `npm run test:cov` (umbral 85) y `npx prettier --check .`
+- `pnpm lint`, `pnpm typecheck`, `pnpm test:cov` (umbral 85) y `pnpm exec prettier --check .`
 - `node scripts/content-guard/src/cli.mjs --staged`
 
 Un comando que no existe todavía (workspace sin crear) o que necesita Docker, base de datos o AWS y no está disponible, se salta y se anota en el PR como "no ejecutado" con el motivo. Los corre el CI o el owner. Si un hook falla por configuración (por ejemplo `GUARD_TERMS` sin definir), no lo esquives: bloquea y di qué falta, sin escribir el contenido de esa lista.
