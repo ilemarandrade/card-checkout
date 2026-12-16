@@ -30,7 +30,7 @@ describe('ApiServiceConstruct', () => {
     ];
     const port80 = all.map((r) => r.Properties ?? r).filter((r) => r.FromPort === 80);
     expect(port80).toHaveLength(1);
-    expect(port80[0].SourcePrefixListId).toBe('pl-3b927c52');
+    expect(port80[0].SourcePrefixListId).toBe('pl-b6a144df');
     expect(port80[0].CidrIp).toBeUndefined();
     for (const rule of all.map((r) => r.Properties ?? r)) {
       expect(rule.CidrIp).toBeUndefined();
@@ -132,7 +132,7 @@ describe('ApiServiceConstruct', () => {
     });
     const { CardCheckoutStack: Stk } = jest.requireActual('../card-checkout-stack');
     const s: Stack = new Stk(custom, 'Custom', {
-      env: { region: 'us-east-1' },
+      env: { region: 'us-east-2' },
       paymentProviderOrigin: 'https://provider.example',
     });
     const t = Template.fromStack(s);

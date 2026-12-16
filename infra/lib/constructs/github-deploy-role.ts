@@ -10,6 +10,8 @@ import {
 import type { IBucket } from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 
+import { REGION } from '../region';
+
 const GITHUB_OIDC_URL = 'https://token.actions.githubusercontent.com';
 const GITHUB_OIDC_HOST = 'token.actions.githubusercontent.com';
 const STS_AUDIENCE = 'sts.amazonaws.com';
@@ -55,7 +57,7 @@ export class GitHubDeployRoleConstruct extends Construct {
         effect: Effect.ALLOW,
         actions: ['sts:AssumeRole'],
         resources: [
-          `arn:aws:iam::${stack.account}:role/cdk-${CDK_BOOTSTRAP_QUALIFIER}-*-${stack.account}-us-east-1`,
+          `arn:aws:iam::${stack.account}:role/cdk-${CDK_BOOTSTRAP_QUALIFIER}-*-${stack.account}-${REGION}`,
         ],
       }),
     );

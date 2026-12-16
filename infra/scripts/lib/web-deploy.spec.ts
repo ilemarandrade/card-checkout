@@ -3,14 +3,14 @@ import { planWebDeploy } from './web-deploy';
 describe('planWebDeploy', () => {
   const plan = planWebDeploy({ WebBucketName: 'bkt', DistributionId: 'E1' });
 
-  it('returns the three commands in order, all in us-east-1', () => {
+  it('returns the three commands in order, all in us-east-2', () => {
     expect(plan.map((c) => c.slice(0, 3).join(' '))).toEqual([
       'aws s3 sync',
       'aws s3 cp',
       'aws cloudfront create-invalidation',
     ]);
     for (const command of plan) {
-      expect(command.join(' ')).toContain('--region us-east-1');
+      expect(command.join(' ')).toContain('--region us-east-2');
     }
   });
 

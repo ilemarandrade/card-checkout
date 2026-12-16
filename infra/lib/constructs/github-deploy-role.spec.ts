@@ -55,6 +55,9 @@ describe('GitHubDeployRoleConstruct', () => {
         'cloudfront:CreateInvalidation',
       ]),
     );
+    const assumeRole = JSON.stringify(statements.find((s) => s.Action === 'sts:AssumeRole'));
+    expect(assumeRole).toContain('-us-east-2');
+    expect(assumeRole).not.toContain('us-east-1');
     for (const action of actions) {
       expect(action).not.toBe('*');
       expect(action.startsWith('secretsmanager:')).toBe(false);

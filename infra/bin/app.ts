@@ -1,6 +1,7 @@
 import { App, Tags } from 'aws-cdk-lib';
 
 import { CardCheckoutStack } from '../lib/card-checkout-stack';
+import { REGION } from '../lib/region';
 
 export const STACK_NAME = 'CardCheckoutStack';
 const PROVIDER_ORIGIN_VAR = 'PAYMENT_PROVIDER_ORIGIN';
@@ -18,7 +19,7 @@ export function createApp(env: NodeJS.ProcessEnv): App {
   const app = new App();
   // Region only, no account: synth never calls AWS (AZs resolve through Fn::GetAZs).
   new CardCheckoutStack(app, STACK_NAME, {
-    env: { region: 'us-east-1' },
+    env: { region: REGION },
     paymentProviderOrigin: readProviderOrigin(env),
   });
   Tags.of(app).add('project', 'card-checkout');
