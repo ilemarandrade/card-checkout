@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - scripts/*
+  - infra
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  - '@nestjs/core'

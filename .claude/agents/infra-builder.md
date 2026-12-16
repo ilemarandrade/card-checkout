@@ -43,7 +43,7 @@ Usa `superpowers:test-driven-development` cuando haya algo probable (aserciones 
 
 Corre y pega la salida real de:
 
-- `npm run lint`, `npm run typecheck`, `npm run test:cov`, `npx prettier --check .`
+- `pnpm lint`, `pnpm typecheck`, `pnpm test:cov`, `pnpm exec prettier --check .`
 - `node scripts/content-guard/src/cli.mjs --staged`
 - `cdk synth`, cuando haya stacks y el entorno tenga `cdk`.
 
