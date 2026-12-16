@@ -125,8 +125,8 @@ flowchart LR
     PSP["Cliente del proveedor de pagos"]
   end
   HTTP --> UC --> ENT
-  DB -.implementa.-> ENT
-  PSP -.implementa.-> ENT
+  DB -. implementa .-> ENT
+  PSP -. implementa .-> ENT
 ```
 
 | Capa             | Puede importar          | Nunca importa                             |
