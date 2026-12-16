@@ -1,0 +1,24 @@
+# Documentos del enunciado: nunca entran al repo
+*.pdf
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+cdk.out/
+*.tsbuildinfo
+
+# Variables de entorno (solo se versiona .env.example sin valores reales)
+.env
+.env.*
+!.env.example
+
+# Herramientas locales
+graphify-out/
+.claude/settings.local.json
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
