@@ -1,83 +1,71 @@
-# Card Checkout
+<div align="center">
 
-## Descripción
+# 💳 Card Checkout
 
-SPA móvil y API que cobran un producto con tarjeta en el sandbox de un proveedor de pagos. Diseño y plan en `docs/superpowers/`.
+**Compra un producto con tarjeta de crédito desde el celular, en 5 pantallas, contra el sandbox de un proveedor de pagos.**
 
-## URLs desplegadas
+[![CI](https://github.com/ilemarandrade/card-checkout/actions/workflows/ci.yml/badge.svg)](https://github.com/ilemarandrade/card-checkout/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)
+![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
 
-🚧 Próximamente · Etapa S0 (despliegue esqueleto)
+</div>
 
-## Swagger
+> 🚧 **Estado:** el proyecto avanza por etapas (S0 → S5), una issue a la vez. Lo que todavía no existe aparece marcado como `🚧 Próximamente` y este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
 
-🚧 Próximamente · Etapa S1
+## 📑 Contenido
 
-## Endpoints
+- [✨ Qué destaca](#-qué-destaca)
+- [📖 Descripción](#-descripción)
+- [🗺️ Avance por etapa](#️-avance-por-etapa)
+- [🌐 URLs desplegadas](#-urls-desplegadas)
+- [📚 Swagger](#-swagger)
+- [🔌 Endpoints](#-endpoints)
+- [🏗️ Arquitectura](#️-arquitectura)
+- [🗄️ Modelo de datos](#️-modelo-de-datos)
+- [💳 Flujo de pago](#-flujo-de-pago)
+- [🧭 Decisiones](#-decisiones)
+- [🚀 Cómo correr en local](#-cómo-correr-en-local)
+- [🧪 Cobertura](#-cobertura)
+- [🔒 Seguridad](#-seguridad)
+- [🤖 Uso de IA](#-uso-de-ia)
 
-<!-- gen:endpoints -->
+## ✨ Qué destaca
 
-🚧 Próximamente · Etapa S1
+| Qué                          | Cómo se ve en el repo                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 🧱 **Arquitectura limpia**   | API hexagonal (puertos y adaptadores); el dominio no importa nada externo y ESLint lo hace cumplir.           |
+| 🚂 **ROP**                   | Los casos de uso devuelven `Result<T, E>` y no lanzan excepciones.                                            |
+| 🧪 **Pruebas primero**       | TDD y umbral de cobertura de 85 % en Jest, comprobado en cada PR.                                             |
+| 🪜 **Historial legible**     | Una issue → una rama → un PR a `qa` con `Closes #n` y merge commit; `qa` se libera a `main`.                  |
+| 🛡️ **Guardián de contenido** | Hooks, CI y un workflow programado impiden que se filtren datos protegidos; falla cerrado y no los imprime.   |
+| 🤖 **Agentes con puertas**   | Agentes por área (api, web, infra), revisión de código antes de cada PR y flujo idéntico en local y nocturno. |
+| 📄 **Docs que no mienten**   | Cobertura, endpoints, modelo de datos y avance se generan; el CI falla si el README se desfasa.               |
 
-<!-- /gen:endpoints -->
+## 📖 Descripción
 
-## Arquitectura
+SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un producto con tarjeta en el sandbox de un proveedor de pagos. El flujo tiene cinco pantallas: **producto → tarjeta y entrega → resumen → resultado → producto con el stock actualizado**.
 
-🚧 Próximamente · Etapa S1
+- 📱 Mobile first, desde 320 px (referencia iPhone SE, 375×667).
+- 💰 Montos en **centavos COP** (`number` entero).
+- 🔐 El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`.
+- 🧾 Errores HTTP como Problem Details (RFC 9457).
 
-## Modelo de datos
+Documentos de diseño: [diseño general](docs/superpowers/specs/2026-12-15-card-checkout-design.md) · [plan](docs/superpowers/plans/2026-12-15-card-checkout.md) · [README automatizado](docs/superpowers/specs/2026-12-16-readme-automation-design.md).
 
-<!-- gen:er -->
+### 🗂️ Mapa del monorepo
 
-🚧 Próximamente · Etapa S1
-
-<!-- /gen:er -->
-
-## Flujo de pago
-
-🚧 Próximamente · Etapa S3
-
-## Decisiones
-
-El diseño y el plan viven en `docs/superpowers/`. 🚧 Los ADRs llegan con cada etapa.
-
-## Cómo correr en local
-
-Requisitos: Docker con Compose, y Node 22 + pnpm 10 si trabajas fuera de los contenedores.
-
+```text
+apps/api      API NestJS (hexagonal + ROP)
+apps/web      SPA React + Redux (screaming + atómico)
+infra/        AWS CDK
+scripts/      content-guard, project-status, readme-sync
+docs/         diseño, plan y ADRs
+.claude/      agentes y skills
+.github/      plantillas y workflows
 ```
-cp .env.example .env   # completa los valores del proveedor de pagos
-pnpm dev:docker        # db (Postgres 16), api (3000) y web (5173)
-```
 
-- API: <http://localhost:3000/api/health> → `{"status":"ok"}`
-- Web: <http://localhost:5173>
-- `pnpm dev:docker:down` detiene los servicios; `pnpm dev:docker:reset` además borra el volumen de la base.
-- Imagen igual a la de producción: `docker compose --profile prod-like up --build api-prod` (puerto 3001).
-
-La API acepta `DATABASE_URL` o, si no existe, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` y `DB_SSL` (`false` desactiva SSL).
-
-## Cobertura
-
-<!-- gen:coverage -->
-
-| Workspace |   Líneas |    Ramas | Funciones | Sentencias |
-| --------- | -------: | -------: | --------: | ---------: |
-| API       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
-
-Umbral mínimo: 85 %.
-
-<!-- /gen:coverage -->
-
-## Seguridad
-
-🚧 Próximamente · Etapa S5
-
-## Uso de IA
-
-🚧 Próximamente · Etapa S5
-
-## Avance por etapa
+## 🗺️ Avance por etapa
 
 <!-- gen:progress -->
 
@@ -95,3 +83,173 @@ Umbral mínimo: 85 %.
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
 <!-- /gen:progress -->
+
+## 🌐 URLs desplegadas
+
+| Ambiente      | Rama   | Web                        | API                        |
+| ------------- | ------ | -------------------------- | -------------------------- |
+| 🧪 QA         | `qa`   | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
+| 🚀 Producción | `main` | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
+
+QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/0006-qa-environment-off-aws.md)); producción va en AWS (S3 + CloudFront, ECS Fargate, ALB y RDS PostgreSQL 16).
+
+## 📚 Swagger
+
+🚧 Próximamente · Etapa S1
+
+## 🔌 Endpoints
+
+<!-- gen:endpoints -->
+
+🚧 Próximamente · Etapa S1
+
+<!-- /gen:endpoints -->
+
+## 🏗️ Arquitectura
+
+La API sigue puertos y adaptadores: las flechas siempre apuntan hacia adentro.
+
+```mermaid
+flowchart LR
+  subgraph interfaces["interfaces"]
+    HTTP["Controladores + DTOs + Swagger"]
+  end
+  subgraph application["application"]
+    UC["Casos de uso (Result)"]
+  end
+  subgraph domain["domain (puro)"]
+    ENT["Entidades, value objects, puertos"]
+  end
+  subgraph infrastructure["infrastructure"]
+    DB["Prisma + PostgreSQL"]
+    PSP["Cliente del proveedor de pagos"]
+  end
+  HTTP --> UC --> ENT
+  DB -. implementa .-> ENT
+  PSP -. implementa .-> ENT
+```
+
+| Capa             | Puede importar          | Nunca importa                             |
+| ---------------- | ----------------------- | ----------------------------------------- |
+| `domain`         | nada externo            | Nest, Prisma, infraestructura, interfaces |
+| `application`    | `domain`                | todo lo demás                             |
+| `infrastructure` | `domain`, `application` | `interfaces`                              |
+| `interfaces`     | `domain`, `application` | `infrastructure`                          |
+
+Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). 🚧 Los diagramas de despliegue llegan con la Etapa S0.
+
+## 🗄️ Modelo de datos
+
+<!-- gen:er -->
+
+🚧 Próximamente · Etapa S1
+
+<!-- /gen:er -->
+
+## 💳 Flujo de pago
+
+Así será el cobro de punta a punta (🚧 se implementa entre las etapas S2 y S4):
+
+```mermaid
+sequenceDiagram
+  actor U as Cliente
+  participant W as SPA
+  participant A as API
+  participant P as Proveedor de pagos
+  U->>W: Elige producto y escribe tarjeta y entrega
+  W->>P: Tokeniza la tarjeta (nunca pasa por la API)
+  W->>A: POST /transactions (token, producto, entrega)
+  A->>A: Reserva el stock de forma atómica
+  A->>P: Crea la transacción (con firma de integridad)
+  P-->>A: PENDING / APPROVED / DECLINED
+  A-->>W: Estado de la transacción
+  W->>A: Consulta el estado hasta que se resuelva
+  A-->>W: Resultado final (y stock actualizado)
+```
+
+> 💡 **Decisión:** el stock se **reserva** al crear la transacción y se libera si el pago falla, en vez de descontarse al final. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad.
+
+## 🧭 Decisiones
+
+| Decisión                                                                                                             | Dónde                                                               |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| QA fuera de AWS (costo mínimo, mismo Dockerfile y Postgres)                                                          | [ADR 0006](docs/adr/0006-qa-environment-off-aws.md)                 |
+| Diseño completo, rúbrica y alcance                                                                                   | [Diseño](docs/superpowers/specs/2026-12-15-card-checkout-design.md) |
+| Plan por etapas y tareas                                                                                             | [Plan](docs/superpowers/plans/2026-12-15-card-checkout.md)          |
+| Stack: Node 22, pnpm 10, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, Tailwind v4, Jest 29 | [`CLAUDE.md`](CLAUDE.md)                                            |
+
+Versiones estables, fijadas exactas y sin mayores con menos de 12 meses. 🚧 Los ADRs de cada etapa se enlazan aquí a medida que se escriben.
+
+## 🚀 Cómo correr en local
+
+**Requisitos:** Docker con Compose, y Node 22 + pnpm 10 si trabajas fuera de los contenedores.
+
+```bash
+cp .env.example .env   # completa los valores del proveedor de pagos
+pnpm dev:docker        # db (Postgres 16), api (3000) y web (5173)
+```
+
+- 🔎 API: <http://localhost:3000/api/health> → `{"status":"ok"}`
+- 🖥️ Web: <http://localhost:5173>
+- ⏹️ `pnpm dev:docker:down` detiene los servicios; `pnpm dev:docker:reset` además borra el volumen de la base.
+- 🐳 Imagen igual a la de producción: `docker compose --profile prod-like up --build api-prod` (puerto 3001).
+
+La API acepta `DATABASE_URL` o, si no existe, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` y `DB_SSL` (`false` desactiva SSL).
+
+### 🧰 Sin Docker
+
+```bash
+pnpm install
+pnpm --filter web dev   # solo la web, en http://localhost:5173
+```
+
+### ✅ Calidad
+
+```bash
+pnpm lint          # ESLint
+pnpm typecheck     # tsc en cada workspace
+pnpm test:cov      # Jest con cobertura (umbral 85)
+pnpm build
+pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
+```
+
+🚧 El despliegue en AWS (`cdk deploy`) se documenta aquí cuando exista el primer deploy (Etapa S0).
+
+## 🧪 Cobertura
+
+<!-- gen:coverage -->
+
+| Workspace |   Líneas |    Ramas | Funciones | Sentencias |
+| --------- | -------: | -------: | --------: | ---------: |
+| API       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
+| Web       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
+
+Umbral mínimo: 85 %.
+
+<!-- /gen:coverage -->
+
+## 🔒 Seguridad
+
+Lo que ya aplica hoy:
+
+- 🔑 Ningún secreto en el repo: `.env.example` solo trae nombres con valores vacíos; en la nube viven en variables de entorno y en AWS Secrets Manager.
+- 🕵️ `gitleaks` en el CI y el guardián de contenido (`content-guard`) en hooks de git, en el CI y en un workflow programado. Si no hay lista de términos, falla cerrado y nunca imprime lo que encontró.
+
+🚧 Próximamente: en las etapas S2 y S3, la tarjeta se tokeniza en el navegador y el número y el CVC no llegan a la API ni a `localStorage`. En la etapa S5, cabeceras de seguridad en CloudFront (HSTS, CSP, `X-Frame-Options`), Helmet y _throttling_ en la API, y la revisión OWASP.
+
+> ⚠️ **Limitación conocida:** el tramo CloudFront → ALB irá por HTTP porque no hay dominio para emitir el certificado. El ALB solo acepta tráfico de la _prefix list_ de CloudFront más un header secreto.
+
+## 🤖 Uso de IA
+
+El desarrollo se hace con agentes de IA, pero con reglas que se pueden auditar:
+
+- 🧑‍✈️ **Una issue por tarea**: el cuerpo de cada issue es su plan (alcance, criterios y herramienta decidida). Sin issue no hay código.
+- 🧩 **Agentes por área** (`api-builder`, `web-builder`, `infra-builder`) y un `code-reviewer` de solo lectura antes de cada PR.
+- 🔁 **Mismo flujo en local y de noche**: la skill [`issue-workflow`](.claude/skills/issue-workflow/SKILL.md) define puertas, rama, TDD, revisión y PR.
+- 🧪 **La IA no se califica sola**: el CI y la Definición de terminado (pruebas, lint, typecheck, cobertura, content-guard y README) deciden.
+
+### 🤖 Cómo se mantiene este README
+
+- ✍️ La **narrativa** la actualiza quien implementa cada issue cuando cambia algo visible.
+- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`.
+- 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria. Solo el avance por etapa queda fuera del chequeo, porque depende del estado de GitHub.
