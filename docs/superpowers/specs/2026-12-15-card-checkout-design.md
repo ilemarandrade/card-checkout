@@ -24,7 +24,7 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 | Desplegado en la nube                   | 20  | AWS (§7)                                                                  |
 | Bono: OWASP, HTTPS, headers             | 5   | CloudFront con política de headers, Helmet, throttling                    |
 | Bono: responsive y multinavegador       | 5   | Mobile-first, prueba manual en Chrome, Safari y Firefox                   |
-| Bono: CSS                               | 10  | CSS propio con tokens, flexbox y grid, sin framework                      |
+| Bono: CSS                               | 10  | Tailwind v4 con tema propio (solo nuestros tokens), flexbox y grid        |
 | Bono: clean code                        | 10  | ESLint, Prettier, SOLID, reglas de CLAUDE.md                              |
 | Bono: hexagonal (puertos y adaptadores) | 10  | §5.1                                                                      |
 | Bono: ROP                               | 10  | `Result<T, E>` en todos los casos de uso                                  |
@@ -218,7 +218,7 @@ Pedido explícito del usuario: documentación explícita, con casos borde y todo
 
 ### 6.1 Stack
 
-Vite, React 18 con TypeScript, Redux Toolkit (slices y thunks, flujo Flux), React Router, **CSS Modules con tokens en CSS custom properties** (sin framework de CSS, para el bono de CSS), Jest con `ts-jest` o `babel-jest`, jsdom y Testing Library.
+Vite, React 18 con TypeScript, Redux Toolkit (slices y thunks, flujo Flux), React Router, **Tailwind v4 con tema propio** (`@theme` en CSS: sin la paleta ni las escalas por defecto, solo nuestros tokens, para el bono de CSS), Jest con `ts-jest` o `babel-jest`, jsdom y Testing Library.
 
 ### 6.2 Estructura y diseño atómico
 
@@ -252,14 +252,15 @@ Reglas (validadas con ESLint): `shared/` no importa dominios; un dominio importa
 
 ### 6.5 Sistema de diseño
 
+- Los tokens viven en `apps/web/src/shared/design-system/theme.css` como tema de Tailwind v4 (`@theme`): los grupos por defecto (`--color-*`, `--text-*`, `--font-*`, `--font-weight-*`, `--leading-*`, `--radius-*`, `--shadow-*`, `--breakpoint-*`) se reinician con `initial` y solo existen los tokens aprobados; `--z-*` y `--duration-*` van en `:root`. El reset lo pone el preflight de Tailwind.
 - Paleta y tipografía **inspiradas en el estilo visual del proveedor**, definidas como tokens con nombres propios (`--color-primary-500`, `--color-accent`, etc.), sin ninguna referencia a la marca.
 - **Antes de construir componentes**, publicamos una página privada de vista previa (artifact) con los tokens y los átomos principales para que el usuario los apruebe. Esa vista previa es solo para revisión y no entra al repo como marca.
 - Esa aprobación **solo bloquea el estilo visual de los componentes**. `lib/`, los slices, los servicios y la estructura de las pantallas pueden empezar el día 1 sin esperarla.
-- Mobile-first: base de 320 a 375 px, breakpoints de tablet y desktop en `tokens.css`, y layout con flexbox y grid.
+- Mobile-first: base de 320 a 375 px, breakpoints de tablet (`48rem`) y desktop (`64rem`) en `theme.css`, y layout con flexbox y grid.
 
 ### 6.6 Storybook (pedido del usuario)
 
-- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de _Foundations_ (colores, tipografía, espaciado, radios y sombras, leídos de `tokens.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
+- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de _Foundations_ (colores, tipografía, espaciado, radios y sombras, leídos de `theme.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
 - **Toda pieza de `components/` tiene su `*.stories.tsx`** con los estados relevantes: por defecto, deshabilitado, error, cargando y, en tarjetas, VISA, Mastercard y desconocida. Las stories corren en viewport móvil por defecto (addon de viewport, iPhone SE).
 - Addons: `essentials`, `a11y` (accesibilidad) e `interactions`.
 - **Las stories se reutilizan en las pruebas de Jest** con `composeStories`, así no se repiten los fixtures. Los archivos `*.stories.tsx` se excluyen de la cobertura.
@@ -430,7 +431,7 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 3. Tokenización de la tarjeta en el front; el backend nunca ve el número.
 4. Consulta periódica en vez de webhook.
 5. Tipo `Result` propio en vez de una librería.
-6. CSS Modules con tokens, sin framework de CSS.
+6. Tailwind v4 con tema propio, sin paleta por defecto.
 7. npm workspaces sin orquestador.
 8. Catálogo de 3 productos en la pantalla 1.
 9. Merge commits sin squash.
