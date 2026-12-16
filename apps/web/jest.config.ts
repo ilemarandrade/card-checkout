@@ -11,10 +11,13 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/test/setup.ts'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
+    'functions/**/*.ts',
     '!src/main.tsx',
     '!src/**/*.stories.tsx',
     '!src/**/index.ts',
     '!src/**/*.d.ts',
+    '!functions/**/*.spec.ts',
+    '!functions/**/*.d.ts',
   ],
   coverageThreshold: {
     global: { lines: 85, statements: 85, functions: 85, branches: 85 },
