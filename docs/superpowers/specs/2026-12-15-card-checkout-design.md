@@ -293,6 +293,23 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
   - **Nunca imprimen el término encontrado.** Reportan "término protegido #N en `ruta:línea`", porque los logs de Actions de un repo público son públicos.
   - **Worker programado:** el workflow `content-guard.yml` corre **cada 6 horas** (cron) y también cuando se crea o edita una issue, un PR o un comentario. Revisa con el secreto lo que los hooks de git no ven: títulos, cuerpos y comentarios de issues y PRs, nombres de ramas, descripción y topics del repo, y el historial completo. Si encuentra algo, falla con la ubicación, sin el término. El archivo del workflow es público, pero solo revela que existe un guardián, no qué protege.
 
+### 7.1 Ambientes: QA y producción (pedido del usuario: costo mínimo)
+
+| Ambiente       | Rama   | Status en el tablero | Web                            | API y base de datos                                                                                                            | Costo                                     |
+| -------------- | ------ | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| **QA**         | `qa`   | **QA**               | Cloudflare Pages (plan gratis) | Railway (plan Free, USD 5/mes de uso, los servicios se duermen sin tráfico): contenedor del **mismo Dockerfile** + Postgres 16 | ~USD 0                                    |
+| **Producción** | `main` | **Done**             | S3 + CloudFront                | ECS Fargate + ALB + RDS (§7)                                                                                                   | ~USD 35–45/mes (créditos de cuenta nueva) |
+
+- **Por qué se llama QA y no staging:** no replica la infraestructura de producción; valida la aplicación (mismo Dockerfile, misma versión de Postgres, sandbox del proveedor). Se documenta en el ADR `0006-qa-environment-off-aws.md` y en el README.
+- **Mismo origen en QA:** una Pages Function en `apps/web/functions/api/[[path]].ts` reenvía `/api/*` hacia la URL de Railway (variable de entorno de Pages, nunca en el código). El navegador ve un solo dominio, igual que con CloudFront en producción, y el build del front es idéntico en ambos ambientes (`/api` relativo).
+- **Headers de seguridad en QA:** `apps/web/public/_headers`, con los mismos valores que la Response Headers Policy de CloudFront. El `connect-src` del proveedor se inyecta en el build.
+- **Fallback SPA en QA:** Cloudflare Pages sirve `index.html` para rutas desconocidas cuando no hay `404.html`.
+- **Despliegue de QA:** en `push` a `qa`, GitHub Actions construye el front y lo sube con `wrangler pages deploy` (direct upload; no consume builds de Cloudflare), y despliega la API con la CLI de Railway (`railway up`). Railway corre las migraciones y el seed igual que en producción.
+- **Despliegue de producción:** en `push` a `main` (§7, OIDC + `cdk deploy`).
+- **Secretos por ambiente** con GitHub Environments `qa` y `production`: `RAILWAY_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, y las llaves y la URL del proveedor en cada uno. `production` puede exigir aprobación manual antes de desplegar.
+- **Cuentas que crea el usuario:** Railway, Cloudflare y AWS. Los nombres de los proyectos en esas plataformas son neutrales (`card-checkout-qa`, `card-checkout-web`).
+- **Riesgo aceptado:** si Railway agota los USD 5 del mes, pausa el servicio (no cobra). QA queda caído hasta el mes siguiente o hasta subir al plan Hobby (USD 5/mes).
+
 ## 8. Monorepo
 
 **npm workspaces** (Node 22, fijado en `.nvmrc` y en `engines`), sin Turborepo ni Nx: con 3 paquetes no hacen falta.
@@ -351,11 +368,23 @@ No se crea un paquete compartido de tipos: el contrato entre front y back es Swa
 ### 9.4 GitHub
 
 - Repo público **`card-checkout`** (elegido por el usuario).
-- **Issues:** una por tarea del plan, creada con `gh` desde el plan. Llevan etiquetas `area:api|web|infra|repo` y `type:feat|test|chore|docs|ci`, y milestones `Día 1`, `Día 2` y `Día 3`. Usan la plantilla de feature: contexto, criterios de aceptación verificables y fuera de alcance.
-- **Ramas:** `feat/12-create-transaction-use-case`, `chore/`, `test/`, `docs/`, `ci/`, `fix/`.
+- **Issues:** se crean de a una, al empezar cada parte del plan. Llevan etiquetas `area:api|web|infra|repo` y `type:feat|test|chore|docs|ci`, y un milestone por slice vertical (S0–S5). Usan la plantilla de feature: contexto, criterios de aceptación verificables y fuera de alcance.
+- **Tablero:** GitHub Project `card-checkout`, con status **Todo → In Progress → QA → Done**.
+- **Ramas:** `main` es producción, `qa` es el ambiente de QA, y las ramas de trabajo (`feat/12-create-transaction-use-case`, `chore/`, `test/`, `docs/`, `ci/`, `fix/`) salen de `qa`.
+  - Flujo normal: rama de trabajo → **PR hacia `qa`** → PR de release `qa` → `main` (título `release: <fecha>`).
+  - Hotfix: `hotfix/<n>-slug` sale de `main`, vuelve con PR a `main` y luego se hace un back-merge de `main` a `qa`.
 - **Conventional Commits** con scope (`feat(api): ...`, `test(web): ...`), validados con commitlint en el hook `commit-msg`.
-- **PRs:** uno por issue, con plantilla (qué, por qué, cómo se probó, checklist) y **merge commit sin squash**, para que el historial muestre el avance.
-- **`main` protegida:** sin push directo, requiere PR con el CI en verde.
+- **PRs:** uno por issue, con plantilla (qué, por qué, cómo se probó, checklist), **merge commit sin squash** para que el historial muestre el avance, y `Closes #n` en el cuerpo.
+- **Automatización del tablero** (workflow `project-status.yml`). Usa el secreto `PROJECT_TOKEN`, un token personal con permiso `project`, porque el token automático de Actions no puede editar Projects de usuario. GitHub solo cierra issues por `Closes #n` cuando el merge es en la rama por defecto (`main`), así que el workflow hace el resto:
+
+  | Evento                                        | Status                           | Issue                                                        |
+  | --------------------------------------------- | -------------------------------- | ------------------------------------------------------------ |
+  | Issue creada                                  | Todo                             | Se agrega al tablero                                         |
+  | PR abierto hacia `qa` que referencia la issue | In Progress                      |                                                              |
+  | PR integrado en `qa`                          | QA (tras desplegar QA)           | Sigue abierta                                                |
+  | PR de release integrado en `main`             | Done (tras desplegar producción) | Se cierra (todas las issues en QA cuyo PR ya está en `main`) |
+
+- **`main` y `qa` protegidas:** sin push directo; requieren PR con el CI en verde. `main` solo acepta PRs desde `qa` o desde `hotfix/*` (lo verifica un check del workflow de CI).
 - **Hooks de Husky:**
   - `pre-commit`: lint-staged (ESLint y Prettier sobre lo staged), gitleaks y **content-guard** sobre los archivos staged.
   - `commit-msg`: commitlint y **content-guard** sobre el mensaje.
@@ -417,6 +446,8 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 12. Región `us-east-1`; alerta de presupuesto de USD 20.
 13. Errores con Problem Details (RFC 9457) y `openapi.json` versionado con chequeo de desvío en el CI.
 14. Storybook publicado en GitHub Pages; stories reutilizadas en Jest con `composeStories`.
+15. Ambiente QA en Railway y Cloudflare Pages (decidido con el usuario); Pages Function como proxy de `/api` para tener el mismo origen que producción.
+16. Ramas `qa` → `main`, con hotfix desde `main`; el workflow propio mueve las tarjetas y cierra las issues al llegar a `main`.
 
 ## 14. Para el constructor
 
