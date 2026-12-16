@@ -12,7 +12,7 @@ import {
   findMissingIssueLink,
   requiresLinkedIssue,
 } from './pr-policy.mjs';
-import { selectReleasedIssues } from './release.mjs';
+import { selectDeployedIssues } from './release.mjs';
 import { statusFor } from './transitions.mjs';
 
 async function moveIssues({ board, github }, issues, status) {
@@ -34,25 +34,39 @@ async function onPrOpened(deps, number) {
   await moveIssues(deps, parseLinkedIssues(pull.body), status);
 }
 
-async function onMergedToQa(deps, sha) {
-  const pulls = await deps.github.prsForCommit(sha);
-  const status = statusFor({ type: 'merged_to_qa' });
-  for (const pull of pulls.filter(
-    (candidate) => candidate.base.ref === 'qa' && candidate.merged_at,
-  )) {
-    await moveIssues(deps, parseLinkedIssues(pull.body), status);
+/** Items on the board in `fromStatus` that have a PR merged into qa, with that merge commit. */
+async function itemsWithMerge({ board, github }, fromStatus) {
+  const items = [];
+  for (const item of await board.listItems(fromStatus)) {
+    const pull = await github.mergedQaPrFor(item.issue);
+    if (pull) items.push({ ...item, mergeSha: pull.mergeSha });
+  }
+  return items;
+}
+
+/** Moves every In Progress issue whose merge is included in the sha deployed to qa. */
+async function onQaDeployed(deps, sha) {
+  const fromStatus = 'In Progress';
+  const items = await itemsWithMerge(deps, fromStatus);
+  const deployed = selectDeployedIssues(items, {
+    fromStatus,
+    isAncestor: (mergeSha) => deps.isAncestor(mergeSha, sha),
+  });
+  const status = statusFor({ type: 'qa_deployed' });
+  for (const number of deployed) {
+    const item = items.find((candidate) => candidate.issue === number);
+    await deps.board.setStatus(item.itemId, status);
   }
 }
 
 async function onRelease(deps, sha) {
-  const { board, github, isAncestor } = deps;
-  const inQa = await board.listItems('QA');
-  const items = [];
-  for (const item of inQa) {
-    const pull = await github.mergedQaPrFor(item.issue);
-    if (pull) items.push({ ...item, mergeSha: pull.mergeSha });
-  }
-  const released = selectReleasedIssues(items, (mergeSha) => isAncestor(mergeSha, sha));
+  const { board, github } = deps;
+  const fromStatus = 'QA';
+  const items = await itemsWithMerge(deps, fromStatus);
+  const released = selectDeployedIssues(items, {
+    fromStatus,
+    isAncestor: (mergeSha) => deps.isAncestor(mergeSha, sha),
+  });
   const status = statusFor({ type: 'release' });
   const comment = `Desplegado en producción (${sha.slice(0, 7)}).`;
   for (const number of released) {
@@ -89,7 +103,7 @@ const COMMANDS = {
   '--check-pr': (deps, value) => onCheckPr(deps, Number(value)),
   '--on-issue-opened': (deps, value) => onIssueOpened(deps, Number(value)),
   '--on-pr-opened': (deps, value) => onPrOpened(deps, Number(value)),
-  '--on-merged-to-qa': onMergedToQa,
+  '--on-qa-deployed': onQaDeployed,
   '--on-release': onRelease,
 };
 
