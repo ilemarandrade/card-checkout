@@ -18,7 +18,7 @@
 - El proveedor se nombra siempre "payment provider" (`PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager. `.env.example` lleva los nombres con valores vacíos.
 - El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`. Solo se guardan el token, la marca, los últimos 4 dígitos y el titular.
 - Montos en **centavos COP** (`number` entero).
-- Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración.
+- Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración; en `infra`, los `scripts/**/*.cli.ts` (solo conectan piezas ya probadas).
 - `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`. `application/` solo importa `domain/`.
 - Casos de uso: `execute(...): Promise<Result<Out, DomainError>>`. No hay `throw` en `domain/` ni en `application/`.
 - Todos los errores HTTP usan Problem Details (RFC 9457): `{ type, title, status, detail, instance, code, errors? }`.
@@ -413,7 +413,7 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 - Crear: `apps/api/Dockerfile` (multi-stage `node:22-alpine`; usuario no root; `CMD` = `npx prisma migrate deploy && node dist/prisma/seed.js && node dist/main.js`; mientras no exista la tarea 7, solo `node dist/main.js`), `apps/api/.dockerignore`
 - Crear: `infra/package.json`, `infra/cdk.json`, `infra/bin/app.ts`, `infra/lib/card-checkout-stack.ts`, `infra/lib/constructs/{network,database,api-service,web-distribution}.ts`
-- Crear: `infra/scripts/set-provider-secret.mjs` (lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.mjs` (`npm run build -w apps/web` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
+- Crear: `infra/scripts/set-provider-secret.cli.ts` (con `ts-node`; lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.cli.ts` (`pnpm --filter ./apps/web build` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
 - Prueba: `infra/test/card-checkout-stack.spec.ts` (`aws-cdk-lib/assertions`)
 
 **Interfaces:**
@@ -443,7 +443,7 @@ Recursos (según §7 del spec):
   - `JSON.stringify(template)` no contiene ningún término de `loadTerms` (importado de la tarea 2).
 - [ ] **Paso 2:** `npm test -w infra` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
 - [ ] **Paso 5:** `npx cdk deploy` (lo corre el usuario o el agente con sus credenciales) → `curl -s https://<DistributionDomainName>/api/health` responde `{"status":"ok"}`.
-- [ ] **Paso 6:** `node infra/scripts/set-provider-secret.mjs` y `node infra/scripts/deploy-web.mjs` → `curl -sI https://<dominio>/` devuelve `200`, con `strict-transport-security` y `content-security-policy` presentes.
+- [ ] **Paso 6:** `pnpm --filter ./infra run secret:provider` y `pnpm --filter ./infra run deploy:web` → `curl -sI https://<dominio>/` devuelve `200`, con `strict-transport-security` y `content-security-policy` presentes.
 - [ ] **Paso 7:** commit `feat(infra): add cdk stack with cloudfront, alb, fargate and rds`.
 
 ### Tarea 7: Persistencia: Prisma, migraciones, seed y adaptadores
