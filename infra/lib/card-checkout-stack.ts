@@ -49,7 +49,10 @@ export class CardCheckoutStack extends Stack {
     );
 
     this.deployRole = new GitHubDeployRoleConstruct(this, 'DeployRole', {
-      githubRepo: String(this.node.tryGetContext('githubRepo') ?? 'ilemarandrade/card-checkout'),
+      subjectPrefix: String(
+        this.node.tryGetContext('githubSubjectPrefix') ??
+          'repo:ilemarandrade@49600555/card-checkout@1498577429',
+      ),
       webBucket: this.web.bucket,
       distribution: this.web.distribution,
     });
