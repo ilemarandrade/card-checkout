@@ -60,9 +60,31 @@ export default [
     },
   },
   {
-    // dentro de su propia carpeta, el barrel y los specs sí usan el archivo interno
+    // dentro de su propia carpeta, el barrel y los specs sÃ­ usan el archivo interno
     files: ['**/*/index.ts', '**/*.spec.tsx', '**/*.stories.tsx'],
     rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    // estilos: solo clases del tema; sin valores arbitrarios ni style en línea
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/design-system/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/\\b[\\w:-]+-\\[[^\\]]+\\]/]',
+          message: 'Sin valores arbitrarios de Tailwind (`[...]`); usa los tokens del tema.',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/\\b[\\w:-]+-\\[[^\\]]+\\]/]',
+          message: 'Sin valores arbitrarios de Tailwind (`[...]`); usa los tokens del tema.',
+        },
+        {
+          selector: "JSXAttribute[name.name='style']",
+          message: 'Sin `style` en línea; usa clases del tema.',
+        },
+      ],
+    },
   },
   {
     files: ['jest.config.ts', 'vite.config.ts', 'test/**'],
