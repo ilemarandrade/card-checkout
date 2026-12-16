@@ -12,6 +12,8 @@
 
 ## Restricciones globales
 
+- **Herramientas no definidas en el spec → preguntar primero.** Antes de agregar cualquier librería o patrón que el spec no fije (manejo de formularios, validación en el front, mocks, utilidades de pruebas, etc.), el agente se detiene y presenta 2–4 opciones con trade-offs y una recomendación; el usuario elige. Lo que el spec ya fija (React, Redux Toolkit, Nest, Prisma o TypeORM a elegir, class-validator, zod para env, Jest, Storybook, CDK) no se pregunta.
+- **Slices verticales:** cada feature se entrega con su vista, su endpoint y su despliegue juntos; no quedan vistas ni endpoints huérfanos. Las issues se crean de a una, al empezar cada parte.
 - Ningún archivo, rama, commit, issue ni PR contiene los términos protegidos. Los términos se leen de `GUARD_TERMS` (env) → `.local/guard-terms.txt` → secreto `GUARD_TERMS` en Actions. Si no hay lista, el chequeo falla cerrado, y nunca se imprime el término encontrado.
 - El proveedor se nombra siempre "payment provider" (`PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager. `.env.example` lleva los nombres con valores vacíos.
 - El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`. Solo se guardan el token, la marca, los últimos 4 dígitos y el titular.
@@ -37,22 +39,19 @@
 
 ## Tarea 0 (coordinador, no es issue): bootstrap de GitHub
 
-Lo ejecuta la sesión principal antes de crear las issues.
-
 - [ ] Crear el repo: `gh repo create card-checkout --public --source . --remote origin --push`
-- [ ] Guardar la lista de términos protegidos (la escribe el usuario en `.local/guard-terms.txt`) como secreto: `gh secret set GUARD_TERMS < .local/guard-terms.txt`
-- [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y los milestones `Día 1`, `Día 2` y `Día 3`, con `gh label create` y `gh api repos/:owner/card-checkout/milestones -f title=...`.
-- [ ] Crear una issue por cada tarea 1–27 con `gh issue create`. El título es el de la tarea; el cuerpo lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests de la tarea) y un enlace a la sección del plan, con sus etiquetas y su milestone.
-- [ ] Cuando la tarea 4 esté integrada: proteger `main` con `gh api -X PUT repos/:owner/card-checkout/branches/main/protection`, exigiendo PR y que pasen los checks `ci / verify` y `content-guard`.
+- [ ] Guardar la lista de términos protegidos como secreto: `gh secret set GUARD_TERMS < .local/guard-terms.txt`
+- [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y un milestone por slice (S0–S5, tabla de abajo).
+- [ ] **Las issues se crean de a una, al empezar cada parte**, con `gh issue create`. Una tarea partida entre slices genera una issue por slice, con solo la parte de ese slice. Cada issue lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests) y un enlace a la tarea del plan.
+- [ ] Cuando la tarea 4 esté integrada: proteger `main` (exigir PR y que pasen los checks `ci / verify` y `content-guard`).
 
-Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
+Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 ---
 
-## Día 1: base del repo, núcleo del dominio y base del frontend
 
 ### Tarea 1: Monorepo y herramientas de calidad
-**Agente:** infra-builder · **Etiquetas:** area:repo, type:chore · **Milestone:** Día 1
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:chore · **Slice:** S0
 
 **Archivos:**
 - Crear: `package.json` (raíz: `"private": true`, `"workspaces": ["apps/*","infra","scripts/*"]`, `"engines": {"node": ">=22 <23"}`)
@@ -71,7 +70,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
 - [ ] **Paso 4:** commit `chore(repo): set up npm workspaces, lint, prettier, husky and commitlint`.
 
 ### Tarea 2: Guardián de contenido (términos protegidos) y gitleaks
-**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Milestone:** Día 1
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
 
 **Archivos:**
 - Crear: `scripts/content-guard/package.json` (`"type": "module"`, `"test": "node --test"`)
@@ -101,7 +100,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
 - [ ] **Paso 6:** commit `feat(repo): add content guard and gitleaks hooks`.
 
 ### Tarea 3: Contexto para la IA: CLAUDE.md, agentes, skills y plantillas de GitHub
-**Agente:** infra-builder · **Etiquetas:** area:repo, type:docs · **Milestone:** Día 1
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:docs · **Slice:** S0
 
 **Archivos:**
 - Crear: `CLAUDE.md` (raíz). Contenido:
@@ -128,7 +127,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
 - [ ] **Paso 3:** commit `docs(repo): add claude context, agents, skills and github templates`.
 
 ### Tarea 4: CI y worker programado del guardián
-**Agente:** infra-builder · **Etiquetas:** area:repo, type:ci · **Milestone:** Día 1
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:ci · **Slice:** S0
 
 **Archivos:**
 - Crear: `.github/workflows/ci.yml`: job `verify` en `pull_request` y en `push` a `main`.
@@ -146,7 +145,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
 - [ ] **Paso 4 (coordinador):** proteger `main` (tarea 0, último paso).
 
 ### Tarea 5: Esqueleto de la API (Nest, configuración validada, health)
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 1
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S0
 
 **Archivos:**
 - Crear: `apps/api/` (Nest CLI con `--strict`, sin la carpeta `test/` por defecto), `apps/api/jest.config.ts` (`ts-jest`, `coverageThreshold` 85, `collectCoverageFrom: ['src/**/*.ts','!src/main.ts','!src/**/*.module.ts']`), `apps/api/eslint.config.mjs` (extiende la raíz más `import/no-restricted-paths` con zonas `src/domain` ← `src/{application,infrastructure,interfaces}`, `src/application` ← `src/{infrastructure,interfaces}` y patrones prohibidos `@nestjs/*` y `@prisma/*` dentro de `src/domain` y `src/application`)
@@ -169,7 +168,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Milestone**.
 - [ ] **Paso 5:** commit `feat(api): scaffold nest app with validated config and health endpoint`.
 
 ### Tarea 6: Núcleo del dominio: Result, Money, entidades, errores y puertos
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 1
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 > Desviación del spec: `Result` vive en `domain/shared/result.ts`, y no en `application/shared`, porque las entidades también lo devuelven y `domain` no puede importar `application`.
 
@@ -245,7 +244,7 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 5:** commit `feat(api): add domain core with result type, money, entities and ports`.
 
 ### Tarea 14: Esqueleto web, tokens del sistema de diseño y Storybook
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 1
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S0
 
 **Archivos:**
 - Crear: `apps/web/` (Vite react-ts), `apps/web/jest.config.ts` (`testEnvironment: 'jsdom'`, transform con `babel-jest` + presets env/react/ts, `moduleNameMapper` de `\.module\.css$` a `identity-obj-proxy` y de assets a un stub, `setupFilesAfterEnv` con `@testing-library/jest-dom`, umbral de cobertura 85, exclusiones de las restricciones globales)
@@ -263,7 +262,7 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 7:** commit `feat(web): scaffold spa with design tokens, router and storybook`.
 
 ### Tarea 15: Utilidades de tarjeta y formato
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 1
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:**
 - Crear: `apps/web/src/lib/card.ts`, `apps/web/src/lib/format.ts`
@@ -284,10 +283,9 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 ---
 
-## Día 2: backend completo, frontend completo, despliegue temprano y verificador
 
 ### Tarea 22: Infraestructura AWS (CDK) y despliegue esqueleto (primero del día)
-**Agente:** infra-builder · **Etiquetas:** area:infra, type:feat · **Milestone:** Día 2
+**Agente:** infra-builder · **Etiquetas:** area:infra, type:feat · **Slice:** S0
 
 **Prerrequisitos del usuario (no los hace el agente):**
 1. Crear la cuenta de AWS.
@@ -331,7 +329,7 @@ Recursos (según §7 del spec):
 - [ ] **Paso 7:** commit `feat(infra): add cdk stack with cloudfront, alb, fargate and rds`.
 
 ### Tarea 7: Persistencia: Prisma, migraciones, seed y adaptadores
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
 - Crear: `apps/api/prisma/schema.prisma` (modelos de §5.3 del spec, más `Transaction.requestHash String`, `@@index([status, createdAt])`, `CHECK (stock >= 0)` en la migración SQL), `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts` (3 productos con `upsert` por `id` fijo y `imageUrl` en `/images/products/*.webp`)
@@ -354,7 +352,7 @@ Recursos (según §7 del spec):
 - [ ] **Paso 6:** commit `feat(api): add prisma schema, seed and repository adapters`.
 
 ### Tarea 8: Adaptador del proveedor de pagos
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S2
 
 **Archivos:**
 - Crear: `apps/api/src/infrastructure/payment-provider/http-payment-gateway.ts`, `integrity-signature.ts`, `provider-status.mapper.ts`
@@ -380,7 +378,7 @@ Recursos (según §7 del spec):
 - [ ] **Paso 5:** commit `feat(api): add payment provider http adapter with integrity signature`.
 
 ### Tarea 9: Casos de uso de lectura
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
 - Crear: `apps/api/src/application/use-cases/{list-products,get-product,get-product-stock,get-checkout-config,get-customer,get-delivery}.use-case.ts`
@@ -403,7 +401,7 @@ Recursos (según §7 del spec):
 - [ ] **Paso 5:** commit `feat(api): add read use cases for products, stock, checkout config, customers and deliveries`.
 
 ### Tarea 10: Caso de uso CreateTransaction (pipeline ROP)
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S3
 
 **Archivos:**
 - Crear: `apps/api/src/application/use-cases/create-transaction.use-case.ts`, `apps/api/src/application/use-cases/apply-final-status.ts`, `apps/api/src/application/dto/create-transaction.input.ts`, `apps/api/src/application/dto/transaction.view.ts`, `apps/api/src/application/shared/request-hash.ts`
@@ -447,7 +445,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(api): add create transaction use case with stock reservation and idempotency`.
 
 ### Tarea 11: Estado de la transacción y reconciliador programado
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S4
 
 **Archivos:**
 - Crear: `apps/api/src/application/use-cases/get-transaction-status.use-case.ts`, `reconcile-pending-transactions.use-case.ts`
@@ -471,7 +469,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(api): add transaction status sync and scheduled reconciliation`.
 
 ### Tarea 12: Capa HTTP: controladores, DTOs, Problem Details, seguridad y Swagger
-**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
 - Crear: `apps/api/src/interfaces/http/controllers/{products,checkout,transactions,customers,deliveries}.controller.ts`
@@ -516,7 +514,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 6:** commit `feat(api): expose rest endpoints with problem details, security middleware and swagger`.
 
 ### Tarea 13: OpenAPI versionado y prueba de completitud
-**Agente:** api-builder · **Etiquetas:** area:api, type:test · **Milestone:** Día 2
+**Agente:** api-builder · **Etiquetas:** area:api, type:test · **Slice:** S5
 
 **Archivos:**
 - Crear: `apps/api/scripts/export-openapi.ts` (levanta la app con los puertos simulados, sin BD, y escribe `docs/api/openapi.json` ordenado y con indentación de 2 espacios), y el script `openapi:export` y `openapi:check` (`export` + `git diff --exit-code docs/api/openapi.json`)
@@ -534,7 +532,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `test(api): version openapi document and enforce response documentation`.
 
 ### Tarea 16: Átomos
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2 (requiere la aprobación de los tokens, tarea 14, paso 6)
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (requiere la aprobación de los tokens, tarea 14, paso 6)
 
 **Archivos:** `apps/web/src/components/atoms/<Name>/{<Name>.tsx, <Name>.module.css, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
 
@@ -558,7 +556,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(web): add atomic components with stories`.
 
 ### Tarea 17: Moléculas
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:** misma estructura en `components/molecules/` para `FormField`, `CardNumberField`, `ExpiryCvcRow`, `QuantitySelector`, `SummaryRow` y `StockIndicator`.
 
@@ -579,7 +577,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 5:** commit `feat(web): add molecules for forms, quantity and summary`.
 
 ### Tarea 18: Servicios y store de Redux
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2 (no requiere la aprobación de los tokens)
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (no requiere la aprobación de los tokens)
 
 **Archivos:**
 - Crear: `apps/web/src/services/api-client.ts`, `apps/web/src/services/payment-provider-client.ts`, `apps/web/src/services/types.ts`
@@ -622,7 +620,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): add api services and redux store for checkout flow`.
 
 ### Tarea 19: Persistencia segura y rehidratación
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
 **Archivos:**
 - Crear: `apps/web/src/app/persistence.ts`
@@ -644,7 +642,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): persist whitelisted checkout state and rehydrate on load`.
 
 ### Tarea 20: Organismos y plantillas
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1
 
 **Archivos:** estructura atómica en `components/organisms/` para `ProductCard`, `CardForm`, `DeliveryForm`, `PaymentModal`, `SummaryBackdrop` y `TransactionResult`, y en `components/templates/` para `MobileLayout` y `CheckoutLayout`.
 
@@ -674,7 +672,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `feat(web): add checkout organisms and layout templates`.
 
 ### Tarea 21: Páginas, flujo de 5 pasos y recuperación
-**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Milestone:** Día 2
+**Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1
 
 **Archivos:**
 - Crear: `apps/web/src/pages/ProductPage.tsx`, `SummaryPage.tsx`, `ResultPage.tsx` (con sus `.module.css`)
@@ -697,7 +695,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 6:** commit `feat(web): wire five-step checkout pages with guards and recovery`.
 
 ### Tarea 24: Verificador determinista de la rúbrica
-**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Milestone:** Día 2
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S5
 
 **Archivos:**
 - Crear: `scripts/rubric-check/package.json` (`"type": "module"`, `node --test`), `src/index.mjs`, `src/report.mjs`, `src/checks/*.mjs` (un archivo por fila de la tabla §10 del spec)
@@ -723,10 +721,9 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 ---
 
-## Día 3: integración, publicación y entrega
 
 ### Tarea 23: Pipelines de despliegue y Storybook en GitHub Pages
-**Agente:** infra-builder · **Etiquetas:** area:infra, type:ci · **Milestone:** Día 3
+**Agente:** infra-builder · **Etiquetas:** area:infra, type:ci · **Slice:** S5
 
 **Archivos:**
 - Crear: `.github/workflows/storybook.yml` (en `push` a `main` con cambios en `apps/web/**`: `build-storybook` → `actions/upload-pages-artifact` → `actions/deploy-pages`)
@@ -738,7 +735,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 3:** commit `ci: add storybook pages and oidc deploy pipelines`.
 
 ### Tarea 25: README, ADRs y diagramas
-**Agente:** infra-builder (redacción) con revisión de `code-reviewer` · **Etiquetas:** area:repo, type:docs · **Milestone:** Día 3
+**Agente:** infra-builder (redacción) con revisión de `code-reviewer` · **Etiquetas:** area:repo, type:docs · **Slice:** S5
 
 **Archivos:**
 - Modificar: `README.md`, con estas secciones **exactas** (las verifica `rubric-check`):
@@ -760,7 +757,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 3:** commit `docs: complete readme with architecture, data model, coverage and adrs`.
 
 ### Tarea 26: Verificación final en producción
-**Agente:** rubric-auditor (diagnóstico) y el agente dueño de cada hallazgo (corrección) · **Etiquetas:** area:repo, type:test · **Milestone:** Día 3
+**Agente:** rubric-auditor (diagnóstico) y el agente dueño de cada hallazgo (corrección) · **Etiquetas:** area:repo, type:test · **Slice:** S5
 
 - [ ] **Paso 1:** `DEPLOY_URL=https://<dominio> npm run rubric` → todos los ítems base en PASS y "Flujo completo" en MANUAL.
 - [ ] **Paso 2:** prueba manual en la URL desplegada.
@@ -773,7 +770,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - [ ] **Paso 5:** commit `test: record final verification results`.
 
 ### Tarea 27 (opcional, solo si sobra tiempo): e2e del camino feliz con Cypress
-**Agente:** web-builder · **Etiquetas:** area:web, type:test · **Milestone:** Día 3
+**Agente:** web-builder · **Etiquetas:** area:web, type:test · **Slice:** S5
 
 **Archivos:** `apps/web/cypress.config.ts`, `apps/web/cypress/e2e/checkout.cy.ts` y el script `e2e` (`baseUrl` = `DEPLOY_URL`).
 
@@ -783,9 +780,17 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 ---
 
-## Orden y paralelismo
+## Orden por slices verticales
 
-- Día 1: 1 → 2 → 3 → 4 en serie (tocan la raíz). Después, en paralelo, `api-builder` hace 5 → 6 y `web-builder` hace 14 → 15.
-- Día 2: primero la 22 (`infra-builder`). En paralelo, `api-builder` hace 7 → 8 → 9 → 10 → 11 → 12 → 13; `web-builder` hace 18 → 19 → (aprobación de los tokens) 16 → 17 → 20 → 21; `infra-builder` hace la 24 cuando termina la 22.
-- Día 3: 23 → 25 → 26 → (27 si hay tiempo).
-- Cada tarea: issue → rama → TDD → `code-reviewer` → PR → CI en verde → merge.
+Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con *(parte)* se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
+
+| Slice | Resultado visible | Tareas |
+|---|---|---|
+| **S0 Fundación y despliegue esqueleto** | Página vacía en CloudFront que llama a `/api/health` en ECS | 1 → 2 → 3 → 4 → 5 → 14 → 22 |
+| **S1 Catálogo** | Pantalla 1: productos con stock reales desde RDS | 6 → 7 → 9 *(parte: ListProducts, GetProduct, GetProductStock)* → 12 *(parte: products, stock, Problem Details, Swagger base)* → 16 → 17 *(parte: QuantitySelector, StockIndicator)* → 18 *(parte: catalog slice, getProducts)* → 20 *(parte: ProductCard, MobileLayout)* → 21 *(parte: ProductPage)* → deploy |
+| **S2 Datos de pago y entrega** | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh | 8 *(parte: getAcceptance)* → 9 *(parte: GetCheckoutConfig)* → 12 *(parte: checkout/config)* → 15 → 17 *(parte: FormField, CardNumberField, ExpiryCvcRow)* → 18 *(parte: checkout slice, tokenizeCard)* → 19 → 20 *(parte: CardForm, DeliveryForm, PaymentModal)* → deploy |
+| **S3 Pago** | Pantalla 3: resumen en backdrop y cobro real en el sandbox | 8 *(parte: createCardPayment)* → 10 → 12 *(parte: POST /transactions)* → 17 *(parte: SummaryRow)* → 18 *(parte: submitPayment)* → 20 *(parte: SummaryBackdrop, CheckoutLayout)* → 21 *(parte: SummaryPage)* → deploy |
+| **S4 Resultado y conciliación** | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación | 8 *(parte: getPayment, findPaymentByReference)* → 11 → 9 *(parte: GetCustomer, GetDelivery)* → 12 *(parte: transactions/:id, customers, deliveries)* → 18 *(parte: pollTransaction)* → 20 *(parte: TransactionResult)* → 21 *(parte: ResultPage, guards, recuperación)* → deploy |
+| **S5 Calidad y entrega** | Todo verificado y documentado | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo) |
+
+Cada parte: issue → rama → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR → CI en verde → merge.
