@@ -44,7 +44,8 @@
 - [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y un milestone por slice (S0–S5, tabla de abajo).
 - [x] Tablero GitHub Project `card-checkout` (#4, público, enlazado al repo, columnas Todo / In Progress / Done). Cada issue nueva se agrega con `gh project item-add 4 --owner ilemarandrade --url <issue-url>`; al abrir su PR pasa a _In Progress_ y al hacer merge a _Done_.
 - [ ] **Las issues se crean de a una, al empezar cada parte**, con `gh issue create`. Una tarea partida entre slices genera una issue por slice, con solo la parte de ese slice. Cada issue lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests) y un enlace a la tarea del plan.
-- [ ] Cuando la tarea 4 esté integrada: proteger `main` (exigir PR y que pasen los checks `ci / verify` y `content-guard`).
+- [x] Rama `qa` creada desde `main` (ambiente QA). Las ramas de trabajo salen de `qa` y sus PR van hacia `qa`; `qa` → `main` es el release a producción.
+- [ ] Proteger `qa` y `main`: lo hace la tarea 28, paso 7.
 
 Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
@@ -153,6 +154,48 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 2:** `gh workflow run content-guard.yml`, y luego `gh run list -w content-guard.yml -L 1` → `completed success`.
 - [ ] **Paso 3:** commit `ci: add verify pipeline and scheduled content guard`.
 - [ ] **Paso 4 (coordinador):** proteger `main` (tarea 0, último paso).
+
+### Tarea 28: Flujo de ramas `qa` → `main` y automatización del tablero
+
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:ci · **Slice:** S0
+
+**Prerrequisitos del usuario:**
+
+1. Crear un token personal clásico con permiso `project` (y `repo`).
+2. Guardarlo como secreto: `gh secret set PROJECT_TOKEN`.
+
+**Archivos:**
+
+- Crear: `scripts/project-status/package.json` (`"type": "module"`, `"test": "node --test"`), `src/linked-issues.mjs`, `src/transitions.mjs`, `src/board.mjs` (GraphQL de Projects v2 con `PROJECT_TOKEN`), `src/cli.mjs`
+- Prueba: `scripts/project-status/test/linked-issues.test.mjs`, `test/transitions.test.mjs`
+- Crear: `.github/workflows/project-status.yml`, con estos disparadores:
+  - `issues: opened` → `--on-issue-opened`.
+  - `pull_request: opened, reopened` con base `qa` → `--on-pr-opened`.
+  - `push` a `qa` → `--on-merged-to-qa`.
+  - `push` a `main` → `--on-release`.
+
+  Las tareas 29 y 22 cambian los dos últimos por `workflow_run` de `deploy-qa` y `deploy-production` (con `conclusion == 'success'`), para que el status cambie **después** del despliegue.
+
+- Modificar: `.github/workflows/ci.yml` (job `branch-policy`: un PR hacia `main` solo pasa si su head es `qa` o `hotfix/*`)
+- Modificar: `.claude/skills/issue-workflow/SKILL.md` (rama desde `qa`, `gh pr create --base qa`), `CLAUDE.md` (sección de flujo de ramas y ambientes), `.github/pull_request_template.md` (recordatorio de que la base es `qa`)
+
+**Interfaces (producidas):**
+
+- `parseLinkedIssues(body: string): number[]`: palabras `close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved` seguidas de `#N`, sin distinguir mayúsculas, sin duplicados y en orden de aparición.
+- `statusFor(event: { type: 'issue_opened' | 'pr_opened' | 'merged_to_qa' | 'release'; baseRef?: string }): 'Todo' | 'In Progress' | 'QA' | 'Done' | null`. `pr_opened` con base distinta de `qa` → `null`.
+- `selectReleasedIssues(items: Array<{ issue: number; status: string; mergeSha: string }>, isAncestor: (sha: string) => boolean): number[]`: solo los ítems en `QA` cuyo merge ya está en `main`.
+- CLI: `--on-issue-opened <n>`, `--on-pr-opened <pr>`, `--on-merged-to-qa <sha>` (busca el PR del merge commit con `gh api repos/{repo}/commits/{sha}/pulls`) y `--on-release <sha>` (además cierra cada issue con el comentario `Desplegado en producción (<sha corto>).`).
+
+- [ ] **Paso 1 (coordinador):** dejar las opciones del campo Status del Project #4 en `Todo`, `In Progress`, `QA` y `Done`, con la mutación GraphQL `updateProjectV2Field`.
+- [ ] **Paso 2: tests que fallan.**
+  - `parseLinkedIssues('Closes #3 and fixes #12, refs #9. closes #3')` → `[3, 12]`.
+  - `statusFor({ type: 'pr_opened', baseRef: 'qa' })` → `'In Progress'`, y con `baseRef: 'main'` → `null`.
+  - `statusFor({ type: 'release' })` → `'Done'`.
+  - `selectReleasedIssues([{ issue: 3, status: 'QA', mergeSha: 'a' }, { issue: 4, status: 'QA', mergeSha: 'b' }, { issue: 5, status: 'In Progress', mergeSha: 'c' }], (s) => s !== 'b')` → `[3]`.
+- [ ] **Paso 3:** `npm test -w scripts/project-status` → FAIL. **Paso 4:** implementar. **Paso 5:** → PASS.
+- [ ] **Paso 6:** verificación real. Crear una issue de prueba y verla en Todo. Abrir un PR hacia `qa` con `Closes #<n>` y verla en In Progress. Hacer merge a `qa` y verla en QA. Abrir el PR de release `qa` → `main` y hacer merge: la issue queda en Done y cerrada. Un PR de `feat/x` hacia `main` falla el check `branch-policy`.
+- [ ] **Paso 7 (coordinador):** proteger `qa` y `main` (PR obligatorio y los checks `ci / verify`, `ci / branch-policy` y `content-guard`).
+- [ ] **Paso 8:** commit `ci: add qa to main branch flow and project board automation`.
 
 ### Tarea 5: Esqueleto de la API (Nest, configuración validada, health)
 
@@ -302,6 +345,38 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 5:** commit `feat(web): add card validation and currency formatting utilities`.
 
 ---
+
+### Tarea 29: Ambiente QA (Railway + Cloudflare Pages)
+
+**Agente:** infra-builder · **Etiquetas:** area:infra, type:ci · **Slice:** S0 (requiere las tareas 5 y 14)
+
+**Prerrequisitos del usuario:**
+
+1. Cuenta de Railway con el proyecto `card-checkout-qa`: servicio `api` vacío y servicio Postgres 16. El token del proyecto va en el secreto `RAILWAY_TOKEN`.
+2. Cuenta de Cloudflare con el proyecto de Pages `card-checkout-web` (direct upload). Un token con permiso _Pages: Edit_ y el account id van en los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
+3. GitHub Environment `qa` con esos secretos y los `PAYMENT_PROVIDER_*` y `VITE_PAYMENT_PROVIDER_*`.
+4. En Railway, las variables del servicio `api` (`DATABASE_URL` referenciando a Postgres, `PAYMENT_PROVIDER_*`, tarifas). En Pages, la variable `QA_API_ORIGIN` con la URL pública de Railway.
+
+**Archivos:**
+
+- Crear: `apps/api/railway.json` (`build.builder: "DOCKERFILE"`, `deploy.healthcheckPath: "/api/health"`)
+- Crear: `apps/web/functions/api/[[path]].ts`: Pages Function que reenvía la petición a `${env.QA_API_ORIGIN}/api/<path>?<query>` con el mismo método, los headers (sin `host`) y el cuerpo, y devuelve la respuesta tal cual. Si falta `QA_API_ORIGIN`, responde 500 `application/problem+json` con `code: 'PROXY_NOT_CONFIGURED'`.
+- Crear: `apps/web/public/_headers` (`/*` con HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`, con los mismos valores de la tarea 22; el origen del proveedor en `connect-src` lo reemplaza el workflow con `sed` en el build)
+- Crear: `.github/workflows/deploy-qa.yml` (`push` a `qa`, `environment: qa`):
+  - Job `web`: `npm ci` → `npm run build -w apps/web` → `npx wrangler@<estable> pages deploy apps/web/dist --project-name card-checkout-web --branch qa`.
+  - Job `api`: `npx @railway/cli@<estable> up --service api --ci` desde `apps/api`.
+- Modificar: `.github/workflows/project-status.yml` (el status QA pasa a dispararse con `workflow_run` de `deploy-qa`)
+- Crear: `docs/adr/0006-qa-environment-off-aws.md`
+- Prueba: `apps/web/functions/api/proxy.spec.ts` (con `@jest-environment node`)
+
+- [ ] **Paso 1: tests que fallan.**
+  - `GET /api/products?x=1` llama a `fetch` con `https://qa.example/api/products?x=1` y el método GET.
+  - `POST` con cuerpo JSON lo reenvía con el mismo cuerpo y `content-type`.
+  - El status y el cuerpo de la respuesta de origen se devuelven sin cambios (por ejemplo, un 409 problem+json).
+  - Sin `QA_API_ORIGIN` responde 500 con `code: 'PROXY_NOT_CONFIGURED'`.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
+- [ ] **Paso 5:** merge a `qa`, y luego `curl -s https://<proyecto>.pages.dev/api/health` → `{"status":"ok"}`. `curl -sI https://<proyecto>.pages.dev/` incluye `strict-transport-security` y `content-security-policy`. La issue queda en QA en el tablero.
+- [ ] **Paso 6:** commit `ci(infra): deploy qa environment to railway and cloudflare pages`.
 
 ### Tarea 22: Infraestructura AWS (CDK) y despliegue esqueleto (primero del día)
 
@@ -853,13 +928,13 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con _(parte)_ se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
 
-| Slice                                   | Resultado visible                                                                     | Tareas                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **S0 Fundación y despliegue esqueleto** | Página vacía en CloudFront que llama a `/api/health` en ECS                           | 1 → 2 → 3 → 4 → 5 → 14 → 22                                                                                                                                                                                                                                                                                   |
-| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                      | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
-| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
-| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                            | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
-| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación           | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
-| **S5 Calidad y entrega**                | Todo verificado y documentado                                                         | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
+| Slice                                   | Resultado visible                                                                                                            | Tareas                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S0 Fundación y despliegue esqueleto** | Página vacía en QA (Cloudflare + Railway) y en producción (CloudFront + ECS) que llama a `/api/health`; tablero automatizado | 1 → 2 → 3 → 4 → 28 → 5 → 14 → 29 → 22 → 23 _(parte: `deploy.yml` de producción con OIDC; `project-status` pasa a `workflow_run` de `deploy-production`)_                                                                                                                                                      |
+| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                                                             | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
+| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh                                        | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
+| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                                                                   | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
+| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación                                                  | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
+| **S5 Calidad y entrega**                | Todo verificado y documentado                                                                                                | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
 
-Cada parte: issue → rama → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR → CI en verde → merge.
+Cada parte: issue → rama desde `qa` → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR hacia `qa` → CI en verde → merge (desplegado en QA, status QA). Releases `qa` → `main` cuando un slice está validado en QA (desplegado en producción, status Done).
