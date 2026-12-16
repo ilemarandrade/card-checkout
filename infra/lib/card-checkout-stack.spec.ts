@@ -91,6 +91,7 @@ describe('CardCheckoutStack', () => {
       'DistributionDomainName',
       'DistributionId',
       'WebBucketName',
+      'GitHubDeployRoleArn',
     ]) {
       template.hasOutput(name, {});
     }
