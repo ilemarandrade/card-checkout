@@ -4,6 +4,7 @@
 # Dependencias y builds
 node_modules/
 dist/
+storybook-static/
 build/
 coverage/
 cdk.out/

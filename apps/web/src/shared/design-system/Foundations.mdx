@@ -1,0 +1,129 @@
+import { ColorItem, ColorPalette, Meta, Typeset } from '@storybook/blocks';
+
+<Meta title="Foundations" />
+
+# Foundations
+
+Tokens del sistema de diseño aprobado, definidos en `theme.css` y leídos aquí como variables CSS.
+
+## Colores
+
+<ColorPalette>
+  <ColorItem
+    title="primary"
+    subtitle="50 · 100 · 500 · 600 · 700"
+    colors={{
+      '50': 'var(--color-primary-50)',
+      '100': 'var(--color-primary-100)',
+      '500': 'var(--color-primary-500)',
+      '600': 'var(--color-primary-600)',
+      '700': 'var(--color-primary-700)',
+    }}
+  />
+  <ColorItem title="accent" subtitle="500" colors={{ '500': 'var(--color-accent-500)' }} />
+  <ColorItem
+    title="neutral"
+    subtitle="0 · 50 · 100 · 300 · 500 · 700 · 900"
+    colors={{
+      '0': 'var(--color-neutral-0)',
+      '50': 'var(--color-neutral-50)',
+      '100': 'var(--color-neutral-100)',
+      '300': 'var(--color-neutral-300)',
+      '500': 'var(--color-neutral-500)',
+      '700': 'var(--color-neutral-700)',
+      '900': 'var(--color-neutral-900)',
+    }}
+  />
+  <ColorItem
+    title="estado"
+    subtitle="success · danger · warning"
+    colors={{
+      success: 'var(--color-success-500)',
+      danger: 'var(--color-danger-500)',
+      warning: 'var(--color-warning-500)',
+    }}
+  />
+</ColorPalette>
+
+## Tipografía
+
+Fuente base: `--font-base`. Pesos: regular 400, medium 500, bold 700. Interlineado: `tight` 1.25 y `base` 1.5.
+
+<Typeset
+  fontFamily="var(--font-base)"
+  fontSizes={[
+    'var(--text-xs)',
+    'var(--text-sm)',
+    'var(--text-md)',
+    'var(--text-lg)',
+    'var(--text-xl)',
+    'var(--text-2xl)',
+  ]}
+  fontWeight="var(--font-weight-regular)"
+  sampleText="Pagar con tarjeta de crédito"
+/>
+
+## Espaciado
+
+Token base `--spacing` (0.25rem). Cada unidad de Tailwind es un múltiplo (`p-4` = 1rem).
+
+<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+  {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+    <div key={n} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <code style={{ width: '48px' }}>{n}</code>
+      <div
+        style={{
+          width: `calc(var(--spacing) * ${n})`,
+          height: '16px',
+          background: 'var(--color-primary-500)',
+        }}
+      />
+    </div>
+  ))}
+</div>
+
+## Radios
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+  {['sm', 'md', 'lg', 'pill'].map((name) => (
+    <div key={name} style={{ textAlign: 'center' }}>
+      <div
+        style={{
+          width: '72px',
+          height: '72px',
+          background: 'var(--color-primary-100)',
+          border: '1px solid var(--color-primary-500)',
+          borderRadius: `var(--radius-${name})`,
+        }}
+      />
+      <code>{name}</code>
+    </div>
+  ))}
+</div>
+
+## Sombras
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', padding: '16px' }}>
+  {['sm', 'md', 'lg'].map((name) => (
+    <div key={name} style={{ textAlign: 'center' }}>
+      <div
+        style={{
+          width: '88px',
+          height: '88px',
+          background: 'var(--color-neutral-0)',
+          borderRadius: 'var(--radius-md)',
+          boxShadow: `var(--shadow-${name})`,
+        }}
+      />
+      <code>{name}</code>
+    </div>
+  ))}
+</div>
+
+## Breakpoints
+
+| Nombre    | Ancho mínimo |
+| --------- | ------------ |
+| (base)    | 320 px       |
+| `tablet`  | 48rem        |
+| `desktop` | 64rem        |
