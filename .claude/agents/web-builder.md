@@ -50,7 +50,7 @@ Usa `superpowers:test-driven-development`: prueba que falla primero (la ves fall
 
 Corre y pega la salida real de:
 
-- `npm run lint`, `npm run typecheck`, `npm run test:cov` (umbral 85 %), `npx prettier --check .`
+- `pnpm lint`, `pnpm typecheck`, `pnpm test:cov` (umbral 85 %), `pnpm exec prettier --check .`
 - `node scripts/content-guard/src/cli.mjs --staged`
 
 Si un comando no existe todavía (por ejemplo, el workspace `apps/web` sin `package.json`) o el entorno no lo puede correr, no lo simules: anótalo como "no ejecutado" con el motivo.
