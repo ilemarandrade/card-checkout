@@ -3,8 +3,29 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { listBlocks, normalizeEol, replaceBlock } from './blocks.mjs';
+import { renderCoverage, renderEndpoints, renderEr, renderProgress } from './generators.mjs';
+import { fetchIssues, readJsonOrNull, readTextOrNull } from './sources.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+export const defaultGenerators = (root = ROOT) => ({
+  progress: { render: async () => renderProgress(await fetchIssues()), checked: false },
+  coverage: {
+    render: async () =>
+      renderCoverage({
+        api: await readJsonOrNull(resolve(root, 'apps/api/coverage/coverage-summary.json')),
+        web: await readJsonOrNull(resolve(root, 'apps/web/coverage/coverage-summary.json')),
+      }),
+  },
+  endpoints: {
+    render: async () =>
+      renderEndpoints(await readJsonOrNull(resolve(root, 'apps/api/openapi.json'))),
+  },
+  er: {
+    render: async () =>
+      renderEr(await readTextOrNull(resolve(root, 'apps/api/prisma/schema.prisma'))),
+  },
+});
 
 /**
  * generators: { [block]: { render: () => string | Promise<string>, checked?: boolean } }
@@ -44,6 +65,7 @@ export async function run({
   const stale = [];
   for (const name of names) {
     const { render, checked = true } = generators[name];
+    if (check && !checked) continue;
     const updated = replaceBlock(next, name, await render());
     if (updated !== next && checked) stale.push(name);
     next = updated;
@@ -61,7 +83,10 @@ export async function run({
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  process.exitCode = await run({ argv: process.argv.slice(2) }).catch((error) => {
+  process.exitCode = await run({
+    argv: process.argv.slice(2),
+    generators: defaultGenerators(),
+  }).catch((error) => {
     console.error(error.message);
     return 1;
   });
