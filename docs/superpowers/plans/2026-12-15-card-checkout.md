@@ -407,7 +407,7 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 2. Alerta de presupuesto de USD 20.
 3. Usuario IAM o SSO para la CLI.
 4. Instalar AWS CLI v2 (`winget install Amazon.AWSCLI`) y `aws configure sso` (o con llaves).
-5. `npx cdk bootstrap aws://<cuenta>/us-east-2`.
+5. `npx cdk bootstrap aws://<cuenta>/us-east-2` (no `us-east-1`: la política de la organización niega allí los servicios de carga).
 
 **Archivos:**
 
