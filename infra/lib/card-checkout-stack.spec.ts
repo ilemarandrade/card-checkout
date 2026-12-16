@@ -46,16 +46,22 @@ describe('CardCheckoutStack', () => {
   });
 
   it('generates the database credentials in Secrets Manager', () => {
-    template.resourceCountIs('AWS::SecretsManager::Secret', 1);
+    template.hasResourceProperties('AWS::SecretsManager::Secret', {
+      GenerateSecretString: Match.objectLike({ GenerateStringKey: 'password' }),
+    });
   });
 
-  it('gives the database security group no ingress rules', () => {
-    const groups = template.findResources('AWS::EC2::SecurityGroup');
-    expect(Object.keys(groups)).toHaveLength(1);
-    for (const group of Object.values(groups)) {
+  it('lets only the API service security group reach the database on 5432', () => {
+    const ingress = Object.values(template.findResources('AWS::EC2::SecurityGroupIngress'));
+    const toDb = ingress.filter((r) => r.Properties.FromPort === 5432);
+    expect(toDb).toHaveLength(1);
+    expect(toDb[0]?.Properties.ToPort).toBe(5432);
+    expect(toDb[0]?.Properties.SourceSecurityGroupId).toBeDefined();
+    expect(toDb[0]?.Properties.CidrIp).toBeUndefined();
+    const groups = Object.values(template.findResources('AWS::EC2::SecurityGroup'));
+    for (const group of groups) {
       expect(group.Properties.SecurityGroupIngress).toBeUndefined();
     }
-    template.resourceCountIs('AWS::EC2::SecurityGroupIngress', 0);
   });
 
   it('tags every taggable resource with project=card-checkout', () => {
@@ -73,9 +79,18 @@ describe('CardCheckoutStack', () => {
     }
   });
 
-  it('exposes the database outputs', () => {
-    template.hasOutput('DatabaseSecretArn', {});
-    template.hasOutput('DatabaseInstanceId', {});
+  it('exposes the database and API outputs', () => {
+    for (const name of [
+      'DatabaseSecretArn',
+      'DatabaseInstanceId',
+      'ClusterName',
+      'ApiServiceName',
+      'ProviderSecretArn',
+      'LoadBalancerDnsName',
+      'ApiLogGroupName',
+    ]) {
+      template.hasOutput(name, {});
+    }
   });
 
   it('never contains a protected term (fails closed without a term list)', () => {
