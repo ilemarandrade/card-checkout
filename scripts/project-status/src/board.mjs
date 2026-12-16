@@ -75,6 +75,13 @@ export function createBoard({ graphql, owner = 'ilemarandrade', number = 4 }) {
       await graphql(SET_STATUS, { project: projectId, item: itemId, field: fieldId, option });
     },
 
+    /** Numbers of every issue on the board, whatever its status. */
+    async listIssueNumbers() {
+      const { projectId } = await load();
+      const data = await graphql(LIST_ITEMS, { project: projectId });
+      return data.node.items.nodes.map((node) => node.content?.number).filter(Boolean);
+    },
+
     async listItems(status) {
       const { projectId } = await load();
       const data = await graphql(LIST_ITEMS, { project: projectId });
