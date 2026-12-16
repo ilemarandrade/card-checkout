@@ -17,7 +17,7 @@ const readme = [
 
 test('replaceBlock replaces only the named block body', () => {
   const next = replaceBlock(readme, 'coverage', 'new coverage');
-  assert.match(next, /<!-- gen:coverage -->\nnew coverage\n<!-- \/gen:coverage -->/);
+  assert.match(next, /<!-- gen:coverage -->\n\nnew coverage\n\n<!-- \/gen:coverage -->/);
   assert.match(next, /old er/);
   assert.match(next, /prose/);
 });
