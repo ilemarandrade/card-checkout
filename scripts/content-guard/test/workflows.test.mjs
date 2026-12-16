@@ -41,3 +41,10 @@ for (const [label, text] of [
 test('ci verify runs the history scan after gitleaks', () => {
   assert.ok(ci.indexOf('gitleaks-action') < ci.indexOf('cli.mjs --history'));
 });
+
+test('ci.yml reruns on a base change but ignores plain title or body edits', () => {
+  assert.match(ci, /types: \[opened, synchronize, reopened, edited\]/);
+  const guardCondition = "if: github.event.action != 'edited' || github.event.changes.base != null";
+  assert.equal(ci.split(guardCondition).length - 1, 2, 'verify and docker must both be guarded');
+  assert.match(ci, /group: ci-\$\{\{ github\.ref \}\}-\$\{\{ github\.event\.action == 'edited'/);
+});
