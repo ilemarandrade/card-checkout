@@ -7,5 +7,8 @@
       "Bash(gh issue *)",
       "Bash(gh pr *)"
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
   }
 }
