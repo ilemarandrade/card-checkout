@@ -101,13 +101,13 @@ Partida en dos issues según urgencia (decisión del usuario).
 
 - Modificar: `scripts/content-guard/src/sources.mjs` y `src/cli.mjs` (modos nuevos)
 - Prueba: `scripts/content-guard/test/sources.test.mjs` (con un repo git temporal y un `gh` simulado)
-- Modificar: `.husky/pre-commit` (agregar gitleaks, con la forma de instalarlo en local a decidir con el usuario)
+- Modificar: `.husky/pre-commit` (agrega gitleaks solo si está instalado; si no, avisa y sigue: el bloqueo real lo hace el CI. Local: `winget install Gitleaks.Gitleaks`, ≥ 8.19)
 - Crear: `.gitleaks.toml` (extiende las reglas por defecto y agrega reglas para llaves con prefijo `pub_`, `prv_`, `*_events_*` e `*_integrity_*` del proveedor)
 
 **Interfaces (producidas):**
 
-- `historySources()`: `git log --all -p --format=%B%n%H` + `git branch -a --format=%(refname)`.
-- `githubSources()`: `gh api` sobre issues, PRs, comentarios, y la descripción y los topics del repo.
+- `historySources({ run })`: mensajes de todos los commits, líneas agregadas por commit y archivo (`git log --all -p`), rutas históricas (incluidas las borradas) y nombres de ramas y tags.
+- `githubSources({ run, repo })`: `gh api --paginate --slurp` sobre issues y PRs, comentarios, comentarios de revisión, reviews, etiquetas, milestones, releases, y la descripción, homepage y topics del repo. Si `gh` falla, la CLI sale con código 2.
 - CLI `--history | --github`.
 
 - [ ] **Paso 1: tests que fallan.**
