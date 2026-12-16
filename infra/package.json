@@ -8,7 +8,9 @@
     "test": "jest",
     "test:cov": "jest --coverage",
     "synth": "cdk synth",
-    "deploy": "cdk deploy"
+    "deploy": "cdk deploy",
+    "secret:provider": "ts-node scripts/set-provider-secret.cli.ts",
+    "deploy:web": "ts-node scripts/deploy-web.cli.ts"
   },
   "devDependencies": {
     "@types/jest": "29.5.14",

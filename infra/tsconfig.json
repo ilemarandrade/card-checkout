@@ -8,5 +8,5 @@
     "noEmit": true,
     "types": ["node", "jest"]
   },
-  "include": ["bin", "lib", "test", "jest.config.ts"]
+  "include": ["bin", "lib", "scripts", "test", "jest.config.ts"]
 }
