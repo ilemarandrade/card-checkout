@@ -6,3 +6,4 @@ cdk.out
 package-lock.json
 graphify-out
 .local
+.claude/skills/react-best-practices
