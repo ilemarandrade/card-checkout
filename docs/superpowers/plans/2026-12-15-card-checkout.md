@@ -74,36 +74,48 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 ### Tarea 2: Guardián de contenido (términos protegidos) y gitleaks
 
+Partida en dos issues según urgencia (decisión del usuario).
+
+#### 2a (#6): hooks de commit — hecha
+
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
+
+- `scripts/content-guard` (`node --test "test/*.test.mjs"`):
+  - `loadTerms({ env, cwd }): string[]`: lee `GUARD_TERMS` y, si no está, `.local/guard-terms.txt`. Falla cerrado con `GuardConfigError`.
+  - `scanText(text, terms): Array<{ termIndex; line }>` (sin distinguir mayúsculas; índices desde 1).
+  - `redact(location, terms)` y `formatFinding(finding, location, terms)`: la salida nunca contiene el término, ni siquiera dentro de una ruta.
+  - `stagedSources()` (contenido y ruta de cada archivo staged; los binarios se omiten) y `messageSource(file)`.
+  - CLI `--staged | --message <file>`, con código 1 si hay hallazgos y 2 si falta configuración.
+- Hooks: `pre-commit` corre `--staged` antes de lint-staged, y `commit-msg` corre `--message "$1"` antes de commitlint.
+- Verificado:
+  - 9 pruebas.
+  - Un commit real queda bloqueado cuando el término está en el contenido, en el nombre del archivo o en el mensaje.
+  - Sin lista de términos, la CLI sale con código 2.
+
+#### 2b (#7): historial, GitHub y gitleaks (justo antes de la tarea 4)
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
 
 **Archivos:**
 
-- Crear: `scripts/content-guard/package.json` (`"type": "module"`, `"test": "node --test"`)
-- Crear: `scripts/content-guard/src/terms.mjs`, `src/scan.mjs`, `src/sources.mjs`, `src/cli.mjs`
-- Prueba: `scripts/content-guard/test/terms.test.mjs`, `test/scan.test.mjs`
-- Modificar: `.husky/pre-commit` (agregar `node scripts/content-guard/src/cli.mjs --staged` y `gitleaks protect --staged --redact`), `.husky/commit-msg` (agregar `--message "$1"`)
+- Modificar: `scripts/content-guard/src/sources.mjs` y `src/cli.mjs` (modos nuevos)
+- Prueba: `scripts/content-guard/test/sources.test.mjs` (con un repo git temporal y un `gh` simulado)
+- Modificar: `.husky/pre-commit` (agregar gitleaks, con la forma de instalarlo en local a decidir con el usuario)
 - Crear: `.gitleaks.toml` (extiende las reglas por defecto y agrega reglas para llaves con prefijo `pub_`, `prv_`, `*_events_*` e `*_integrity_*` del proveedor)
 
-**Interfaces:**
+**Interfaces (producidas):**
 
-- Produce: `loadTerms({ env, cwd }): string[]`. Lanza `GuardConfigError` si no hay lista. Recorta espacios e ignora líneas vacías y comentarios `#`.
-- Produce: `scanText(text: string, terms: string[]): Array<{ termIndex: number; line: number }>`, sin distinguir mayúsculas.
-- Produce: modos de la CLI `--staged | --message <file> | --history | --github`. Salida `content-guard: protected term #<n> found in <path>:<line>`, con código 1 si hay hallazgos y código 2 si falta configuración.
+- `historySources()`: `git log --all -p --format=%B%n%H` + `git branch -a --format=%(refname)`.
+- `githubSources()`: `gh api` sobre issues, PRs, comentarios, y la descripción y los topics del repo.
+- CLI `--history | --github`.
 
 - [ ] **Paso 1: tests que fallan.**
-  - `loadTerms` prefiere `env.GUARD_TERMS="a, b"` → `['a','b']`; sin env lee `.local/guard-terms.txt` de un `cwd` temporal; sin ninguna de las dos lanza `GuardConfigError`.
-  - `scanText('x\nFoo bar', ['foo'])` → `[{ termIndex: 1, line: 2 }]` (índice desde 1).
-  - La salida formateada de un hallazgo **no contiene** el término (`assert.ok(!out.includes('foo'))`).
-- [ ] **Paso 2:** `npm test -w scripts/content-guard` → FAIL.
-- [ ] **Paso 3:** implementar los 4 módulos.
-  - `sources.mjs` obtiene el texto según el modo:
-    - `--staged`: `git diff --cached --name-only` + `git show :<file>`.
-    - `--history`: `git log --all -p --format=%B%n%H` + `git branch -a --format=%(refname)`.
-    - `--github`: `gh api` sobre issues, PRs, comentarios, y la descripción y los topics del repo.
-  - Los archivos binarios se omiten.
-- [ ] **Paso 4:** `npm test -w scripts/content-guard` → PASS.
-- [ ] **Paso 5:** prueba manual. Crear un archivo temporal con un término de `.local/guard-terms.txt`, `git add` y `git commit` → el commit se rechaza con `protected term #1`. Revertir.
-- [ ] **Paso 6:** commit `feat(repo): add content guard and gitleaks hooks`.
+  - Un repo temporal con el término en un commit viejo → `--history` sale con código 1.
+  - Una rama con el término en el nombre → `--history` sale con código 1 y la rama se muestra redactada.
+  - Una salida de `gh` simulada con el término en el título de una issue → `--github` sale con código 1.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
+- [ ] **Paso 5:** una llave con formato del proveedor en un archivo staged → gitleaks bloquea el commit.
+- [ ] **Paso 6:** commit `feat(repo): add history and github scans plus gitleaks`.
 
 ### Tarea 3: Contexto para la IA: CLAUDE.md, agentes, skills y plantillas de GitHub
 
