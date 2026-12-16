@@ -15,6 +15,7 @@ cdk.out/
 !.env.example
 
 # Herramientas locales
+.local/
 graphify-out/
 .claude/settings.local.json
 .DS_Store

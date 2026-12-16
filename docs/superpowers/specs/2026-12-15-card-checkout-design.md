@@ -278,7 +278,15 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 - **Deploy:** el primer día, `cdk deploy` desde la máquina local (esqueleto que responde `/api/health` y una página vacía). Después, si da el tiempo, GitHub Actions con OIDC despliega al hacer merge a `main`.
 - La URL y las llaves del proveedor llegan como parámetros o secretos de despliegue y **nunca se escriben en el código**. `.env.example` solo trae nombres de variables con valores vacíos.
 - **Las credenciales sandbox ya existen** (vienen en el enunciado, que el usuario tiene fuera del repo). En local van en `.env` (ignorado) y en AWS en Secrets Manager. El dominio del proveedor (por ejemplo para el `connect-src` del CSP y la URL de tokenización del front) se lee de variables de entorno al momento de `cdk deploy` y del build. `cdk.context.json` se ignora en git y nada del proveedor se escribe en código CDK.
-- **Origen de la lista de términos prohibidos:** el archivo `.forbidden-terms`, ignorado en git, en local, y el secreto `FORBIDDEN_TERMS` en GitHub Actions. Los hooks, el CI y `rubric-check` **fallan cerrados**: si la lista no está disponible, el chequeo da FAIL en vez de pasar.
+- **Términos protegidos (pedido del usuario: el repo público no debe saber cuáles son):**
+  - **Dónde viven:** solo fuera del repo. Se resuelven en este orden:
+    1. La variable de entorno `GUARD_TERMS` (separada por comas).
+    2. El archivo `.local/guard-terms.txt` (la carpeta `.local/` está en `.gitignore`).
+    3. En GitHub, el secreto de Actions `GUARD_TERMS`. Los secretos no son visibles en repos públicos y GitHub los enmascara en los logs.
+  - **Qué hay en el repo:** solo el código genérico del guardián (`scripts/content-guard`), que recibe la lista de afuera. Ningún archivo versionado contiene los términos, ni siquiera cifrados o en hash.
+  - **Fallan cerrados:** si no hay lista, el hook, el CI y `rubric-check` dan FAIL.
+  - **Nunca imprimen el término encontrado.** Reportan "término protegido #N en `ruta:línea`", porque los logs de Actions de un repo público son públicos.
+  - **Worker programado:** el workflow `content-guard.yml` corre **cada 6 horas** (cron) y también cuando se crea o edita una issue, un PR o un comentario. Revisa con el secreto lo que los hooks de git no ven: títulos, cuerpos y comentarios de issues y PRs, nombres de ramas, descripción y topics del repo, y el historial completo. Si encuentra algo, falla con la ubicación, sin el término. El archivo del workflow es público, pero solo revela que existe un guardián, no qué protege.
 
 ## 8. Monorepo
 
@@ -344,8 +352,8 @@ No se crea un paquete compartido de tipos: el contrato entre front y back es Swa
 - **PRs:** uno por issue, con plantilla (qué, por qué, cómo se probó, checklist) y **merge commit sin squash**, para que el historial muestre el avance.
 - **`main` protegida:** sin push directo, requiere PR con el CI en verde.
 - **Hooks de Husky:**
-  - `pre-commit`: lint-staged (ESLint y Prettier sobre lo staged), gitleaks y **bloqueo del nombre prohibido** en los archivos staged.
-  - `commit-msg`: commitlint y bloqueo del nombre prohibido en el mensaje.
+  - `pre-commit`: lint-staged (ESLint y Prettier sobre lo staged), gitleaks y **content-guard** sobre los archivos staged.
+  - `commit-msg`: commitlint y **content-guard** sobre el mensaje.
 - **CI (`ci.yml`)** en cada PR: instalación, lint, typecheck, pruebas con cobertura (front y back), build, gitleaks y `rubric-check --offline`.
 - README en el idioma del repo (español), con secciones obligatorias: descripción, URLs desplegadas, Swagger, arquitectura (diagrama), modelo de datos (diagrama Mermaid ER), flujo de pago, decisiones (ADRs), cómo correr en local, tabla de cobertura, seguridad y uso de IA.
 
