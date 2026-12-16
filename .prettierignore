@@ -1,9 +1,9 @@
-node_modules
-dist
-build
-coverage
-cdk.out
-package-lock.json
-graphify-out
-.local
 .claude/skills/react-best-practices
+.local
+build
+cdk.out
+coverage
+dist
+graphify-out
+node_modules
+pnpm-lock.yaml

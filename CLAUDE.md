@@ -18,7 +18,7 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 
 - **Nombre prohibido:** nunca se escribe el nombre de la empresa evaluadora (ni en archivos, ramas, commits, issues ni PRs). Se dice "proveedor de pagos" (`payment provider`, `PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager; `.env.example` lleva los nombres con valores vacíos. Los términos protegidos se leen de `GUARD_TERMS` → `.local/guard-terms.txt`; si no hay lista, el chequeo falla cerrado y nunca imprime el término.
 - **Herramientas:** cada issue trae la herramienta decidida y su versión. Si una issue necesita algo que no está decidido (librería o patrón que el spec no fija), no se elige: se comentan 2–4 opciones con pros, contras y recomendación, y se pone `claude:blocked`. Versiones estables (nada de mayores con menos de 12 meses), fijadas exactas.
-- **Stack decidido:** Node 22, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, React Router 6, Tailwind v4, Jest 29, Storybook 8, AWS CDK 2.
+- **Stack decidido:** Node 22, pnpm 10, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, React Router 6, Tailwind v4, Jest 29, Storybook 8, AWS CDK 2.
 - Número de tarjeta y CVC nunca llegan a la API ni a `localStorage`.
 - Montos en **centavos COP** (`number` entero).
 - Errores HTTP siempre como Problem Details (RFC 9457).
@@ -39,11 +39,11 @@ docs/         spec, plan y diseño
 ## Comandos
 
 ```
-npm run lint        # ESLint
-npm run typecheck   # tsc en cada workspace
-npm run test:cov    # Jest con cobertura (umbral 85)
-npm run build
-npx prettier --check .
+pnpm lint        # ESLint
+pnpm typecheck   # tsc en cada workspace
+pnpm test:cov    # Jest con cobertura (umbral 85)
+pnpm build
+pnpm exec prettier --check .
 node scripts/content-guard/src/cli.mjs --staged
 ```
 

@@ -224,23 +224,16 @@ Vite, React 18 con TypeScript, Redux Toolkit (slices y thunks, flujo Flux), Reac
 
 ```
 apps/web/src/
-├── app/               # store.ts, router.tsx, providers, middleware de persistencia
-├── design-system/     # tokens.css (color, tipografía, espaciado, radios, sombras,
-│                      # breakpoints, z-index), reset.css, global.css
-├── components/
-│   ├── atoms/         # Button, Input, Label, Icon, CardBrandLogo, Spinner, Price, Badge
-│   ├── molecules/     # FormField, CardNumberField, ExpiryCvcRow, QuantitySelector,
-│   │                  # SummaryRow, StockIndicator
-│   ├── organisms/     # ProductCard, CardForm, DeliveryForm, PaymentModal,
-│   │                  # SummaryBackdrop, TransactionResult
-│   └── templates/     # MobileLayout, CheckoutLayout
-├── pages/             # ProductPage, SummaryPage, ResultPage
-├── features/          # Slices de Redux: catalog, checkout, transaction (thunks + selectors)
-├── services/          # apiClient (fetch hacia /api) y paymentProviderClient (tokenización)
-└── lib/               # luhn, detectCardBrand (VISA/Mastercard), máscaras, formatCOP
+├── app/               # router.tsx, providers, store.ts y middleware de persistencia (S1)
+├── shared/            # design-system (tokens, reset, global), ui (átomos, moléculas), api, lib
+├── catalog/           # screens/ProductScreen, componentes y slice del dominio catálogo
+├── checkout/          # screens/SummaryScreen, formularios, modal y slice de checkout
+└── transaction/       # screens/ResultScreen y slice de transacción
 ```
 
-Reglas: un átomo no importa moléculas ni organismos (el orden de imports se valida con ESLint). Ningún componente lee el store directamente salvo las páginas y los organismos que se declaren como contenedores. Todos los estilos salen de los tokens: ningún color ni tamaño se escribe a mano fuera de `design-system/` (regla de stylelint).
+Screaming architecture por dominio (`catalog`, `checkout`, `transaction`) más `shared/` y `app/`. Cada pantalla o componente vive en su carpeta (`Nombre.tsx`, `Nombre.stories.tsx`, `Nombre.spec.tsx`, `index.ts` que solo reexporta). Las importaciones van siempre por la carpeta y el alias `@/`.
+
+Reglas (validadas con ESLint): `shared/` no importa dominios; un dominio importa de otro solo por su `index.ts`; no se importa el archivo interno de una carpeta de componente; un átomo no importa moléculas ni plantillas. Solo las pantallas y los organismos contenedores leen el store. Todos los estilos salen de los tokens de Tailwind: ningún color ni tamaño se escribe a mano fuera de `shared/design-system/`.
 
 ### 6.3 Pantallas (las 5 del enunciado)
 
