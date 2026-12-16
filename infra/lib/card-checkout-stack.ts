@@ -3,6 +3,7 @@ import type { Construct } from 'constructs';
 
 import { ApiServiceConstruct } from './constructs/api-service';
 import { DatabaseConstruct } from './constructs/database';
+import { GitHubDeployRoleConstruct } from './constructs/github-deploy-role';
 import { NetworkConstruct } from './constructs/network';
 import { WebDistributionConstruct } from './constructs/web-distribution';
 
@@ -16,6 +17,7 @@ export class CardCheckoutStack extends Stack {
   readonly database: DatabaseConstruct;
   readonly api: ApiServiceConstruct;
   readonly web: WebDistributionConstruct;
+  readonly deployRole: GitHubDeployRoleConstruct;
 
   constructor(scope: Construct, id: string, props: CardCheckoutStackProps) {
     super(scope, id, props);
@@ -45,6 +47,12 @@ export class CardCheckoutStack extends Stack {
       `https://${this.web.distribution.distributionDomainName}`,
     );
 
+    this.deployRole = new GitHubDeployRoleConstruct(this, 'DeployRole', {
+      githubRepo: String(this.node.tryGetContext('githubRepo') ?? 'ilemarandrade/card-checkout'),
+      webBucket: this.web.bucket,
+      distribution: this.web.distribution,
+    });
+
     new CfnOutput(this, 'DatabaseSecretArn', { value: this.database.secret.secretArn });
     new CfnOutput(this, 'DatabaseInstanceId', { value: this.database.instance.instanceIdentifier });
     new CfnOutput(this, 'ClusterName', { value: this.api.cluster.clusterName });
@@ -58,6 +66,7 @@ export class CardCheckoutStack extends Stack {
     });
     new CfnOutput(this, 'DistributionId', { value: this.web.distribution.distributionId });
     new CfnOutput(this, 'WebBucketName', { value: this.web.bucket.bucketName });
+    new CfnOutput(this, 'GitHubDeployRoleArn', { value: this.deployRole.role.roleArn });
     new CfnOutput(this, 'ApiLogGroupName', { value: this.api.logGroup.logGroupName });
   }
 }

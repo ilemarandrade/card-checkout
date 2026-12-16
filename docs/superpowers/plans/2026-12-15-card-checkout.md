@@ -886,10 +886,10 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:**
 
 - Crear: `.github/workflows/storybook.yml` (en `push` a `main` con cambios en `apps/web/**`: `build-storybook` → `actions/upload-pages-artifact` → `actions/deploy-pages`)
-- Crear: `.github/workflows/deploy.yml` (en `push` a `main` después de `ci`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `repo:<owner>/card-checkout:ref:refs/heads/main`; corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
+- Crear: `.github/workflows/deploy.yml` (en `workflow_run` de `ci` sobre `main`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `repo:<owner>/card-checkout:environment:production` (el job usa `environment: production`, así que GitHub firma ese `sub`; "solo desde `main`" es una regla del environment); corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
 - Modificar: `infra/lib/card-checkout-stack.ts` (proveedor OIDC y el rol)
 
-- [ ] **Paso 1:** `infra` test: el rol tiene la condición `token.actions.githubusercontent.com:sub` igual a `repo:*/card-checkout:ref:refs/heads/main` → PASS.
+- [ ] **Paso 1:** `infra` test: el rol tiene la condición `token.actions.githubusercontent.com:sub` igual a `repo:<owner>/card-checkout:environment:production` → PASS.
 - [ ] **Paso 2:** merge a `main` → `gh run list -L 3` muestra `storybook` y `deploy` en verde; la URL de Pages responde 200.
 - [ ] **Paso 3:** commit `ci: add storybook pages and oidc deploy pipelines`.
 
