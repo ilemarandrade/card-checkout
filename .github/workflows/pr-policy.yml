@@ -2,7 +2,6 @@ name: pr-policy
 
 on:
   pull_request:
-    branches: [qa, main]
     types: [opened, edited, synchronize, reopened]
 
 permissions:

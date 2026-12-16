@@ -15,6 +15,7 @@ test('requiresLinkedIssue exempts the qa to main release', () => {
   assert.equal(requiresLinkedIssue({ baseRef: 'main', headRef: 'qa' }), false);
   assert.equal(requiresLinkedIssue({ baseRef: 'main', headRef: 'hotfix/9-y' }), true);
   assert.equal(requiresLinkedIssue({ baseRef: 'qa', headRef: 'feat/12-x' }), true);
+  assert.equal(requiresLinkedIssue({ baseRef: 'feat/12-x', headRef: 'feat/13-y' }), true);
 });
 
 const issues = { 5: { state: 'open' }, 6: { state: 'closed' }, 7: { state: 'open' } };

@@ -15,6 +15,15 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 - Una etapa a la vez (S0 → S5). Al iniciar una etapa se crean todas sus issues; se implementan en orden. Antes del PR se pasa por el agente `code-reviewer`.
 - Detalle paso a paso: skill `.claude/skills/issue-workflow/`.
 
+## Pilas de PR
+
+Para issues encadenadas, cuando la dependencia directa tiene un PR abierto con verificaciones en verde:
+
+- Profundidad máxima 1: la hija sale de la rama del padre (que va a `qa`), nunca de otra hija.
+- Rama hija `<type>/<n>-<slug>` desde la rama del padre; PR **borrador** con base en la rama del padre. Su cuerpo lleva `Closes #n` y "Apila sobre #<PR padre>".
+- La hija no pasa a listo ni se fusiona hasta que el padre esté fusionado en `qa`. Entonces: `gh pr edit --base qa`, `git merge origin/qa` y `gh pr ready`.
+- Si el padre cambia, se hace `git merge` de su rama en la hija (sin rebase ni force-push). Si el padre se cierra sin fusionar, la hija pasa a `claude:blocked`.
+
 ## Reglas globales
 
 - **Nombre prohibido:** nunca se escribe el nombre de la empresa evaluadora (ni en archivos, ramas, commits, issues ni PRs). Se dice "proveedor de pagos" (`payment provider`, `PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager; `.env.example` lleva los nombres con valores vacíos. Los términos protegidos se leen de `GUARD_TERMS` → `.local/guard-terms.txt`; si no hay lista, el chequeo falla cerrado y nunca imprime el término.

@@ -6,10 +6,10 @@ export function checkBranchPolicy({ baseRef, headRef }) {
   return headRef === 'qa' || headRef.startsWith('hotfix/') ? null : 'branch-not-allowed';
 }
 
-/** Work PRs must close an issue; the `qa` → `main` release is exempt. */
+/** Work PRs must close an issue (also stacked ones, based on a work branch); the `qa` → `main` release is exempt. */
 export function requiresLinkedIssue({ baseRef, headRef }) {
-  if (baseRef === 'qa') return true;
-  return baseRef === 'main' && headRef.startsWith('hotfix/');
+  if (baseRef !== 'main') return true;
+  return headRef.startsWith('hotfix/');
 }
 
 /**
