@@ -1,0 +1,14 @@
+{
+  "name": "@card-checkout/content-guard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Blocks protected terms from reaching the repository without ever printing them",
+  "bin": {
+    "content-guard": "src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:cov": "node --test \"test/*.test.mjs\""
+  }
+}

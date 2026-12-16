@@ -3,24 +3,26 @@
   "private": true,
   "description": "Mobile card checkout SPA and hexagonal API",
   "license": "MIT",
-  "workspaces": [
-    "apps/*",
-    "scripts/*",
-    "infra"
-  ],
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22 <23",
+    "pnpm": ">=10 <11"
   },
   "scripts": {
     "lint": "eslint --flag v10_config_lookup_from_file .",
     "lint:fix": "eslint --flag v10_config_lookup_from_file . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "test:cov": "npm run test:cov --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
-    "prepare": "husky"
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "test:cov": "pnpm -r --if-present run test:cov",
+    "build": "pnpm -r --if-present run build",
+    "readme:sync": "node scripts/readme-sync/src/cli.mjs --write",
+    "readme:check": "node scripts/readme-sync/src/cli.mjs --check",
+    "preinstall": "npx only-allow@1.2.2 pnpm",
+    "prepare": "husky",
+    "dev:docker": "docker compose up --build",
+    "dev:docker:down": "docker compose down",
+    "dev:docker:reset": "docker compose down -v"
   },
   "lint-staged": {
     "*.{ts,tsx,mts,cts,js,mjs,cjs}": [
@@ -41,7 +43,9 @@
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
     "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.6.14",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0"
-  }
+  },
+  "packageManager": "pnpm@10.34.10"
 }

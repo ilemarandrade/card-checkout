@@ -1,0 +1,16 @@
+title = "card-checkout gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "payment-provider-key"
+description = "Payment provider public or private key"
+regex = '''(?:pub|prv)_[a-z]+_[A-Za-z0-9]{20,}'''
+tags = ["key", "payment-provider"]
+
+[[rules]]
+id = "payment-provider-secret"
+description = "Payment provider events or integrity secret"
+regex = '''[a-z]+_(?:events|integrity)_[A-Za-z0-9]{20,}'''
+tags = ["secret", "payment-provider"]

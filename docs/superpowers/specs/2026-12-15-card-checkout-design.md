@@ -24,7 +24,7 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 | Desplegado en la nube                   | 20  | AWS (§7)                                                                  |
 | Bono: OWASP, HTTPS, headers             | 5   | CloudFront con política de headers, Helmet, throttling                    |
 | Bono: responsive y multinavegador       | 5   | Mobile-first, prueba manual en Chrome, Safari y Firefox                   |
-| Bono: CSS                               | 10  | CSS propio con tokens, flexbox y grid, sin framework                      |
+| Bono: CSS                               | 10  | Tailwind v4 con tema propio (solo nuestros tokens), flexbox y grid        |
 | Bono: clean code                        | 10  | ESLint, Prettier, SOLID, reglas de CLAUDE.md                              |
 | Bono: hexagonal (puertos y adaptadores) | 10  | §5.1                                                                      |
 | Bono: ROP                               | 10  | `Result<T, E>` en todos los casos de uso                                  |
@@ -81,7 +81,7 @@ El objetivo real es **pasar la prueba con margen** (mínimo 100 puntos; la rúbr
 
 **Costo estimado:** ~USD 30–45 al mes (ALB, Fargate 0.25 vCPU, RDS t4g.micro). Destruir con `cdk destroy` después de la evaluación.
 
-**Cuenta de AWS:** el usuario no tiene cuenta. **La crea él mismo el martes** (la verificación de tarjeta y teléfono es suya). Las cuentas nuevas reciben créditos del plan gratuito, que deberían cubrir el costo durante la evaluación. Región: `us-east-1` (decisión mía: más barata, con todos los servicios disponibles). Al crearla se configura una **alerta de presupuesto** de USD 20 y un usuario IAM o SSO para la CLI; nunca se usan las credenciales root. Después se corre `cdk bootstrap`.
+**Cuenta de AWS:** el usuario no tiene cuenta. **La crea él mismo el martes** (la verificación de tarjeta y teléfono es suya). Las cuentas nuevas reciben créditos del plan gratuito, que deberían cubrir el costo durante la evaluación. Región: `us-east-2` (la política de la organización de la cuenta niega los servicios de carga —CloudFormation, EC2, ECS, RDS— en `us-east-1`, que queda solo para servicios globales como CloudFront e IAM). Al crearla se configura una **alerta de presupuesto** de USD 20 y un usuario IAM o SSO para la CLI; nunca se usan las credenciales root. Después se corre `cdk bootstrap`.
 
 ## 5. Backend (`apps/api`)
 
@@ -218,29 +218,22 @@ Pedido explícito del usuario: documentación explícita, con casos borde y todo
 
 ### 6.1 Stack
 
-Vite, React 18 con TypeScript, Redux Toolkit (slices y thunks, flujo Flux), React Router, **CSS Modules con tokens en CSS custom properties** (sin framework de CSS, para el bono de CSS), Jest con `ts-jest` o `babel-jest`, jsdom y Testing Library.
+Vite, React 18 con TypeScript, Redux Toolkit (slices y thunks, flujo Flux), React Router, **Tailwind v4 con tema propio** (`@theme` en CSS: sin la paleta ni las escalas por defecto, solo nuestros tokens, para el bono de CSS), Jest con `ts-jest` o `babel-jest`, jsdom y Testing Library.
 
 ### 6.2 Estructura y diseño atómico
 
 ```
 apps/web/src/
-├── app/               # store.ts, router.tsx, providers, middleware de persistencia
-├── design-system/     # tokens.css (color, tipografía, espaciado, radios, sombras,
-│                      # breakpoints, z-index), reset.css, global.css
-├── components/
-│   ├── atoms/         # Button, Input, Label, Icon, CardBrandLogo, Spinner, Price, Badge
-│   ├── molecules/     # FormField, CardNumberField, ExpiryCvcRow, QuantitySelector,
-│   │                  # SummaryRow, StockIndicator
-│   ├── organisms/     # ProductCard, CardForm, DeliveryForm, PaymentModal,
-│   │                  # SummaryBackdrop, TransactionResult
-│   └── templates/     # MobileLayout, CheckoutLayout
-├── pages/             # ProductPage, SummaryPage, ResultPage
-├── features/          # Slices de Redux: catalog, checkout, transaction (thunks + selectors)
-├── services/          # apiClient (fetch hacia /api) y paymentProviderClient (tokenización)
-└── lib/               # luhn, detectCardBrand (VISA/Mastercard), máscaras, formatCOP
+├── app/               # router.tsx, providers, store.ts y middleware de persistencia (S1)
+├── shared/            # design-system (tokens, reset, global), ui (átomos, moléculas), api, lib
+├── catalog/           # screens/ProductScreen, componentes y slice del dominio catálogo
+├── checkout/          # screens/SummaryScreen, formularios, modal y slice de checkout
+└── transaction/       # screens/ResultScreen y slice de transacción
 ```
 
-Reglas: un átomo no importa moléculas ni organismos (el orden de imports se valida con ESLint). Ningún componente lee el store directamente salvo las páginas y los organismos que se declaren como contenedores. Todos los estilos salen de los tokens: ningún color ni tamaño se escribe a mano fuera de `design-system/` (regla de stylelint).
+Screaming architecture por dominio (`catalog`, `checkout`, `transaction`) más `shared/` y `app/`. Cada pantalla o componente vive en su carpeta (`Nombre.tsx`, `Nombre.stories.tsx`, `Nombre.spec.tsx`, `index.ts` que solo reexporta). Las importaciones van siempre por la carpeta y el alias `@/`.
+
+Reglas (validadas con ESLint): `shared/` no importa dominios; un dominio importa de otro solo por su `index.ts`; no se importa el archivo interno de una carpeta de componente; un átomo no importa moléculas ni plantillas. Solo las pantallas y los organismos contenedores leen el store. Todos los estilos salen de los tokens de Tailwind: ningún color ni tamaño se escribe a mano fuera de `shared/design-system/`.
 
 ### 6.3 Pantallas (las 5 del enunciado)
 
@@ -259,14 +252,15 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 
 ### 6.5 Sistema de diseño
 
+- Los tokens viven en `apps/web/src/shared/design-system/theme.css` como tema de Tailwind v4 (`@theme`): los grupos por defecto (`--color-*`, `--text-*`, `--font-*`, `--font-weight-*`, `--leading-*`, `--radius-*`, `--shadow-*`, `--breakpoint-*`) se reinician con `initial` y solo existen los tokens aprobados; `--z-*` y `--duration-*` van en `:root`. El reset lo pone el preflight de Tailwind.
 - Paleta y tipografía **inspiradas en el estilo visual del proveedor**, definidas como tokens con nombres propios (`--color-primary-500`, `--color-accent`, etc.), sin ninguna referencia a la marca.
 - **Antes de construir componentes**, publicamos una página privada de vista previa (artifact) con los tokens y los átomos principales para que el usuario los apruebe. Esa vista previa es solo para revisión y no entra al repo como marca.
 - Esa aprobación **solo bloquea el estilo visual de los componentes**. `lib/`, los slices, los servicios y la estructura de las pantallas pueden empezar el día 1 sin esperarla.
-- Mobile-first: base de 320 a 375 px, breakpoints de tablet y desktop en `tokens.css`, y layout con flexbox y grid.
+- Mobile-first: base de 320 a 375 px, breakpoints de tablet (`48rem`) y desktop (`64rem`) en `theme.css`, y layout con flexbox y grid.
 
 ### 6.6 Storybook (pedido del usuario)
 
-- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de _Foundations_ (colores, tipografía, espaciado, radios y sombras, leídos de `tokens.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
+- **Storybook 8 con el builder de Vite** en `apps/web/.storybook`. Es la **documentación viva del sistema de diseño**: una página MDX de _Foundations_ (colores, tipografía, espaciado, radios y sombras, leídos de `theme.css`) y la jerarquía `Atoms/`, `Molecules/`, `Organisms/`, `Templates/`.
 - **Toda pieza de `components/` tiene su `*.stories.tsx`** con los estados relevantes: por defecto, deshabilitado, error, cargando y, en tarjetas, VISA, Mastercard y desconocida. Las stories corren en viewport móvil por defecto (addon de viewport, iPhone SE).
 - Addons: `essentials`, `a11y` (accesibilidad) e `interactions`.
 - **Las stories se reutilizan en las pruebas de Jest** con `composeStories`, así no se repiten los fixtures. Los archivos `*.stories.tsx` se excluyen de la cobertura.
@@ -279,7 +273,7 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
 - **RDS PostgreSQL 16:** t4g.micro, single-AZ, credenciales en Secrets Manager.
 - **ECR + ECS Fargate:** 0.25 vCPU / 0.5 GB, 1 tarea, health check en `/api/health`.
 - **ALB:** su security group solo acepta la prefix list de CloudFront.
-- **S3 privado + CloudFront** con OAC: behavior `/api/*` hacia el ALB sin caché y fallback SPA (403/404 → `index.html`). La _Response Headers Policy_ incluye HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
+- **S3 privado + CloudFront** con OAC: behavior `/api/*` hacia el ALB sin caché y fallback SPA con una CloudFront Function `spa-rewrite` solo en el behavior de la web (sin `errorResponses`, que aplicarían también a la API y devolverían un 404 de la API como 200 con HTML). La _Response Headers Policy_ incluye HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
 - **Deploy:** el primer día, `cdk deploy` desde la máquina local (esqueleto que responde `/api/health` y una página vacía). Después, si da el tiempo, GitHub Actions con OIDC despliega al hacer merge a `main`.
 - La URL y las llaves del proveedor llegan como parámetros o secretos de despliegue y **nunca se escriben en el código**. `.env.example` solo trae nombres de variables con valores vacíos.
 - **Las credenciales sandbox ya existen** (vienen en el enunciado, que el usuario tiene fuera del repo). En local van en `.env` (ignorado) y en AWS en Secrets Manager. El dominio del proveedor (por ejemplo para el `connect-src` del CSP y la URL de tokenización del front) se lee de variables de entorno al momento de `cdk deploy` y del build. `cdk.context.json` se ignora en git y nada del proveedor se escribe en código CDK.
@@ -292,6 +286,23 @@ Reglas: un átomo no importa moléculas ni organismos (el orden de imports se va
   - **Fallan cerrados:** si no hay lista, el hook, el CI y `rubric-check` dan FAIL.
   - **Nunca imprimen el término encontrado.** Reportan "término protegido #N en `ruta:línea`", porque los logs de Actions de un repo público son públicos.
   - **Worker programado:** el workflow `content-guard.yml` corre **cada 6 horas** (cron) y también cuando se crea o edita una issue, un PR o un comentario. Revisa con el secreto lo que los hooks de git no ven: títulos, cuerpos y comentarios de issues y PRs, nombres de ramas, descripción y topics del repo, y el historial completo. Si encuentra algo, falla con la ubicación, sin el término. El archivo del workflow es público, pero solo revela que existe un guardián, no qué protege.
+
+### 7.1 Ambientes: QA y producción (pedido del usuario: costo mínimo)
+
+| Ambiente       | Rama   | Status en el tablero | Web                            | API y base de datos                                                                                                            | Costo                                     |
+| -------------- | ------ | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| **QA**         | `qa`   | **QA**               | Cloudflare Pages (plan gratis) | Railway (plan Free, USD 5/mes de uso, los servicios se duermen sin tráfico): contenedor del **mismo Dockerfile** + Postgres 16 | ~USD 0                                    |
+| **Producción** | `main` | **Done**             | S3 + CloudFront                | ECS Fargate + ALB + RDS (§7)                                                                                                   | ~USD 35–45/mes (créditos de cuenta nueva) |
+
+- **Por qué se llama QA y no staging:** no replica la infraestructura de producción; valida la aplicación (mismo Dockerfile, misma versión de Postgres, sandbox del proveedor). Se documenta en el ADR `0006-qa-environment-off-aws.md` y en el README.
+- **Mismo origen en QA:** una Pages Function en `apps/web/functions/api/[[path]].ts` reenvía `/api/*` hacia la URL de Railway (variable de entorno de Pages, nunca en el código). El navegador ve un solo dominio, igual que con CloudFront en producción, y el build del front es idéntico en ambos ambientes (`/api` relativo).
+- **Headers de seguridad en QA:** `apps/web/public/_headers`, con los mismos valores que la Response Headers Policy de CloudFront. El `connect-src` del proveedor se inyecta en el build.
+- **Fallback SPA en QA:** Cloudflare Pages sirve `index.html` para rutas desconocidas cuando no hay `404.html`.
+- **Despliegue de QA:** en `push` a `qa`, GitHub Actions construye el front y lo sube con `wrangler pages deploy` (direct upload; no consume builds de Cloudflare), y despliega la API con la CLI de Railway (`railway up`). Railway corre las migraciones y el seed igual que en producción.
+- **Despliegue de producción:** en `push` a `main` (§7, OIDC + `cdk deploy`).
+- **Secretos por ambiente** con GitHub Environments `qa` y `production`: `RAILWAY_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, y las llaves y la URL del proveedor en cada uno. `production` puede exigir aprobación manual antes de desplegar.
+- **Cuentas que crea el usuario:** Railway, Cloudflare y AWS. Los nombres de los proyectos en esas plataformas son neutrales (`card-checkout-qa`, `card-checkout-web`).
+- **Riesgo aceptado:** si Railway agota los USD 5 del mes, pausa el servicio (no cobra). QA queda caído hasta el mes siguiente o hasta subir al plan Hobby (USD 5/mes).
 
 ## 8. Monorepo
 
@@ -351,11 +362,23 @@ No se crea un paquete compartido de tipos: el contrato entre front y back es Swa
 ### 9.4 GitHub
 
 - Repo público **`card-checkout`** (elegido por el usuario).
-- **Issues:** una por tarea del plan, creada con `gh` desde el plan. Llevan etiquetas `area:api|web|infra|repo` y `type:feat|test|chore|docs|ci`, y milestones `Día 1`, `Día 2` y `Día 3`. Usan la plantilla de feature: contexto, criterios de aceptación verificables y fuera de alcance.
-- **Ramas:** `feat/12-create-transaction-use-case`, `chore/`, `test/`, `docs/`, `ci/`, `fix/`.
+- **Issues:** se crean de a una, al empezar cada parte del plan. Llevan etiquetas `area:api|web|infra|repo` y `type:feat|test|chore|docs|ci`, y un milestone por slice vertical (S0–S5). Usan la plantilla de feature: contexto, criterios de aceptación verificables y fuera de alcance.
+- **Tablero:** GitHub Project `card-checkout`, con status **Todo → In Progress → QA → Done**.
+- **Ramas:** `main` es producción, `qa` es el ambiente de QA, y las ramas de trabajo (`feat/12-create-transaction-use-case`, `chore/`, `test/`, `docs/`, `ci/`, `fix/`) salen de `qa`.
+  - Flujo normal: rama de trabajo → **PR hacia `qa`** → PR de release `qa` → `main` (título `release: <fecha>`).
+  - Hotfix: `hotfix/<n>-slug` sale de `main`, vuelve con PR a `main` y luego se hace un back-merge de `main` a `qa`.
 - **Conventional Commits** con scope (`feat(api): ...`, `test(web): ...`), validados con commitlint en el hook `commit-msg`.
-- **PRs:** uno por issue, con plantilla (qué, por qué, cómo se probó, checklist) y **merge commit sin squash**, para que el historial muestre el avance.
-- **`main` protegida:** sin push directo, requiere PR con el CI en verde.
+- **PRs:** uno por issue, con plantilla (qué, por qué, cómo se probó, checklist), **merge commit sin squash** para que el historial muestre el avance, y `Closes #n` en el cuerpo.
+- **Automatización del tablero** (workflow `project-status.yml`). Usa el secreto `PROJECT_TOKEN`, un token personal con permiso `project`, porque el token automático de Actions no puede editar Projects de usuario. GitHub solo cierra issues por `Closes #n` cuando el merge es en la rama por defecto (`main`), así que el workflow hace el resto:
+
+  | Evento                                        | Status                           | Issue                                                        |
+  | --------------------------------------------- | -------------------------------- | ------------------------------------------------------------ |
+  | Issue creada                                  | Todo                             | Se agrega al tablero                                         |
+  | PR abierto hacia `qa` que referencia la issue | In Progress                      |                                                              |
+  | PR integrado en `qa`                          | QA (tras desplegar QA)           | Sigue abierta                                                |
+  | PR de release integrado en `main`             | Done (tras desplegar producción) | Se cierra (todas las issues en QA cuyo PR ya está en `main`) |
+
+- **`main` y `qa` protegidas:** sin push directo; requieren PR con el CI en verde. `main` solo acepta PRs desde `qa` o desde `hotfix/*` (lo verifica un check del workflow de CI).
 - **Hooks de Husky:**
   - `pre-commit`: lint-staged (ESLint y Prettier sobre lo staged), gitleaks y **content-guard** sobre los archivos staged.
   - `commit-msg`: commitlint y **content-guard** sobre el mensaje.
@@ -408,15 +431,17 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 3. Tokenización de la tarjeta en el front; el backend nunca ve el número.
 4. Consulta periódica en vez de webhook.
 5. Tipo `Result` propio en vez de una librería.
-6. CSS Modules con tokens, sin framework de CSS.
+6. Tailwind v4 con tema propio, sin paleta por defecto.
 7. npm workspaces sin orquestador.
 8. Catálogo de 3 productos en la pantalla 1.
 9. Merge commits sin squash.
 10. UI, README y documentación en español; código, nombres y commits en inglés.
 11. Reconciliador programado cada 5 min; un timeout del proveedor nunca libera stock.
-12. Región `us-east-1`; alerta de presupuesto de USD 20.
+12. Región `us-east-2`; alerta de presupuesto de USD 20.
 13. Errores con Problem Details (RFC 9457) y `openapi.json` versionado con chequeo de desvío en el CI.
 14. Storybook publicado en GitHub Pages; stories reutilizadas en Jest con `composeStories`.
+15. Ambiente QA en Railway y Cloudflare Pages (decidido con el usuario); Pages Function como proxy de `/api` para tener el mismo origen que producción.
+16. Ramas `qa` → `main`, con hotfix desde `main`; el workflow propio mueve las tarjetas y cierra las issues al llegar a `main`.
 
 ## 14. Para el constructor
 

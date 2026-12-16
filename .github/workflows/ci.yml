@@ -1,0 +1,108 @@
+name: ci
+
+on:
+  pull_request:
+    # `edited` runs when a stacked PR is retargeted to qa (see the job conditions).
+    types: [opened, synchronize, reopened, edited]
+    branches: [qa, main]
+  push:
+    branches: [qa, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Title or body edits must not cancel a running verify, so `edited` gets its own group.
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'run' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+        env:
+          POSTGRES_USER: card_checkout
+          POSTGRES_PASSWORD: card_checkout
+          POSTGRES_DB: card_checkout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U card_checkout -d card_checkout"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://card_checkout:card_checkout@localhost:5432/card_checkout
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test:cov
+        env:
+          GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+      - run: pnpm run readme:check
+      - run: pnpm run build
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan git history
+        run: node scripts/content-guard/src/cli.mjs --history
+        env:
+          GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+
+  docker:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Validate compose file
+        run: docker compose config -q
+      - name: Build prod image
+        run: docker build -f apps/api/Dockerfile --target prod -t card-checkout-api:ci .
+      - name: Image runs as non-root
+        run: test "$(docker run --rm --entrypoint id card-checkout-api:ci -u)" != "0"
+      - name: Image has no env files, local data or tests
+        run: |
+          found="$(docker run --rm --entrypoint sh card-checkout-api:ci -c 'find /repo -not -path "*/node_modules/*" \( -name ".env" -o -name ".local" -o -name "*.spec.js" \)')"
+          test -z "$found" || { echo "unexpected files in image: $found"; exit 1; }
+      - name: Health check
+        run: |
+          docker run -d --name api -p 3000:3000 \
+            -e DATABASE_URL=postgresql://u:p@127.0.0.1:5432/db \
+            -e CORS_ORIGIN=http://localhost:5173 \
+            -e PAYMENT_PROVIDER_API_URL=https://sandbox.example.test \
+            -e PAYMENT_PROVIDER_PUBLIC_KEY=pub_test \
+            -e PAYMENT_PROVIDER_PRIVATE_KEY=prv_test \
+            -e PAYMENT_PROVIDER_INTEGRITY_SECRET=integrity_test \
+            card-checkout-api:ci
+          for i in $(seq 1 20); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)"
+            [ "$code" = "200" ] && exit 0
+            sleep 3
+          done
+          docker logs api
+          exit 1

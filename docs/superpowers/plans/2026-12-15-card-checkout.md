@@ -18,7 +18,7 @@
 - El proveedor se nombra siempre "payment provider" (`PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager. `.env.example` lleva los nombres con valores vacíos.
 - El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`. Solo se guardan el token, la marca, los últimos 4 dígitos y el titular.
 - Montos en **centavos COP** (`number` entero).
-- Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración.
+- Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración; en `infra`, los `scripts/**/*.cli.ts` (solo conectan piezas ya probadas).
 - `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`. `application/` solo importa `domain/`.
 - Casos de uso: `execute(...): Promise<Result<Out, DomainError>>`. No hay `throw` en `domain/` ni en `application/`.
 - Todos los errores HTTP usan Problem Details (RFC 9457): `{ type, title, status, detail, instance, code, errors? }`.
@@ -44,7 +44,8 @@
 - [ ] Crear las etiquetas `area:api`, `area:web`, `area:infra`, `area:repo`, `type:feat`, `type:test`, `type:chore`, `type:docs` y `type:ci`, y un milestone por slice (S0–S5, tabla de abajo).
 - [x] Tablero GitHub Project `card-checkout` (#4, público, enlazado al repo, columnas Todo / In Progress / Done). Cada issue nueva se agrega con `gh project item-add 4 --owner ilemarandrade --url <issue-url>`; al abrir su PR pasa a _In Progress_ y al hacer merge a _Done_.
 - [ ] **Las issues se crean de a una, al empezar cada parte**, con `gh issue create`. Una tarea partida entre slices genera una issue por slice, con solo la parte de ese slice. Cada issue lleva el contexto, los archivos, las interfaces, los criterios de aceptación (los tests) y un enlace a la tarea del plan.
-- [ ] Cuando la tarea 4 esté integrada: proteger `main` (exigir PR y que pasen los checks `ci / verify` y `content-guard`).
+- [x] Rama `qa` creada desde `main` (ambiente QA). Las ramas de trabajo salen de `qa` y sus PR van hacia `qa`; `qa` → `main` es el release a producción.
+- [ ] Proteger `qa` y `main`: lo hace la tarea 28, paso 7.
 
 Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
@@ -74,36 +75,48 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 ### Tarea 2: Guardián de contenido (términos protegidos) y gitleaks
 
+Partida en dos issues según urgencia (decisión del usuario).
+
+#### 2a (#6): hooks de commit — hecha
+
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
+
+- `scripts/content-guard` (`node --test "test/*.test.mjs"`):
+  - `loadTerms({ env, cwd }): string[]`: lee `GUARD_TERMS` y, si no está, `.local/guard-terms.txt`. Falla cerrado con `GuardConfigError`.
+  - `scanText(text, terms): Array<{ termIndex; line }>` (sin distinguir mayúsculas; índices desde 1).
+  - `redact(location, terms)` y `formatFinding(finding, location, terms)`: la salida nunca contiene el término, ni siquiera dentro de una ruta.
+  - `stagedSources()` (contenido y ruta de cada archivo staged; los binarios se omiten) y `messageSource(file)`.
+  - CLI `--staged | --message <file>`, con código 1 si hay hallazgos y 2 si falta configuración.
+- Hooks: `pre-commit` corre `--staged` antes de lint-staged, y `commit-msg` corre `--message "$1"` antes de commitlint.
+- Verificado:
+  - 9 pruebas.
+  - Un commit real queda bloqueado cuando el término está en el contenido, en el nombre del archivo o en el mensaje.
+  - Sin lista de términos, la CLI sale con código 2.
+
+#### 2b (#7): historial, GitHub y gitleaks (justo antes de la tarea 4)
+
 **Agente:** infra-builder · **Etiquetas:** area:repo, type:feat · **Slice:** S0
 
 **Archivos:**
 
-- Crear: `scripts/content-guard/package.json` (`"type": "module"`, `"test": "node --test"`)
-- Crear: `scripts/content-guard/src/terms.mjs`, `src/scan.mjs`, `src/sources.mjs`, `src/cli.mjs`
-- Prueba: `scripts/content-guard/test/terms.test.mjs`, `test/scan.test.mjs`
-- Modificar: `.husky/pre-commit` (agregar `node scripts/content-guard/src/cli.mjs --staged` y `gitleaks protect --staged --redact`), `.husky/commit-msg` (agregar `--message "$1"`)
+- Modificar: `scripts/content-guard/src/sources.mjs` y `src/cli.mjs` (modos nuevos)
+- Prueba: `scripts/content-guard/test/sources.test.mjs` (con un repo git temporal y un `gh` simulado)
+- Modificar: `.husky/pre-commit` (agrega gitleaks solo si está instalado; si no, avisa y sigue: el bloqueo real lo hace el CI. Local: `winget install Gitleaks.Gitleaks`, ≥ 8.19)
 - Crear: `.gitleaks.toml` (extiende las reglas por defecto y agrega reglas para llaves con prefijo `pub_`, `prv_`, `*_events_*` e `*_integrity_*` del proveedor)
 
-**Interfaces:**
+**Interfaces (producidas):**
 
-- Produce: `loadTerms({ env, cwd }): string[]`. Lanza `GuardConfigError` si no hay lista. Recorta espacios e ignora líneas vacías y comentarios `#`.
-- Produce: `scanText(text: string, terms: string[]): Array<{ termIndex: number; line: number }>`, sin distinguir mayúsculas.
-- Produce: modos de la CLI `--staged | --message <file> | --history | --github`. Salida `content-guard: protected term #<n> found in <path>:<line>`, con código 1 si hay hallazgos y código 2 si falta configuración.
+- `historySources({ run })`: mensajes de todos los commits, líneas agregadas por commit y archivo (`git log --all -p`), rutas históricas (incluidas las borradas) y nombres de ramas y tags.
+- `githubSources({ run, repo })`: `gh api --paginate --slurp` sobre issues y PRs, comentarios, comentarios de revisión, reviews, etiquetas, milestones, releases, y la descripción, homepage y topics del repo. Si `gh` falla, la CLI sale con código 2.
+- CLI `--history | --github`.
 
 - [ ] **Paso 1: tests que fallan.**
-  - `loadTerms` prefiere `env.GUARD_TERMS="a, b"` → `['a','b']`; sin env lee `.local/guard-terms.txt` de un `cwd` temporal; sin ninguna de las dos lanza `GuardConfigError`.
-  - `scanText('x\nFoo bar', ['foo'])` → `[{ termIndex: 1, line: 2 }]` (índice desde 1).
-  - La salida formateada de un hallazgo **no contiene** el término (`assert.ok(!out.includes('foo'))`).
-- [ ] **Paso 2:** `npm test -w scripts/content-guard` → FAIL.
-- [ ] **Paso 3:** implementar los 4 módulos.
-  - `sources.mjs` obtiene el texto según el modo:
-    - `--staged`: `git diff --cached --name-only` + `git show :<file>`.
-    - `--history`: `git log --all -p --format=%B%n%H` + `git branch -a --format=%(refname)`.
-    - `--github`: `gh api` sobre issues, PRs, comentarios, y la descripción y los topics del repo.
-  - Los archivos binarios se omiten.
-- [ ] **Paso 4:** `npm test -w scripts/content-guard` → PASS.
-- [ ] **Paso 5:** prueba manual. Crear un archivo temporal con un término de `.local/guard-terms.txt`, `git add` y `git commit` → el commit se rechaza con `protected term #1`. Revertir.
-- [ ] **Paso 6:** commit `feat(repo): add content guard and gitleaks hooks`.
+  - Un repo temporal con el término en un commit viejo → `--history` sale con código 1.
+  - Una rama con el término en el nombre → `--history` sale con código 1 y la rama se muestra redactada.
+  - Una salida de `gh` simulada con el término en el título de una issue → `--github` sale con código 1.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
+- [ ] **Paso 5:** una llave con formato del proveedor en un archivo staged → gitleaks bloquea el commit.
+- [ ] **Paso 6:** commit `feat(repo): add history and github scans plus gitleaks`.
 
 ### Tarea 3: Contexto para la IA: CLAUDE.md, agentes, skills y plantillas de GitHub
 
@@ -153,6 +166,48 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 - [ ] **Paso 2:** `gh workflow run content-guard.yml`, y luego `gh run list -w content-guard.yml -L 1` → `completed success`.
 - [ ] **Paso 3:** commit `ci: add verify pipeline and scheduled content guard`.
 - [ ] **Paso 4 (coordinador):** proteger `main` (tarea 0, último paso).
+
+### Tarea 28: Flujo de ramas `qa` → `main` y automatización del tablero
+
+**Agente:** infra-builder · **Etiquetas:** area:repo, type:ci · **Slice:** S0
+
+**Prerrequisitos del usuario:**
+
+1. Crear un token personal clásico con permiso `project` (y `repo`).
+2. Guardarlo como secreto: `gh secret set PROJECT_TOKEN`.
+
+**Archivos:**
+
+- Crear: `scripts/project-status/package.json` (`"type": "module"`, `"test": "node --test"`), `src/linked-issues.mjs`, `src/transitions.mjs`, `src/board.mjs` (GraphQL de Projects v2 con `PROJECT_TOKEN`), `src/cli.mjs`
+- Prueba: `scripts/project-status/test/linked-issues.test.mjs`, `test/transitions.test.mjs`
+- Crear: `.github/workflows/project-status.yml`, con estos disparadores:
+  - `issues: opened` → `--on-issue-opened`.
+  - `pull_request: opened, reopened` con base `qa` → `--on-pr-opened`.
+  - `workflow_run` de `deploy-qa` → `--on-qa-deployed` (ver #27).
+  - `push` a `main` → `--on-release`.
+
+  Las tareas 29 y 22 cambian los dos últimos por `workflow_run` de `deploy-qa` y `deploy-production` (con `conclusion == 'success'`), para que el status cambie **después** del despliegue.
+
+- Modificar: `.github/workflows/ci.yml` (job `branch-policy`: un PR hacia `main` solo pasa si su head es `qa` o `hotfix/*`)
+- Modificar: `.claude/skills/issue-workflow/SKILL.md` (rama desde `qa`, `gh pr create --base qa`), `CLAUDE.md` (sección de flujo de ramas y ambientes), `.github/pull_request_template.md` (recordatorio de que la base es `qa`)
+
+**Interfaces (producidas):**
+
+- `parseLinkedIssues(body: string): number[]`: palabras `close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved` seguidas de `#N`, sin distinguir mayúsculas, sin duplicados y en orden de aparición.
+- `statusFor(event: { type: 'issue_opened' | 'pr_opened' | 'merged_to_qa' | 'release'; baseRef?: string }): 'Todo' | 'In Progress' | 'QA' | 'Done' | null`. `pr_opened` con base distinta de `qa` → `null`.
+- `selectReleasedIssues(items: Array<{ issue: number; status: string; mergeSha: string }>, isAncestor: (sha: string) => boolean): number[]`: solo los ítems en `QA` cuyo merge ya está en `main`.
+- CLI: `--on-issue-opened <n>`, `--on-pr-opened <pr>`, `--on-merged-to-qa <sha>` (busca el PR del merge commit con `gh api repos/{repo}/commits/{sha}/pulls`) y `--on-release <sha>` (además cierra cada issue con el comentario `Desplegado en producción (<sha corto>).`).
+
+- [ ] **Paso 1 (coordinador):** dejar las opciones del campo Status del Project #4 en `Todo`, `In Progress`, `QA` y `Done`, con la mutación GraphQL `updateProjectV2Field`.
+- [ ] **Paso 2: tests que fallan.**
+  - `parseLinkedIssues('Closes #3 and fixes #12, refs #9. closes #3')` → `[3, 12]`.
+  - `statusFor({ type: 'pr_opened', baseRef: 'qa' })` → `'In Progress'`, y con `baseRef: 'main'` → `null`.
+  - `statusFor({ type: 'release' })` → `'Done'`.
+  - `selectReleasedIssues([{ issue: 3, status: 'QA', mergeSha: 'a' }, { issue: 4, status: 'QA', mergeSha: 'b' }, { issue: 5, status: 'In Progress', mergeSha: 'c' }], (s) => s !== 'b')` → `[3]`.
+- [ ] **Paso 3:** `npm test -w scripts/project-status` → FAIL. **Paso 4:** implementar. **Paso 5:** → PASS.
+- [ ] **Paso 6:** verificación real. Crear una issue de prueba y verla en Todo. Abrir un PR hacia `qa` con `Closes #<n>` y verla en In Progress. Hacer merge a `qa` y verla en QA. Abrir el PR de release `qa` → `main` y hacer merge: la issue queda en Done y cerrada. Un PR de `feat/x` hacia `main` falla el check `branch-policy`.
+- [ ] **Paso 7 (coordinador):** proteger `qa` y `main` (PR obligatorio y los checks `ci / verify`, `ci / branch-policy` y `content-guard`).
+- [ ] **Paso 8:** commit `ci: add qa to main branch flow and project board automation`.
 
 ### Tarea 5: Esqueleto de la API (Nest, configuración validada, health)
 
@@ -266,12 +321,12 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 **Archivos:**
 
 - Crear: `apps/web/` (Vite react-ts), `apps/web/jest.config.ts` (`testEnvironment: 'jsdom'`, transform con `babel-jest` + presets env/react/ts, `moduleNameMapper` de `\.module\.css$` a `identity-obj-proxy` y de assets a un stub, `setupFilesAfterEnv` con `@testing-library/jest-dom`, umbral de cobertura 85, exclusiones de las restricciones globales)
-- Crear: `apps/web/src/design-system/tokens.css`, `reset.css`, `global.css`, `apps/web/stylelint.config.mjs` (`declaration-property-value-disallowed-list` para hex, rgb y px crudos fuera de `src/design-system/`)
+- Crear: `apps/web/src/shared/design-system/theme.css` (tema de Tailwind v4: `@import "tailwindcss"`, `@theme` con los grupos por defecto reiniciados con `initial` y solo nuestros tokens, `:root` con `--z-*` y `--duration-*`, `@layer base`; el reset es el preflight de Tailwind), plugin `@tailwindcss/vite` en `vite.config.ts`, `prettier-plugin-tailwindcss` en `.prettierrc.json` y reglas `no-restricted-syntax` de ESLint (sin valores arbitrarios `[...]` ni `style` en línea fuera de `src/shared/design-system/`)
 - Crear: `apps/web/src/app/router.tsx` (rutas `/`, `/checkout/summary` y `/checkout/result` con páginas placeholder), `apps/web/src/App.tsx`, `apps/web/src/main.tsx`
-- Crear: `apps/web/.storybook/main.ts` (`@storybook/react-vite`, addons essentials, a11y e interactions), `.storybook/preview.ts` (importa los CSS del sistema de diseño; viewport por defecto iPhone SE de 375×667 y uno de 320 px), `apps/web/src/design-system/Foundations.mdx`
+- Crear: `apps/web/.storybook/main.ts` (`@storybook/react-vite`, addons essentials, a11y e interactions), `.storybook/preview.ts` (importa `theme.css`; viewport por defecto iPhone SE de 375×667 y uno de 320 px), `apps/web/src/shared/design-system/Foundations.mdx`
 - Prueba: `apps/web/src/App.spec.tsx`
 
-**Tokens (nombres fijos; los valores los elige el agente, inspirados en el estilo visual del proveedor):** `--color-primary-{50,100,500,600,700}`, `--color-accent-500`, `--color-neutral-{0,50,100,300,500,700,900}`, `--color-success-500`, `--color-danger-500`, `--color-warning-500`, `--font-family-base`, `--font-size-{xs,sm,md,lg,xl,2xl}`, `--font-weight-{regular,medium,bold}`, `--line-height-{tight,base}`, `--space-{1,2,3,4,5,6,8,10}`, `--radius-{sm,md,lg,pill}`, `--shadow-{sm,md,lg}`, `--z-{modal,backdrop,toast}`, `--breakpoint-{tablet,desktop}` (documentados; los media queries usan `48rem` y `64rem`) y `--duration-{fast,base}`.
+**Tokens (nombres del tema de Tailwind v4; los valores salen del sistema de diseño aprobado):** `--color-primary-{50,100,500,600,700}`, `--color-accent-500`, `--color-neutral-{0,50,100,300,500,700,900}`, `--color-success-500`, `--color-danger-500`, `--color-warning-500`, `--font-base`, `--text-{xs,sm,md,lg,xl,2xl}` (con `--text-*--line-height`), `--font-weight-{regular,medium,bold}`, `--leading-{tight,base}`, `--spacing` (token base), `--radius-{sm,md,lg,pill}`, `--shadow-{sm,md,lg}`, `--breakpoint-{tablet,desktop}` (`48rem` y `64rem`), y en `:root` `--z-{backdrop,modal,toast}` y `--duration-{fast,base}`.
 
 - [ ] **Paso 1:** test que falla. Renderizar `<App />` dentro de `MemoryRouter` en `/` muestra el landmark `main`.
 - [ ] **Paso 2:** `npm test -w apps/web` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
@@ -285,8 +340,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 **Archivos:**
 
-- Crear: `apps/web/src/lib/card.ts`, `apps/web/src/lib/format.ts`
-- Prueba: `apps/web/src/lib/card.spec.ts`, `apps/web/src/lib/format.spec.ts`
+- Crear: `apps/web/src/shared/lib/card.ts`, `apps/web/src/shared/lib/format.ts`
+- Prueba: `apps/web/src/shared/lib/card.spec.ts`, `apps/web/src/shared/lib/format.spec.ts`
 
 **Interfaces (producidas):**
 `normalizeCardNumber(raw: string): string` (solo dígitos) · `isValidLuhn(digits: string): boolean` · `detectCardBrand(digits: string): 'VISA' | 'MASTERCARD' | 'UNKNOWN'` (VISA `^4`; MASTERCARD `^5[1-5]` o `^2(2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)`) · `formatCardNumber(raw: string): string` (grupos de 4, máximo 19 dígitos) · `isValidExpiry(month: number, year2: number, now: Date): boolean` (vigente hasta el último día del mes) · `isValidCvc(cvc: string): boolean` (3 o 4 dígitos) · `formatCOP(cents: number): string` (`Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` sobre `cents / 100`) · `maskEmail(email: string): string`.
@@ -303,6 +358,45 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 ---
 
+### Tarea 29: Ambiente QA (Railway + Cloudflare Pages)
+
+**Agente:** infra-builder · **Etiquetas:** area:infra, type:ci · **Slice:** S0 (requiere las tareas 5 y 14)
+
+**Prerrequisitos del usuario:**
+
+1. Cuenta de Railway con el proyecto `card-checkout-qa`: servicio `api` vacío y servicio Postgres 16. El token del proyecto va en el secreto `RAILWAY_TOKEN`.
+2. Cuenta de Cloudflare con el proyecto de Pages `card-checkout-web` (direct upload). Un token con permiso _Pages: Edit_ y el account id van en los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
+3. GitHub Environment `qa` con esos secretos y los `PAYMENT_PROVIDER_*` y `VITE_PAYMENT_PROVIDER_*`.
+4. En Railway, las variables del servicio `api` (`DATABASE_URL` referenciando a Postgres, `PAYMENT_PROVIDER_*`, tarifas). En Pages, la variable `QA_API_ORIGIN` con la URL pública de Railway.
+
+**Archivos:**
+
+- Crear: `apps/api/railway.json` (`build.builder: "DOCKERFILE"`, `deploy.healthcheckPath: "/api/health"`)
+- Crear: `apps/web/functions/api/[[path]].ts`: Pages Function que reenvía la petición a `${env.QA_API_ORIGIN}/api/<path>?<query>` con el mismo método, los headers (sin `host`) y el cuerpo, y devuelve la respuesta tal cual. Si falta `QA_API_ORIGIN`, responde 500 `application/problem+json` con `code: 'PROXY_NOT_CONFIGURED'`.
+- Crear: `apps/web/public/_headers` (`/*` con HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`, con los mismos valores de la tarea 22; el origen del proveedor en `connect-src` lo reemplaza el workflow con `sed` en el build)
+- Crear: `.github/workflows/deploy-qa.yml` (`push` a `qa`, `environment: qa`):
+  - Job `web`: `npm ci` → `npm run build -w apps/web` → `npx wrangler@<estable> pages deploy apps/web/dist --project-name card-checkout-web --branch qa`.
+  - Job `api`: `npx @railway/cli@<estable> up --service api --ci` desde `apps/api`.
+- Modificar: `.github/workflows/project-status.yml` (el status QA pasa a dispararse con `workflow_run` de `deploy-qa`)
+- Crear: `docs/adr/0006-qa-environment-off-aws.md`
+- Prueba: `apps/web/functions/api/proxy.spec.ts` (con `@jest-environment node`)
+
+- [ ] **Paso 1: tests que fallan.**
+  - `GET /api/products?x=1` llama a `fetch` con `https://qa.example/api/products?x=1` y el método GET.
+  - `POST` con cuerpo JSON lo reenvía con el mismo cuerpo y `content-type`.
+  - El status y el cuerpo de la respuesta de origen se devuelven sin cambios (por ejemplo, un 409 problem+json).
+  - Sin `QA_API_ORIGIN` responde 500 con `code: 'PROXY_NOT_CONFIGURED'`.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
+- [ ] **Paso 5:** merge a `qa`, y luego `curl -s https://<proyecto>.pages.dev/api/health` → `{"status":"ok"}`. `curl -sI https://<proyecto>.pages.dev/` incluye `strict-transport-security` y `content-security-policy`. La issue queda en QA en el tablero.
+- [ ] **Paso 6:** commit `ci(infra): deploy qa environment to railway and cloudflare pages`.
+
+### Tarea 30: Docker local y imagen de producción de la API (#10)
+
+- `resolveDatabaseUrl` arma `DATABASE_URL` desde `DB_*` (SSL por defecto) y `parseEnv` lo usa.
+- `apps/api/Dockerfile` multi-stage desde la raíz del monorepo; `prod` es la última etapa.
+- `docker-compose.yml` con `db`, `api` (target `dev`), `web` y el perfil `prod-like`.
+- Job `docker` en `ci.yml`: usuario no root, sin `.env`/`.local`/pruebas en la imagen, `/api/health` 200.
+
 ### Tarea 22: Infraestructura AWS (CDK) y despliegue esqueleto (primero del día)
 
 **Agente:** infra-builder · **Etiquetas:** area:infra, type:feat · **Slice:** S0
@@ -313,13 +407,13 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 2. Alerta de presupuesto de USD 20.
 3. Usuario IAM o SSO para la CLI.
 4. Instalar AWS CLI v2 (`winget install Amazon.AWSCLI`) y `aws configure sso` (o con llaves).
-5. `npx cdk bootstrap aws://<cuenta>/us-east-1`.
+5. `npx cdk bootstrap aws://<cuenta>/us-east-2` (no `us-east-1`: la política de la organización niega allí los servicios de carga).
 
 **Archivos:**
 
 - Crear: `apps/api/Dockerfile` (multi-stage `node:22-alpine`; usuario no root; `CMD` = `npx prisma migrate deploy && node dist/prisma/seed.js && node dist/main.js`; mientras no exista la tarea 7, solo `node dist/main.js`), `apps/api/.dockerignore`
 - Crear: `infra/package.json`, `infra/cdk.json`, `infra/bin/app.ts`, `infra/lib/card-checkout-stack.ts`, `infra/lib/constructs/{network,database,api-service,web-distribution}.ts`
-- Crear: `infra/scripts/set-provider-secret.mjs` (lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.mjs` (`npm run build -w apps/web` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
+- Crear: `infra/scripts/set-provider-secret.cli.ts` (con `ts-node`; lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.cli.ts` (`pnpm --filter ./apps/web build` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
 - Prueba: `infra/test/card-checkout-stack.spec.ts` (`aws-cdk-lib/assertions`)
 
 **Interfaces:**
@@ -335,7 +429,7 @@ Recursos (según §7 del spec):
 - Fargate 256/512 con `assignPublicIp: true`, imagen `ContainerImage.fromAsset('../apps/api')` y secretos de RDS y del proveedor como `ecs.Secret`.
 - ALB cuyo SG solo acepta la prefix list administrada `com.amazonaws.global.cloudfront.origin-facing`, más un listener rule con el header `X-Origin-Verify` (valor aleatorio en un Secret).
 - Bucket S3 privado con OAC.
-- CloudFront: default → S3; `/api/*` → ALB (`CachePolicy.CACHING_DISABLED`, `OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER`); `errorResponses` 403/404 → `/index.html` 200.
+- CloudFront: default → S3; `/api/*` → ALB (`CachePolicy.CACHING_DISABLED`, `OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER`); sin `errorResponses`: el fallback de la SPA lo hace la CloudFront Function `infra/lib/functions/spa-rewrite.js` (viewer-request, solo en el behavior por defecto), porque `errorResponses` afectaría también a `/api/*`.
 - `ResponseHeadersPolicy`:
   - HSTS de 2 años con `includeSubdomains` y `preload`.
   - CSP `default-src 'self'; img-src 'self' data:; connect-src 'self' ${PAYMENT_PROVIDER_ORIGIN}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.
@@ -349,7 +443,7 @@ Recursos (según §7 del spec):
   - `JSON.stringify(template)` no contiene ningún término de `loadTerms` (importado de la tarea 2).
 - [ ] **Paso 2:** `npm test -w infra` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
 - [ ] **Paso 5:** `npx cdk deploy` (lo corre el usuario o el agente con sus credenciales) → `curl -s https://<DistributionDomainName>/api/health` responde `{"status":"ok"}`.
-- [ ] **Paso 6:** `node infra/scripts/set-provider-secret.mjs` y `node infra/scripts/deploy-web.mjs` → `curl -sI https://<dominio>/` devuelve `200`, con `strict-transport-security` y `content-security-policy` presentes.
+- [ ] **Paso 6:** `pnpm --filter ./infra run secret:provider` y `pnpm --filter ./infra run deploy:web` → `curl -sI https://<dominio>/` devuelve `200`, con `strict-transport-security` y `content-security-policy` presentes.
 - [ ] **Paso 7:** commit `feat(infra): add cdk stack with cloudfront, alb, fargate and rds`.
 
 ### Tarea 7: Persistencia: Prisma, migraciones, seed y adaptadores
@@ -582,7 +676,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1 (requiere la aprobación de los tokens, tarea 14, paso 6)
 
-**Archivos:** `apps/web/src/components/atoms/<Name>/{<Name>.tsx, <Name>.module.css, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
+**Archivos:** `apps/web/src/shared/ui/atoms/<Name>/{<Name>.tsx, <Name>.stories.tsx, <Name>.spec.tsx, index.ts}` para `Button`, `Input`, `Label`, `Icon`, `CardBrandLogo`, `Spinner`, `Price`, `Badge` y `Text`.
 
 **Interfaces (producidas):**
 
@@ -633,8 +727,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Archivos:**
 
-- Crear: `apps/web/src/services/api-client.ts`, `apps/web/src/services/payment-provider-client.ts`, `apps/web/src/services/types.ts`
-- Crear: `apps/web/src/features/catalog/catalog.slice.ts`, `features/checkout/checkout.slice.ts`, `features/transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
+- Crear: `apps/web/src/shared/api/api-client.ts`, `apps/web/src/shared/api/payment-provider-client.ts`, `apps/web/src/shared/api/types.ts`
+- Crear: `apps/web/src/catalog/catalog.slice.ts`, `checkout/checkout.slice.ts`, `transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
 - Prueba: `*.spec.ts` por archivo (con `fetch` mockeado y un store real)
 
 **Interfaces (producidas):**
@@ -736,10 +830,10 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 **Archivos:**
 
-- Crear: `apps/web/src/pages/ProductPage.tsx`, `SummaryPage.tsx`, `ResultPage.tsx` (con sus `.module.css`)
+- Crear: `apps/web/src/catalog/screens/ProductScreen/`, `checkout/screens/SummaryScreen/`, `transaction/screens/ResultScreen/` (cada pantalla en su carpeta con `.tsx`, `.spec.tsx` e `index.ts`; sin CSS Modules)
 - Modificar: `apps/web/src/app/router.tsx` (guards: `/checkout/summary` exige `cardMeta`; `/checkout/result` exige `transaction.id`; si falta, redirige a `/`), `App.tsx` (al montar, si `step === 'RESULT' && status === 'PENDING'`, despacha `pollTransaction`)
 - Crear: `apps/web/public/images/products/*.webp` (3 imágenes, cada una de menos de 200 KB, a 1x y 2x)
-- Prueba: `apps/web/src/pages/checkout-flow.spec.tsx`
+- Prueba: `apps/web/src/app/checkout-flow.spec.tsx`
 
 - [ ] **Paso 1: tests que fallan (store real y servicios mockeados).**
   - Flujo completo:
@@ -792,10 +886,10 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:**
 
 - Crear: `.github/workflows/storybook.yml` (en `push` a `main` con cambios en `apps/web/**`: `build-storybook` → `actions/upload-pages-artifact` → `actions/deploy-pages`)
-- Crear: `.github/workflows/deploy.yml` (en `push` a `main` después de `ci`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `repo:<owner>/card-checkout:ref:refs/heads/main`; corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
+- Crear: `.github/workflows/deploy.yml` (en `workflow_run` de `ci` sobre `main`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `repo:<owner>/card-checkout:environment:production` (el job usa `environment: production`, así que GitHub firma ese `sub`; "solo desde `main`" es una regla del environment); corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
 - Modificar: `infra/lib/card-checkout-stack.ts` (proveedor OIDC y el rol)
 
-- [ ] **Paso 1:** `infra` test: el rol tiene la condición `token.actions.githubusercontent.com:sub` igual a `repo:*/card-checkout:ref:refs/heads/main` → PASS.
+- [ ] **Paso 1:** `infra` test: el rol tiene la condición `token.actions.githubusercontent.com:sub` igual a `repo:<owner>/card-checkout:environment:production` → PASS.
 - [ ] **Paso 2:** merge a `main` → `gh run list -L 3` muestra `storybook` y `deploy` en verde; la URL de Pages responde 200.
 - [ ] **Paso 3:** commit `ci: add storybook pages and oidc deploy pipelines`.
 
@@ -853,13 +947,13 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con _(parte)_ se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
 
-| Slice                                   | Resultado visible                                                                     | Tareas                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **S0 Fundación y despliegue esqueleto** | Página vacía en CloudFront que llama a `/api/health` en ECS                           | 1 → 2 → 3 → 4 → 5 → 14 → 22                                                                                                                                                                                                                                                                                   |
-| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                      | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
-| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
-| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                            | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
-| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación           | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
-| **S5 Calidad y entrega**                | Todo verificado y documentado                                                         | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
+| Slice                                   | Resultado visible                                                                                                            | Tareas                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S0 Fundación y despliegue esqueleto** | Página vacía en QA (Cloudflare + Railway) y en producción (CloudFront + ECS) que llama a `/api/health`; tablero automatizado | 1 → 2 → 3 → 4 → 28 → 5 → 14 → 29 → 22 → 23 _(parte: `deploy.yml` de producción con OIDC; `project-status` pasa a `workflow_run` de `deploy-production`)_                                                                                                                                                      |
+| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                                                             | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
+| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh                                        | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
+| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                                                                   | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
+| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación                                                  | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
+| **S5 Calidad y entrega**                | Todo verificado y documentado                                                                                                | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
 
-Cada parte: issue → rama → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR → CI en verde → merge.
+Cada parte: issue → rama desde `qa` → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR hacia `qa` → CI en verde → merge (desplegado en QA, status QA). Releases `qa` → `main` cuando un slice está validado en QA (desplegado en producción, status Done).

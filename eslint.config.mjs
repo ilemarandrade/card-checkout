@@ -13,6 +13,7 @@ export const baseConfig = defineConfig(
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
+      '**/storybook-static/**',
       '**/cdk.out/**',
       'graphify-out/**',
       '.local/**',

@@ -1,0 +1,11 @@
+{
+  "name": "@card-checkout/readme-sync",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Keeps the generated blocks of README.md in sync with their sources",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:cov": "node --test --experimental-test-coverage \"test/*.test.mjs\""
+  }
+}

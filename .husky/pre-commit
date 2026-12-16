@@ -1,1 +1,7 @@
+node scripts/content-guard/src/cli.mjs --staged
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact
+else
+  echo "gitleaks no está instalado: se omite en local; el CI lo verifica"
+fi
 npx lint-staged

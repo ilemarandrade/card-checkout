@@ -1,0 +1,33 @@
+name: Tarea para Claude
+description: Trabajo que el trabajador nocturno puede clasificar e implementar
+labels: ['status:needs-triage']
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Por qué hace falta este cambio.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué hacer
+      description: El cambio concreto.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      description: Lista verificable. Si la dejas vacía, Claude la propone en el triage.
+      value: |
+        - [ ]
+  - type: textarea
+    id: files
+    attributes:
+      label: Archivos probables
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Fuera de alcance

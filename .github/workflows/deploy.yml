@@ -1,0 +1,60 @@
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+      - name: Deploy the stack
+        run: pnpm --filter ./infra run deploy --require-approval never
+        env:
+          PAYMENT_PROVIDER_ORIGIN: ${{ secrets.PAYMENT_PROVIDER_ORIGIN }}
+      - name: Deploy the web app
+        run: pnpm --filter ./infra run deploy:web
+        env:
+          VITE_PAYMENT_PROVIDER_URL: ${{ secrets.VITE_PAYMENT_PROVIDER_URL }}
+          VITE_PAYMENT_PROVIDER_PUBLIC_KEY: ${{ secrets.VITE_PAYMENT_PROVIDER_PUBLIC_KEY }}
+      - name: Smoke test through CloudFront
+        run: |
+          domain="$(aws cloudformation describe-stacks --stack-name CardCheckoutStack \
+            --query "Stacks[0].Outputs[?OutputKey=='DistributionDomainName'].OutputValue" \
+            --output text)"
+          test -n "$domain" && [ "$domain" != "None" ] || { echo "DistributionDomainName not found"; exit 1; }
+          for i in $(seq 1 10); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/api/health" || true)"
+            [ "$code" = "200" ] && exit 0
+            echo "attempt $i: HTTP $code"
+            sleep 15
+          done
+          echo "health check failed"
+          exit 1
