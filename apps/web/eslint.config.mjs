@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
@@ -13,7 +15,7 @@ export default [
     plugins: { 'react-hooks': reactHooks },
     settings: {
       'import/resolver': {
-        typescript: { project: new URL('./tsconfig.json', import.meta.url).pathname },
+        typescript: { project: fileURLToPath(new URL('./tsconfig.json', import.meta.url)) },
       },
     },
     rules: {
@@ -22,7 +24,7 @@ export default [
       'import/no-restricted-paths': [
         'error',
         {
-          basePath: new URL('.', import.meta.url).pathname,
+          basePath: fileURLToPath(new URL('.', import.meta.url)),
           zones: [
             // shared/ no importa dominios
             ...domains.map((d) => ({
