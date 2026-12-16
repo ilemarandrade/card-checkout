@@ -2,6 +2,8 @@ name: ci
 
 on:
   pull_request:
+    # `edited` runs when a stacked PR is retargeted to qa (see the job conditions).
+    types: [opened, synchronize, reopened, edited]
     branches: [qa, main]
   push:
     branches: [qa, main]
@@ -11,11 +13,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Title or body edits must not cancel a running verify, so `edited` gets its own group.
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'run' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -60,6 +64,7 @@ jobs:
           GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
 
   docker:
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
