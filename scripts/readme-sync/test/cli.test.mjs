@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { defaultGenerators, run } from '../src/cli.mjs';
+import { defaultGenerators, prettierMarkdown, run } from '../src/cli.mjs';
 import { PLACEHOLDER } from '../src/generators.mjs';
 
 function setup(initial, generators) {
@@ -24,7 +24,7 @@ function setup(initial, generators) {
 }
 
 const doc =
-  '<!-- gen:er -->\nold\n<!-- /gen:er -->\n<!-- gen:progress -->\nold\n<!-- /gen:progress -->\n';
+  '<!-- gen:er -->\n\nold\n\n<!-- /gen:er -->\n<!-- gen:progress -->\n\nold\n\n<!-- /gen:progress -->\n';
 const gens = {
   er: { render: () => 'new er' },
   progress: { render: async () => 'new progress', checked: false },
@@ -47,12 +47,12 @@ test('--check fails naming the stale blocks and never prints their content', asy
 });
 
 test('--check ignores blocks marked checked: false', async () => {
-  const { options } = setup(doc.replace('old\n<!-- /gen:er', 'new er\n<!-- /gen:er'), gens);
+  const { options } = setup(doc.replace('old\n\n<!-- /gen:er', 'new er\n\n<!-- /gen:er'), gens);
   assert.equal(await run({ ...options, argv: ['--check'] }), 0);
 });
 
 test('--check passes with CRLF line endings', async () => {
-  const synced = '<!-- gen:er -->\nnew er\n<!-- /gen:er -->\n'.replace(/\n/g, '\r\n');
+  const synced = '<!-- gen:er -->\n\nnew er\n\n<!-- /gen:er -->\n'.replace(/\n/g, '\r\n');
   const { options } = setup(synced, { er: { render: () => 'new er' } });
   assert.equal(await run({ ...options, argv: ['--check'] }), 0);
 });
@@ -61,7 +61,7 @@ test('--only limits the blocks that are processed', async () => {
   const { state, options } = setup(doc, gens);
   assert.equal(await run({ ...options, argv: ['--write', '--only', 'er'] }), 0);
   assert.match(state.text, /new er/);
-  assert.match(state.text, /old\n<!-- \/gen:progress/);
+  assert.match(state.text, /old\n\n<!-- \/gen:progress/);
 });
 
 test('--only with an unknown block throws', async () => {
@@ -121,4 +121,27 @@ test('--check does not render unchecked generators', async () => {
   });
   assert.equal(await run({ ...options, argv: ['--check'] }), 0);
   assert.equal(rendered, false);
+});
+
+test('--check fails naming the missing required sections', async () => {
+  const { state, options } = setup('## Seguridad\n', {});
+  assert.equal(
+    await run({ ...options, argv: ['--check'], requiredSections: ['Seguridad', 'Swagger'] }),
+    1,
+  );
+  assert.match(state.logs.join('\n'), /Faltan secciones.*Swagger/);
+  assert.doesNotMatch(state.logs.join('\n'), /Seguridad/);
+});
+
+test('prettierMarkdown aligns tables like the repository formatter', async () => {
+  const out = await prettierMarkdown('| a | b |\n| --- | --- |\n| longer cell | x |\n');
+  assert.match(out, /\| a {11}\| b {3}\|/);
+});
+
+test('run formats rendered blocks with the injected formatter', async () => {
+  const { state, options } = setup('<!-- gen:er -->\n<!-- /gen:er -->\n', {
+    er: { render: () => 'x' },
+  });
+  await run({ ...options, argv: ['--write'], format: async (text) => `[${text}]` });
+  assert.match(state.text, /\[x\]/);
 });

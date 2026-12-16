@@ -46,11 +46,13 @@ pnpm test:cov    # Jest con cobertura (umbral 85)
 pnpm build
 pnpm exec prettier --check .
 node scripts/content-guard/src/cli.mjs --staged
+pnpm readme:sync   # regenera los bloques gen:* del README (tras test:cov)
+pnpm readme:check  # falla si el README está desfasado o le faltan secciones
 ```
 
 ## Definición de terminado
 
-Pruebas, lint y typecheck en verde; cobertura ≥ 85; `content-guard --staged` limpio; sin regresiones en `rubric-check` (cuando exista).
+Pruebas, lint y typecheck en verde; cobertura ≥ 85; `content-guard --staged` limpio; README al día (narrativa si la issue cambia algo visible, y `pnpm readme:sync` sin diff); sin regresiones en `rubric-check` (cuando exista).
 
 ## graphify
 

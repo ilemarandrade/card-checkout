@@ -14,5 +14,6 @@ Closes #
 - [ ] Cobertura ≥ 85
 - [ ] Lint y typecheck
 - [ ] content-guard limpio
+- [ ] README actualizado (o no aplica)
 - [ ] Story (si aplica)
 - [ ] Swagger (si aplica)

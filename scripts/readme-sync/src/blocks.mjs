@@ -30,5 +30,5 @@ export function listBlocks(text) {
 export function replaceBlock(text, name, body) {
   const block = scan(text).find((candidate) => candidate.name === name);
   if (!block) throw new Error(`gen:${name}: el bloque no existe`);
-  return `${text.slice(0, block.start)}\n${body.trim()}\n${text.slice(block.end)}`;
+  return `${text.slice(0, block.start)}\n\n${body.trim()}\n\n${text.slice(block.end)}`;
 }
