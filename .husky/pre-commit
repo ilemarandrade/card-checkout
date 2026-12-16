@@ -1,1 +1,2 @@
+node scripts/content-guard/src/cli.mjs --staged
 npx lint-staged
