@@ -64,3 +64,7 @@ Este repo lo atiende el trabajador nocturno de `ilemarandrade/claude-ops`.
 - Las issues con `[manual]` en el título **nunca se tocan**.
 - Los comandos que necesitan Docker, base de datos o AWS se saltan y se anotan en el PR; los corre el CI o el owner.
 - Solo se implementan issues con `claude:ready` puesto por el owner.
+
+## Estados del tablero
+
+Todo → In Progress (PR abierto hacia `qa`) → QA (merge en `qa`) → Done (release a `main`; la issue se cierra).
