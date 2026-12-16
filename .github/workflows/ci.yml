@@ -57,3 +57,35 @@ jobs:
         run: node scripts/content-guard/src/cli.mjs --history
         env:
           GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        run: docker compose config -q
+      - name: Build prod image
+        run: docker build -f apps/api/Dockerfile --target prod -t card-checkout-api:ci .
+      - name: Image runs as non-root
+        run: test "$(docker run --rm --entrypoint id card-checkout-api:ci -u)" != "0"
+      - name: Image has no env files, local data or tests
+        run: |
+          found="$(docker run --rm --entrypoint sh card-checkout-api:ci -c 'find /repo -not -path "*/node_modules/*" \( -name ".env" -o -name ".local" -o -name "*.spec.js" \)')"
+          test -z "$found" || { echo "unexpected files in image: $found"; exit 1; }
+      - name: Health check
+        run: |
+          docker run -d --name api -p 3000:3000 \
+            -e DATABASE_URL=postgresql://u:p@127.0.0.1:5432/db \
+            -e CORS_ORIGIN=http://localhost:5173 \
+            -e PAYMENT_PROVIDER_API_URL=https://sandbox.example.test \
+            -e PAYMENT_PROVIDER_PUBLIC_KEY=pub_test \
+            -e PAYMENT_PROVIDER_PRIVATE_KEY=prv_test \
+            -e PAYMENT_PROVIDER_INTEGRITY_SECRET=integrity_test \
+            card-checkout-api:ci
+          for i in $(seq 1 20); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)"
+            [ "$code" = "200" ] && exit 0
+            sleep 3
+          done
+          docker logs api
+          exit 1
