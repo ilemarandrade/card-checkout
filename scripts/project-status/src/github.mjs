@@ -7,6 +7,16 @@ export function createGithub({ rest, repo }) {
       return rest('GET', `/repos/${repo}/issues/${number}`);
     },
 
+    /** The issue, or `null` when it does not exist. */
+    async findIssue(number) {
+      try {
+        return await rest('GET', `/repos/${repo}/issues/${number}`);
+      } catch (error) {
+        if (error instanceof Error && / 404 /.test(error.message)) return null;
+        throw error;
+      }
+    },
+
     async pull(number) {
       return rest('GET', `/repos/${repo}/pulls/${number}`);
     },

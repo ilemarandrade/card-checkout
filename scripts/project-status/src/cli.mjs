@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { BoardError, createBoard } from './board.mjs';
 import { createGithub } from './github.mjs';
 import { parseLinkedIssues } from './linked-issues.mjs';
+import {
+  MESSAGES,
+  checkBranchPolicy,
+  findMissingIssueLink,
+  requiresLinkedIssue,
+} from './pr-policy.mjs';
 import { selectReleasedIssues } from './release.mjs';
 import { statusFor } from './transitions.mjs';
 
@@ -55,7 +62,31 @@ async function onRelease(deps, sha) {
   }
 }
 
+/** Applies the branch and linked-issue rules to a PR; failures throw a PolicyError. */
+class PolicyError extends Error {}
+
+async function onCheckPr(deps, number) {
+  const pull = await deps.github.pull(number);
+  const refs = { baseRef: pull.base.ref, headRef: pull.head.ref };
+  const reasons = [checkBranchPolicy(refs)];
+  if (requiresLinkedIssue(refs)) {
+    let boardIssues = null;
+    if (deps.hasBoardToken) boardIssues = await deps.board.listIssueNumbers();
+    else console.log('::warning::PROJECT_TOKEN no configurado; no se verifica el tablero');
+    reasons.push(
+      await findMissingIssueLink(pull.body, {
+        getIssue: (issue) => deps.github.findIssue(issue),
+        boardIssues,
+      }),
+    );
+  }
+  const failed = reasons.filter(Boolean);
+  if (failed.length === 0) return;
+  throw new PolicyError(failed.map((reason) => MESSAGES[reason]).join('\n'));
+}
+
 const COMMANDS = {
+  '--check-pr': (deps, value) => onCheckPr(deps, Number(value)),
   '--on-issue-opened': (deps, value) => onIssueOpened(deps, Number(value)),
   '--on-pr-opened': (deps, value) => onPrOpened(deps, Number(value)),
   '--on-merged-to-qa': onMergedToQa,
@@ -74,7 +105,11 @@ export async function run(argv, deps) {
     await command(deps, value);
     return 0;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(message);
+    if (error instanceof PolicyError && deps.summaryFile) {
+      appendFileSync(deps.summaryFile, `### pr-policy\n\n${message}\n`);
+    }
     return error instanceof BoardError ? 2 : 1;
   }
 }
@@ -109,7 +144,13 @@ function realDeps(env = process.env) {
   };
   const isAncestor = (ancestor, descendant) =>
     spawnSync('git', ['merge-base', '--is-ancestor', ancestor, descendant]).status === 0;
-  return { board: createBoard({ graphql }), github: createGithub({ rest, repo }), isAncestor };
+  return {
+    board: createBoard({ graphql }),
+    github: createGithub({ rest, repo }),
+    isAncestor,
+    hasBoardToken: Boolean(env.PROJECT_TOKEN),
+    summaryFile: env.GITHUB_STEP_SUMMARY,
+  };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
