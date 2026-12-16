@@ -429,7 +429,7 @@ Recursos (según §7 del spec):
 - Fargate 256/512 con `assignPublicIp: true`, imagen `ContainerImage.fromAsset('../apps/api')` y secretos de RDS y del proveedor como `ecs.Secret`.
 - ALB cuyo SG solo acepta la prefix list administrada `com.amazonaws.global.cloudfront.origin-facing`, más un listener rule con el header `X-Origin-Verify` (valor aleatorio en un Secret).
 - Bucket S3 privado con OAC.
-- CloudFront: default → S3; `/api/*` → ALB (`CachePolicy.CACHING_DISABLED`, `OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER`); `errorResponses` 403/404 → `/index.html` 200.
+- CloudFront: default → S3; `/api/*` → ALB (`CachePolicy.CACHING_DISABLED`, `OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER`); sin `errorResponses`: el fallback de la SPA lo hace la CloudFront Function `infra/lib/functions/spa-rewrite.js` (viewer-request, solo en el behavior por defecto), porque `errorResponses` afectaría también a `/api/*`.
 - `ResponseHeadersPolicy`:
   - HSTS de 2 años con `includeSubdomains` y `preload`.
   - CSP `default-src 'self'; img-src 'self' data:; connect-src 'self' ${PAYMENT_PROVIDER_ORIGIN}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.

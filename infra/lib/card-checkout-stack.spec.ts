@@ -20,7 +20,7 @@ function loadTerms(): string[] {
   return JSON.parse(output) as string[];
 }
 
-const app = createApp();
+const app = createApp({ PAYMENT_PROVIDER_ORIGIN: 'https://provider.example' });
 const stack = app.node.findChild(STACK_NAME) as CardCheckoutStack;
 const template = Template.fromStack(stack);
 
@@ -88,6 +88,9 @@ describe('CardCheckoutStack', () => {
       'ProviderSecretArn',
       'LoadBalancerDnsName',
       'ApiLogGroupName',
+      'DistributionDomainName',
+      'DistributionId',
+      'WebBucketName',
     ]) {
       template.hasOutput(name, {});
     }
