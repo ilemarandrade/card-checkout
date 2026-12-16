@@ -1,0 +1,11 @@
+{
+  "name": "@card-checkout/project-status",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Moves board cards and closes issues as work reaches qa and production",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:cov": "node --test --experimental-test-coverage \"test/*.test.mjs\""
+  }
+}

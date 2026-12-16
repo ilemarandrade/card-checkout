@@ -1,0 +1,56 @@
+name: project-status
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [qa]
+  push:
+    branches: [qa, main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: project-status
+  cancel-in-progress: false
+
+jobs:
+  update-board:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check PROJECT_TOKEN
+        id: token
+        run: |
+          if [ -z "$PROJECT_TOKEN" ]; then
+            echo "::warning::PROJECT_TOKEN no configurado; se omite"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.configured == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.configured == 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Issue opened
+        if: steps.token.outputs.configured == 'true' && github.event_name == 'issues'
+        run: node scripts/project-status/src/cli.mjs --on-issue-opened "${{ github.event.issue.number }}"
+      - name: Pull request opened
+        if: steps.token.outputs.configured == 'true' && github.event_name == 'pull_request'
+        run: node scripts/project-status/src/cli.mjs --on-pr-opened "${{ github.event.pull_request.number }}"
+      - name: Merged to qa
+        if: steps.token.outputs.configured == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/qa'
+        run: node scripts/project-status/src/cli.mjs --on-merged-to-qa "${{ github.sha }}"
+      - name: Released to production
+        if: steps.token.outputs.configured == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/project-status/src/cli.mjs --on-release "${{ github.sha }}"

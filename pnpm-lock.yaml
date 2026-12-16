@@ -191,6 +191,8 @@ importers:
 
   scripts/content-guard: {}
 
+  scripts/project-status: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':
