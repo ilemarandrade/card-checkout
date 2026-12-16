@@ -1,0 +1,23 @@
+name: Bug
+description: Algo no funciona como debería
+labels: ['type:fix']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [api, web, infra, repo]

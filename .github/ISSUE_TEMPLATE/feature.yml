@@ -1,0 +1,37 @@
+name: Feature
+description: Nueva funcionalidad o tarea
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Fuera de alcance
+  - type: textarea
+    id: depends
+    attributes:
+      label: Depende de
+      description: Issues (#n) o "Nada".
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [api, web, infra, repo]
+    validations:
+      required: true
