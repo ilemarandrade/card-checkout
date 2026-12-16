@@ -16,6 +16,8 @@
     "test": "pnpm -r --if-present run test",
     "test:cov": "pnpm -r --if-present run test:cov",
     "build": "pnpm -r --if-present run build",
+    "readme:sync": "node scripts/readme-sync/src/cli.mjs --write",
+    "readme:check": "node scripts/readme-sync/src/cli.mjs --check",
     "preinstall": "npx only-allow@1.2.2 pnpm",
     "prepare": "husky",
     "dev:docker": "docker compose up --build",
