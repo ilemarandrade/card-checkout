@@ -4,7 +4,6 @@ on:
   pull_request:
     # `edited` runs when a stacked PR is retargeted to qa (see the job conditions).
     types: [opened, synchronize, reopened, edited]
-    branches: [qa, main]
   push:
     branches: [qa, main]
   workflow_dispatch:
