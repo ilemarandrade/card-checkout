@@ -51,7 +51,7 @@ test('ci.yml reruns on a base change but ignores plain title or body edits', () 
 
 test('ci.yml and pr-policy.yml run for pull requests on any base branch', () => {
   for (const yml of [ci, read('pr-policy.yml')]) {
-    const block = yml.split('pull_request:')[1].split(/\n\S/)[0];
+    const block = yml.split('pull_request:')[1].split(/\n {2}\S/)[0];
     assert.doesNotMatch(block, /branches:/);
   }
 });
