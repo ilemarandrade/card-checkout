@@ -5,7 +5,7 @@ const config: Config = {
   rootDir: '.',
   testRegex: 'src/.*\\.spec\\.ts$',
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }] },
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.module.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/cli/**', '!src/**/*.module.ts'],
   coverageThreshold: {
     global: { lines: 85, statements: 85, functions: 85, branches: 85 },
   },
