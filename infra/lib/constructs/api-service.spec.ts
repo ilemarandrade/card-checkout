@@ -7,7 +7,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { createApp, STACK_NAME } from '../../bin/app';
 import type { CardCheckoutStack } from '../card-checkout-stack';
 
-const app = createApp();
+const app = createApp({ PAYMENT_PROVIDER_ORIGIN: 'https://provider.example' });
 const stack = app.node.findChild(STACK_NAME) as CardCheckoutStack;
 const template = Template.fromStack(stack);
 
@@ -126,20 +126,16 @@ describe('ApiServiceConstruct', () => {
     });
   });
 
-  it('accepts context overrides for CORS and the prefix list', () => {
+  it('accepts a context override for the prefix list', () => {
     const custom = new App({
-      context: { corsOrigin: 'https://example.test', cloudfrontPrefixListId: 'pl-custom' },
+      context: { cloudfrontPrefixListId: 'pl-custom' },
     });
     const { CardCheckoutStack: Stk } = jest.requireActual('../card-checkout-stack');
-    const s: Stack = new Stk(custom, 'Custom', { env: { region: 'us-east-1' } });
-    const t = Template.fromStack(s);
-    t.hasResourceProperties('AWS::ECS::TaskDefinition', {
-      ContainerDefinitions: [
-        Match.objectLike({
-          Environment: Match.arrayWith([{ Name: 'CORS_ORIGIN', Value: 'https://example.test' }]),
-        }),
-      ],
+    const s: Stack = new Stk(custom, 'Custom', {
+      env: { region: 'us-east-1' },
+      paymentProviderOrigin: 'https://provider.example',
     });
+    const t = Template.fromStack(s);
     t.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
       SourcePrefixListId: 'pl-custom',
       FromPort: 80,

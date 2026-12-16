@@ -4,13 +4,20 @@ import type { Construct } from 'constructs';
 import { ApiServiceConstruct } from './constructs/api-service';
 import { DatabaseConstruct } from './constructs/database';
 import { NetworkConstruct } from './constructs/network';
+import { WebDistributionConstruct } from './constructs/web-distribution';
+
+export interface CardCheckoutStackProps extends StackProps {
+  /** Origin (scheme + host) of the payment provider, allowed in the CSP `connect-src`. */
+  paymentProviderOrigin: string;
+}
 
 export class CardCheckoutStack extends Stack {
   readonly network: NetworkConstruct;
   readonly database: DatabaseConstruct;
   readonly api: ApiServiceConstruct;
+  readonly web: WebDistributionConstruct;
 
-  constructor(scope: Construct, id: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, props: CardCheckoutStackProps) {
     super(scope, id, props);
 
     this.network = new NetworkConstruct(this, 'Network');
@@ -20,11 +27,23 @@ export class CardCheckoutStack extends Stack {
       vpc: this.network.vpc,
       databaseSecret: this.database.secret,
       databaseSecurityGroup: this.database.securityGroup,
-      corsOrigin: String(this.node.tryGetContext('corsOrigin') ?? 'https://localhost'),
+      // Placeholder: replaced below by the distribution domain once it exists.
+      corsOrigin: 'https://localhost',
       cloudfrontPrefixListId: String(
         this.node.tryGetContext('cloudfrontPrefixListId') ?? 'pl-3b927c52',
       ),
     });
+
+    this.web = new WebDistributionConstruct(this, 'Web', {
+      loadBalancer: this.api.loadBalancer,
+      originVerifyValue: this.api.originVerifySecret.secretValue.unsafeUnwrap(),
+      paymentProviderOrigin: props.paymentProviderOrigin,
+    });
+    // The distribution domain is only known here, so CORS is closed to it after both exist.
+    this.api.container.addEnvironment(
+      'CORS_ORIGIN',
+      `https://${this.web.distribution.distributionDomainName}`,
+    );
 
     new CfnOutput(this, 'DatabaseSecretArn', { value: this.database.secret.secretArn });
     new CfnOutput(this, 'DatabaseInstanceId', { value: this.database.instance.instanceIdentifier });
@@ -34,6 +53,11 @@ export class CardCheckoutStack extends Stack {
     new CfnOutput(this, 'LoadBalancerDnsName', {
       value: this.api.loadBalancer.loadBalancerDnsName,
     });
+    new CfnOutput(this, 'DistributionDomainName', {
+      value: this.web.distribution.distributionDomainName,
+    });
+    new CfnOutput(this, 'DistributionId', { value: this.web.distribution.distributionId });
+    new CfnOutput(this, 'WebBucketName', { value: this.web.bucket.bucketName });
     new CfnOutput(this, 'ApiLogGroupName', { value: this.api.logGroup.logGroupName });
   }
 }
