@@ -53,3 +53,7 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan git history
+        run: node scripts/content-guard/src/cli.mjs --history
+        env:
+          GUARD_TERMS: ${{ secrets.GUARD_TERMS }}

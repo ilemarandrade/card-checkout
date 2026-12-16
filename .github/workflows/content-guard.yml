@@ -1,0 +1,53 @@
+name: content-guard
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request:
+    types: [opened, edited, synchronize]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  label:
+    types: [created, edited]
+  milestone:
+    types: [created, edited]
+  release:
+    types: [published, edited]
+  create:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: content-guard
+  cancel-in-progress: true
+
+jobs:
+  content-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Scan git history
+        run: node scripts/content-guard/src/cli.mjs --history
+        env:
+          GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+      - name: Scan GitHub content
+        if: always()
+        run: node scripts/content-guard/src/cli.mjs --github
+        env:
+          GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+          GH_TOKEN: ${{ github.token }}
