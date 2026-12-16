@@ -4,6 +4,7 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 
 - Diseño: [`docs/superpowers/specs/2026-12-15-card-checkout-design.md`](docs/superpowers/specs/2026-12-15-card-checkout-design.md)
 - Plan: [`docs/superpowers/plans/2026-12-15-card-checkout.md`](docs/superpowers/plans/2026-12-15-card-checkout.md)
+- README automatizado: [`diseño`](docs/superpowers/specs/2026-12-16-readme-automation-design.md) · [`plan`](docs/superpowers/plans/2026-12-16-readme-automation.md)
 
 ## Flujo de trabajo
 
