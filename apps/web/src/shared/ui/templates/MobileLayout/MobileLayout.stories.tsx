@@ -8,7 +8,8 @@ const meta = {
   title: 'Templates/MobileLayout',
   component: MobileLayout,
   args: {
-    title: 'Tienda',
+    title: 'Productos',
+    subtitle: 'Paga con tu tarjeta en un solo paso.',
     children: <Text>Contenido de la pantalla.</Text>,
   },
 } satisfies Meta<typeof MobileLayout>;

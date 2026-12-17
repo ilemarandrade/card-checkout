@@ -7,6 +7,13 @@ import * as stories from './ProductCard.stories';
 const { Default, LowStock, SoldOut, LongContent } = composeStories(stories);
 
 describe('retina', () => {
+  it('leaves URLs without an extension alone', () => {
+    expect(retina('data:image/svg+xml;charset=utf-8,%3Csvg%3E')).toBe(
+      'data:image/svg+xml;charset=utf-8,%3Csvg%3E',
+    );
+    expect(retina('https://picsum.photos/id/1/400/400')).toBe('https://picsum.photos/id/1/400/400');
+  });
+
   it('adds @2x before the extension', () => {
     expect(retina('/images/products/x.webp')).toBe('/images/products/x@2x.webp');
   });
@@ -18,8 +25,9 @@ describe('retina', () => {
 
 describe('ProductCard', () => {
   it('renders a lazy, sized, async-decoded image with a 2x srcset and the product name as alt', () => {
-    render(<Default />);
-    const img = screen.getByRole('img', { name: 'Audífonos inalámbricos' });
+    const product = { ...Default.args.product!, imageUrl: '/images/products/audifonos.webp' };
+    render(<Default product={product} />);
+    const img = screen.getByRole('img', { name: 'Audífonos inalámbricos Aura' });
     expect(img).toHaveAttribute('width', '400');
     expect(img).toHaveAttribute('height', '400');
     expect(img).toHaveAttribute('loading', 'lazy');
@@ -37,10 +45,10 @@ describe('ProductCard', () => {
 
   it('shows name, description, price and stock', () => {
     render(<LowStock />);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Audífonos inalámbricos');
-    expect(screen.getByText(/Cancelación de ruido/)).toBeInTheDocument();
-    expect(screen.getByText(/249\.900/)).toBeInTheDocument();
-    expect(screen.getByText('Últimas 2 unidades')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Termo de acero 750 ml');
+    expect(screen.getByText(/Mantiene tus bebidas/)).toBeInTheDocument();
+    expect(screen.getByText(/64\.900/)).toBeInTheDocument();
+    expect(screen.getByText('Últimas 3 unidades')).toBeInTheDocument();
   });
 
   it('calls onPay with the chosen quantity', () => {
@@ -51,17 +59,17 @@ describe('ProductCard', () => {
     expect(onPay).toHaveBeenCalledWith(2);
   });
 
-  it('disables paying and the selector when sold out', () => {
+  it('disables paying, hides the selector and greys the image when sold out', () => {
     render(<SoldOut />);
     expect(screen.getByRole('button', { name: 'Pagar con tarjeta de crédito' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Aumentar cantidad' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Disminuir cantidad' })).toBeDisabled();
+    expect(screen.queryByRole('group', { name: 'Cantidad' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveClass('grayscale');
     expect(screen.getByText('Agotado')).toBeInTheDocument();
   });
 
   it('lets long text break instead of overflowing', () => {
     render(<LongContent />);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('break-words');
-    expect(screen.getByText(/Descripciónmuylarga/)).toHaveClass('break-words');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('line-clamp-2', 'wrap-anywhere');
+    expect(screen.getByText(/Seis bolsas/)).toHaveClass('line-clamp-3', 'wrap-anywhere');
   });
 });

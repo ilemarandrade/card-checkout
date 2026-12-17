@@ -16,7 +16,7 @@ export interface ProductCardProps {
 
 /** `/a/b.webp` → `/a/b@2x.webp` */
 export function retina(imageUrl: string): string {
-  return imageUrl.replace(/(\.[^./]+)$/, '@2x$1');
+  return imageUrl.replace(/(\.[a-z0-9]+)$/i, '@2x$1');
 }
 
 export function ProductCard({ product, onPay, priority = false }: ProductCardProps) {
@@ -24,7 +24,7 @@ export function ProductCard({ product, onPay, priority = false }: ProductCardPro
   const soldOut = product.stock <= 0;
 
   return (
-    <article className="bg-neutral-0 flex flex-col overflow-hidden rounded-lg border border-neutral-100 shadow-sm">
+    <article className="bg-neutral-0 flex flex-col overflow-hidden rounded-lg shadow-sm">
       <img
         src={product.imageUrl}
         srcSet={`${product.imageUrl} 1x, ${retina(product.imageUrl)} 2x`}
@@ -35,28 +35,42 @@ export function ProductCard({ product, onPay, priority = false }: ProductCardPro
         loading={priority ? 'eager' : 'lazy'}
         // React 18 only forwards the lowercase attribute (its typings predate `fetchPriority`).
         {...(priority ? { fetchpriority: 'high' } : {})}
-        className="aspect-square w-full object-cover"
+        className={`aspect-square w-full bg-neutral-100 object-cover ${soldOut ? 'opacity-60 grayscale' : ''}`}
       />
-      <div className="flex flex-col gap-3 p-4">
-        <Text as="h2" size="lg" className="break-words">
+      <div className="flex flex-col gap-2 p-4">
+        <Text
+          as="h2"
+          size="lg"
+          className="wrap-anywhere line-clamp-2 leading-tight"
+          title={product.name}
+        >
           {product.name}
         </Text>
-        <Text tone="muted" className="break-words">
+        <Text
+          size="sm"
+          tone="soft"
+          className="wrap-anywhere line-clamp-3"
+          title={product.description}
+        >
           {product.description}
         </Text>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Price cents={product.priceInCents} />
+          <Price cents={product.priceInCents} size="lg" />
           <StockIndicator stock={product.stock} />
         </div>
-        <QuantitySelector
-          value={quantity}
-          max={product.stock}
-          onChange={setQuantity}
-          disabled={soldOut}
-        />
-        <Button variant="primary" fullWidth disabled={soldOut} onClick={() => onPay(quantity)}>
-          Pagar con tarjeta de crédito
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          {soldOut ? null : (
+            <QuantitySelector value={quantity} max={product.stock} onChange={setQuantity} />
+          )}
+          <Button
+            variant="primary"
+            disabled={soldOut}
+            className="basis-35 shrink grow"
+            onClick={() => onPay(quantity)}
+          >
+            Pagar con tarjeta de crédito
+          </Button>
+        </div>
       </div>
     </article>
   );
