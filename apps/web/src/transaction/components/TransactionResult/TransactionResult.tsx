@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
@@ -112,14 +112,14 @@ export function TransactionResult({
   onBack,
   onUseAnotherCard,
 }: TransactionResultProps) {
-  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const variant = variantFor(status, pollingTimedOut);
   const waiting = status === 'PENDING' && !pollingTimedOut;
   const canRetry = status === 'DECLINED' || status === 'VOIDED';
 
   useEffect(() => {
-    document.getElementById(titleId)?.focus();
-  }, [titleId, variant.title]);
+    titleRef.current?.focus();
+  }, [variant.title]);
 
   const action = waiting ? null : (
     <div className="flex flex-col gap-2">
@@ -149,16 +149,13 @@ export function TransactionResult({
             <Spinner label="Confirmando el pago" size="lg" />
           )}
         </div>
-        <Text
-          as="h2"
-          id={titleId}
+        <h2
+          ref={titleRef}
           tabIndex={-1}
-          size="2xl"
-          weight="bold"
-          className="m-0 leading-tight outline-none"
+          className="m-0 text-2xl font-bold leading-tight text-neutral-900 outline-none"
         >
           {variant.title}
-        </Text>
+        </h2>
         <Text tone="soft" className="m-0">
           {variant.text}
         </Text>

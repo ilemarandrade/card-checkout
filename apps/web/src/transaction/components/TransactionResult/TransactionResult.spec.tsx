@@ -87,6 +87,12 @@ describe('TransactionResult', () => {
     expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toHaveFocus();
   });
 
+  it('moves the focus to the new title when the variant changes', () => {
+    const { rerender } = render(<Pending />);
+    rerender(<Approved />);
+    expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toHaveFocus();
+  });
+
   it('renders long references without breaking', () => {
     render(<LongContent />);
     const reference = screen.getByText(/CC-REFERENCIA-MUY-LARGA/);
