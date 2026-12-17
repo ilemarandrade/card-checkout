@@ -28,7 +28,7 @@ export const defaultGenerators = (root = ROOT) => ({
   },
   endpoints: {
     render: async () =>
-      renderEndpoints(await readJsonOrNull(resolve(root, 'apps/api/openapi.json'))),
+      renderEndpoints(await readJsonOrNull(resolve(root, 'docs/api/openapi.json'))),
   },
   er: {
     render: async () =>

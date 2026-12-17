@@ -1,5 +1,7 @@
 export const REQUIRED_SECTIONS = [
   'Descripción',
+  'Mapa de la rúbrica',
+  'Tecnologías',
   'URLs desplegadas',
   'Cómo probar',
   'Swagger',
@@ -7,6 +9,7 @@ export const REQUIRED_SECTIONS = [
   'Modelo de datos',
   'Flujo de pago',
   'Decisiones',
+  'Flujo de trabajo',
   'Cómo correr en local',
   'Cobertura',
   'Seguridad',
