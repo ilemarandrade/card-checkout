@@ -69,16 +69,16 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `█░░░░░░░░░` 2/32 issues cerradas
+**Avance general:** `██░░░░░░░░` 11/50 issues cerradas
 
-| Etapa                               | Estado | Avance            |
-| ----------------------------------- | :----: | ----------------- |
-| S0 Fundación y despliegue esqueleto |   🔵   | `█░░░░░░░░░` 2/31 |
-| S1 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1  |
-| S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S5 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
+| Etapa                               | Estado | Avance             |
+| ----------------------------------- | :----: | ------------------ |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 11/36 |
+| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/13  |
+| S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1   |
+| S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
+| S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
+| S5 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
