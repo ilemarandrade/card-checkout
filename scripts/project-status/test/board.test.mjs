@@ -79,8 +79,10 @@ test('github helpers build the right requests', async () => {
     return {};
   };
   const github = createGithub({ rest, repo: 'o/r' });
-  assert.deepEqual(await github.mergedQaPrFor(3), { number: 10, mergeSha: 'abc' });
-  assert.equal(await github.mergedQaPrFor(99), null);
+  assert.deepEqual(await github.mergedPrFor(3), { number: 10, mergeSha: 'abc' });
+  assert.equal(await github.mergedPrFor(99), null);
+  const listCall = calls.find(([, path]) => path.includes('pulls?state=closed'));
+  assert.equal(listCall[1], '/repos/o/r/pulls?state=closed&per_page=100');
   assert.equal(await github.closeIssue(3, 'hola'), true);
   state.state = 'closed';
   assert.equal(await github.closeIssue(3, 'hola'), false);

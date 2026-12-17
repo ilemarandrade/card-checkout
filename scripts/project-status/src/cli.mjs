@@ -34,11 +34,11 @@ async function onPrOpened(deps, number) {
   await moveIssues(deps, parseLinkedIssues(pull.body), status);
 }
 
-/** Items on the board in `fromStatus` that have a PR merged into qa, with that merge commit. */
+/** Items on the board in `fromStatus` that have a merged PR, with that merge commit. */
 async function itemsWithMerge({ board, github }, fromStatus) {
   const items = [];
   for (const item of await board.listItems(fromStatus)) {
-    const pull = await github.mergedQaPrFor(item.issue);
+    const pull = await github.mergedPrFor(item.issue);
     if (pull) items.push({ ...item, mergeSha: pull.mergeSha });
   }
   return items;

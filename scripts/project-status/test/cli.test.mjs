@@ -29,7 +29,7 @@ function setup({
     issue: async (number) => ({ node_id: `n${number}` }),
     pull: async (number) => pulls[number],
     prsForCommit: async () => Object.values(pulls),
-    mergedQaPrFor: async (issue) => ({ number: 1, mergeSha: `sha-${issue}` }),
+    mergedPrFor: async (issue) => ({ number: 1, mergeSha: `sha-${issue}` }),
     closeIssue: async (number, comment) => {
       if (closedIssues.has(number)) return false;
       closedIssues.add(number);
