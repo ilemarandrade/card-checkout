@@ -30,6 +30,18 @@ Para issues encadenadas, una dependencia sin fusionar no frena el trabajo si es 
   - padre cerrado sin fusionar o conflicto de merge → `claude:blocked` con un comentario.
 - **El owner fusiona el Stack entero** desde GitHub o con `gh stack merge` (atómico, de abajo hacia arriba, con merge commit). Si fusiona a mano, de menor a mayor profundidad.
 
+## Conflictos en archivos generados
+
+Al traer `qa` o la rama de un padre (`git merge`), un conflicto en `README.md` dentro de un bloque `<!-- gen:* -->` no se resuelve a mano: se regenera.
+
+1. Si el único archivo en conflicto es `README.md`: `pnpm readme:resolve`. Si falla (hay conflictos fuera de los bloques), `git merge --abort` y se trata como cualquier conflicto (en el worker, `claude:blocked`).
+2. `pnpm test:cov`.
+3. `pnpm readme:sync` (en el worker: `node scripts/readme-sync/src/cli.mjs --write --only coverage,endpoints,er`, porque no tiene GraphQL).
+4. `pnpm readme:check` → exit 0.
+5. `git add README.md && git commit --no-edit` y push.
+
+Cualquier otro archivo en conflicto se resuelve a mano o bloquea la issue.
+
 ## Reglas globales
 
 - **Nombre prohibido:** nunca se escribe el nombre de la empresa evaluadora (ni en archivos, ramas, commits, issues ni PRs). Se dice "proveedor de pagos" (`payment provider`, `PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager; `.env.example` lleva los nombres con valores vacíos. Los términos protegidos se leen de `GUARD_TERMS` → `.local/guard-terms.txt`; si no hay lista, el chequeo falla cerrado y nunca imprime el término.
@@ -63,6 +75,7 @@ pnpm exec prettier --check .
 node scripts/content-guard/src/cli.mjs --staged
 pnpm readme:sync   # regenera los bloques gen:* del README (tras test:cov)
 pnpm readme:check  # falla si el README está desfasado o le faltan secciones
+pnpm readme:resolve # resuelve conflictos de README.md dentro de los bloques gen:*
 ```
 
 ## Definición de terminado
