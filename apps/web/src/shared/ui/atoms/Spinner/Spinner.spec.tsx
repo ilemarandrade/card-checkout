@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import * as stories from './Spinner.stories';
 
-const { Default, LongContent } = composeStories(stories);
+const { Default, Large, LongContent } = composeStories(stories);
 
 describe('Spinner', () => {
   it('exposes its label as the accessible name of the status', () => {
@@ -14,5 +14,11 @@ describe('Spinner', () => {
   it('renders long labels', () => {
     render(<LongContent />);
     expect(screen.getByRole('status', { name: /catálogo completo/ })).toBeInTheDocument();
+  });
+
+  it('draws the large spinner at 40 px in the primary color', () => {
+    render(<Large />);
+    const ring = screen.getByRole('status').firstElementChild;
+    expect(ring).toHaveClass('size-10', 'text-primary-500');
   });
 });

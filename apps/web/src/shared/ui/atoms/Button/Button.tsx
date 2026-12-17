@@ -17,8 +17,8 @@ const variantClasses = {
 } as const;
 
 const sizeClasses = {
-  md: 'h-11 px-5',
-  lg: 'h-12 px-6',
+  md: 'min-h-11 min-w-11 px-4 text-sm',
+  lg: 'min-h-12 min-w-11 px-6 text-md',
 } as const;
 
 export function Button({
@@ -33,7 +33,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const classes = [
-    'inline-flex items-center justify-center gap-2 rounded-pill border-2 text-md font-bold',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border-2 font-bold leading-none',
     'transition duration-fast focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary-500',
     'disabled:cursor-not-allowed disabled:border-neutral-100 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:hover:translate-y-0',
     variantClasses[variant],
