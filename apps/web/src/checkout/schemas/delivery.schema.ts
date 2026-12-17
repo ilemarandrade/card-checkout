@@ -12,7 +12,7 @@ export const deliverySchema = z.object({
   addressLine: text,
   city: text,
   region: text,
-  acceptTerms: z.literal(true, { error: REQUIRED }),
+  acceptTerms: z.boolean({ error: REQUIRED }).refine((accepted) => accepted, { error: REQUIRED }),
 });
 
 export type DeliveryFormValues = z.infer<typeof deliverySchema>;
