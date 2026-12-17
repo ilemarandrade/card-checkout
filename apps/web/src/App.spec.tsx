@@ -24,19 +24,19 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
   });
 
-  it('redirects /checkout/summary to / without cardMeta', () => {
+  it('redirects /checkout/summary to / without cardMeta', async () => {
     renderAt('/checkout/summary');
-    expect(screen.getByRole('heading', { name: 'Producto' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Resumen del pago' })).not.toBeInTheDocument();
   });
 
-  it('redirects /checkout/summary to / without productId', () => {
+  it('redirects /checkout/summary to / without productId', async () => {
     const state = readyState();
     renderWithProviders(<App />, {
       route: '/checkout/summary',
       preloadedState: { ...state, checkout: { ...state.checkout, productId: null } },
     });
-    expect(screen.getByRole('heading', { name: 'Producto' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
   });
 
   it('shows the result screen on /checkout/result', () => {
