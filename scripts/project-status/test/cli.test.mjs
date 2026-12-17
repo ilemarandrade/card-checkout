@@ -10,6 +10,7 @@ function setup({
   progressItems = [],
   pulls = {},
   ancestors = [],
+  unmerged = [],
   missingOption = false,
 } = {}) {
   const log = { moved: [], closed: [] };
@@ -30,7 +31,8 @@ function setup({
     issue: async (number) => ({ node_id: `n${number}` }),
     pull: async (number) => pulls[number],
     prsForCommit: async () => Object.values(pulls),
-    mergedPrFor: async (issue) => ({ number: 1, mergeSha: `sha-${issue}` }),
+    mergedPrFor: async (issue) =>
+      unmerged.includes(issue) ? null : { number: 1, mergeSha: `sha-${issue}` },
     closeIssue: async (number, comment) => {
       if (closedIssues.has(number)) return false;
       closedIssues.add(number);
@@ -99,6 +101,16 @@ test('--on-qa-deployed also moves deployed Todo issues to QA', async () => {
     ['t8', 'QA'],
     ['i3', 'QA'],
   ]);
+});
+
+test('--on-qa-deployed leaves Todo issues without a merged PR alone', async () => {
+  const { deps, log } = setup({
+    todoItems: [{ itemId: 't10', issue: 10, status: 'Todo' }],
+    unmerged: [10],
+    ancestors: ['sha-10'],
+  });
+  assert.equal(await run(['--on-qa-deployed', 'abcdef123456'], deps), 0);
+  assert.deepEqual(log.moved, []);
 });
 
 test('--on-release closes only released issues and is idempotent', async () => {
