@@ -95,14 +95,62 @@ model Coupon {
 }
 `;
 
-test('renderEr emits one entity per model and a relation line for each @relation', () => {
-  const out = renderEr(schema);
-  assert.match(out, /^```mermaid\nerDiagram/);
-  assert.match(out, / {2}Product \{\n {4}String id PK\n {4}String name UK\n {2}\}/);
-  assert.doesNotMatch(out, /Order\[\]|items/);
-  assert.match(out, / {2}Order \}o--\|\| Product : "product"/);
-  assert.match(out, / {2}Order \}o--o\| Coupon : "coupon"/);
-  assert.equal(out.match(/ \{\n/g).length, 3);
+const typedSchema = `
+enum Status {
+  OPEN
+  DONE
+}
+model Product {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(120)
+}
+model Order {
+  id        String   @id @db.Uuid
+  productId String   @db.Uuid
+  note      String?
+  status    Status   @default(OPEN)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
+  @@index([status, createdAt])
+}
+`;
+
+test('renderEr writes one table per model with PostgreSQL types, nulls, keys and references', () => {
+  const out = renderEr(typedSchema);
+  assert.match(
+    out,
+    /#### Product\n\n\| Columna \| Tipo \| Nulo \| Clave \| Por defecto \| Referencia \|/,
+  );
+  assert.match(out, /\| `id` \| uuid \| no \| PK \| `uuid\(\)` \| {2}\|/);
+  assert.match(out, /\| `name` \| varchar\(120\) \| no \| UK \| {2}\| {2}\|/);
+  assert.match(out, /\| `productId` \| uuid \| no \| FK \| {2}\| → Product\.id \|/);
+  assert.match(out, /\| `note` \| text \| sí \|/);
+  assert.match(out, /\| `status` \| enum Status \| no \| {2}\| `OPEN` \| {2}\|/);
+  assert.match(out, /\| `createdAt` \| timestamp\(3\) \| no \| {2}\| `now\(\)` \|/);
+  assert.doesNotMatch(out, /\| `product` \|/);
+});
+
+test('renderEr lists the indexes and the enum values', () => {
+  const out = renderEr(typedSchema);
+  assert.match(out, /Índices:\n\n- `@@index\(\[status, createdAt\]\)`/);
+  assert.match(
+    out,
+    /#### Enums\n\n\| Enum \| Valores \|\n\| --- \| --- \|\n\| `Status` \| `OPEN`, `DONE` \|/,
+  );
+});
+
+test('renderEr marks a unique FK as FK, UK', () => {
+  const oneToOne = `
+model User {
+  id String @id
+}
+model Profile {
+  id     String @id
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+}
+`;
+  assert.match(renderEr(oneToOne), /\| `userId` \| text \| no \| FK, UK \| {2}\| → User\.id \|/);
 });
 
 test('renderEr returns the placeholder for null', () => {
