@@ -1,4 +1,4 @@
-import type { Transaction as Row, PrismaClient } from '@prisma/client';
+import { Prisma, type Transaction as Row, type PrismaClient } from '@prisma/client';
 import { mockDeep } from 'jest-mock-extended';
 
 import { PrismaTransactionRepository } from './prisma-transaction.repository';
@@ -74,6 +74,43 @@ describe('PrismaTransactionRepository', () => {
     expect(arg?.where).toEqual({ id: 't1' });
     expect(arg?.update).toEqual({ providerTransactionId: 'prov-1' });
     expect(arg?.create.reference).toBe('ref-1');
+  });
+
+  const p2002 = (target: unknown): Prisma.PrismaClientKnownRequestError =>
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target },
+    });
+
+  it('save returns IDEMPOTENCY_KEY_TAKEN on P2002 over the key column', async () => {
+    prisma.transaction.upsert.mockRejectedValue(p2002(['idempotencyKey']));
+    const result = await repo.save(toDomainTransaction(row()));
+    expect(!result.ok && result.error.code).toBe('IDEMPOTENCY_KEY_TAKEN');
+  });
+
+  it('save accepts a string target naming the key column', async () => {
+    prisma.transaction.upsert.mockRejectedValue(p2002('idempotencyKey'));
+    const result = await repo.save(toDomainTransaction(row()));
+    expect(!result.ok && result.error.code).toBe('IDEMPOTENCY_KEY_TAKEN');
+  });
+
+  it('save propagates P2002 over another column', async () => {
+    const other = p2002(['reference']);
+    prisma.transaction.upsert.mockRejectedValue(other);
+    await expect(repo.save(toDomainTransaction(row()))).rejects.toBe(other);
+  });
+
+  it('save propagates P2002 without a target', async () => {
+    const other = p2002(undefined);
+    prisma.transaction.upsert.mockRejectedValue(other);
+    await expect(repo.save(toDomainTransaction(row()))).rejects.toBe(other);
+  });
+
+  it('save propagates any other error', async () => {
+    const boom = new Error('boom');
+    prisma.transaction.upsert.mockRejectedValue(boom);
+    await expect(repo.save(toDomainTransaction(row()))).rejects.toBe(boom);
   });
 
   it('resolveIfPending is true only when one row changed', async () => {
