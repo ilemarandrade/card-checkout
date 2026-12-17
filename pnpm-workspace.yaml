@@ -4,5 +4,8 @@ packages:
   - infra
 onlyBuiltDependencies:
   - esbuild
+  - prisma
+  - '@prisma/client'
+  - '@prisma/engines'
 ignoredBuiltDependencies:
   - '@nestjs/core'
