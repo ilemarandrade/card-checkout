@@ -5,6 +5,7 @@ const config: Config = {
   transform: { '^.+\\.[jt]sx?$': 'babel-jest' },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '^axios$': 'axios/dist/node/axios.cjs',
     '\\.css$': '<rootDir>/test/stub.cjs',
     '\\.(png|jpe?g|gif|svg|webp|woff2?)$': '<rootDir>/test/stub.cjs',
   },
