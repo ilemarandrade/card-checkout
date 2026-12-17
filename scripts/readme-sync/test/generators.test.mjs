@@ -95,14 +95,36 @@ model Coupon {
 }
 `;
 
-test('renderEr emits one entity per model and a relation line for each @relation', () => {
-  const out = renderEr(schema);
-  assert.match(out, /^```mermaid\nerDiagram/);
-  assert.match(out, / {2}Product \{\n {4}String id PK\n {4}String name UK\n {2}\}/);
-  assert.doesNotMatch(out, /Order\[\]|items/);
-  assert.match(out, / {2}Order \}o--\|\| Product : "product"/);
-  assert.match(out, / {2}Order \}o--o\| Coupon : "coupon"/);
-  assert.equal(out.match(/ \{\n/g).length, 3);
+test('renderEr marks PK, FK and UK and labels each relation with fk → pk', () => {
+  const [relations, full] = renderEr(schema).split('<details>');
+  assert.match(relations, /```mermaid\nerDiagram/);
+  assert.match(relations, / {2}Product \{\n {4}String id PK\n {2}\}/);
+  assert.match(
+    relations,
+    / {2}Order \{\n {4}String id PK\n {4}String productId FK\n {4}String couponId FK\n {2}\}/,
+  );
+  assert.doesNotMatch(relations, /note|name|items|Order\[\]/);
+  assert.match(relations, / {2}Product \|\|--o\{ Order : "Order\.productId → Product\.id"/);
+  assert.match(relations, / {2}Coupon \|o--o\{ Order : "Order\.couponId → Coupon\.id"/);
+  assert.match(full, /<summary>Ver todas las columnas<\/summary>/);
+  assert.match(full, / {2}Product \{\n {4}String id PK\n {4}String name UK\n {2}\}/);
+  assert.match(full, /String note\n/);
+  assert.match(full, /<\/details>$/);
+});
+
+test('renderEr draws a one-to-one relation when the FK is unique', () => {
+  const oneToOne = `
+model User {
+  id String @id
+}
+model Profile {
+  id     String @id
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+}
+`;
+  assert.match(renderEr(oneToOne), / {2}User \|\|--o\| Profile : "Profile\.userId → User\.id"/);
+  assert.match(renderEr(oneToOne), /String userId FK, UK/);
 });
 
 test('renderEr returns the placeholder for null', () => {

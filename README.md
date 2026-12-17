@@ -235,6 +235,35 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
+**Relaciones** (`PK` llave primaria, `FK` llave foránea, `UK` única; cada línea dice `columna FK → columna PK`):
+
+```mermaid
+erDiagram
+  Product {
+    String id PK
+  }
+  Customer {
+    String id PK
+  }
+  Transaction {
+    String id PK
+    String productId FK
+    String customerId FK
+  }
+  Delivery {
+    String id PK
+    String transactionId FK, UK
+    String customerId FK
+  }
+  Product ||--o{ Transaction : "Transaction.productId → Product.id"
+  Customer ||--o{ Transaction : "Transaction.customerId → Customer.id"
+  Transaction ||--o| Delivery : "Delivery.transactionId → Transaction.id"
+  Customer ||--o{ Delivery : "Delivery.customerId → Customer.id"
+```
+
+<details>
+<summary>Ver todas las columnas</summary>
+
 ```mermaid
 erDiagram
   Product {
@@ -259,8 +288,8 @@ erDiagram
   Transaction {
     String id PK
     String reference UK
-    String productId
-    String customerId
+    String productId FK
+    String customerId FK
     Int quantity
     Int productAmountInCents
     Int baseFeeInCents
@@ -278,8 +307,8 @@ erDiagram
   }
   Delivery {
     String id PK
-    String transactionId UK
-    String customerId
+    String transactionId FK, UK
+    String customerId FK
     String addressLine
     String city
     String region
@@ -287,11 +316,13 @@ erDiagram
     DateTime createdAt
     DateTime updatedAt
   }
-  Transaction }o--|| Product : "product"
-  Transaction }o--|| Customer : "customer"
-  Delivery }o--|| Transaction : "transaction"
-  Delivery }o--|| Customer : "customer"
+  Product ||--o{ Transaction : "Transaction.productId → Product.id"
+  Customer ||--o{ Transaction : "Transaction.customerId → Customer.id"
+  Transaction ||--o| Delivery : "Delivery.transactionId → Transaction.id"
+  Customer ||--o{ Delivery : "Delivery.customerId → Customer.id"
 ```
+
+</details>
 
 <!-- /gen:er -->
 
