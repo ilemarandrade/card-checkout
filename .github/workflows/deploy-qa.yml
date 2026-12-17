@@ -29,11 +29,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         working-directory: .
+      - name: Check the payment provider web variables
+        env:
+          VITE_PAYMENT_PROVIDER_URL: ${{ secrets.VITE_PAYMENT_PROVIDER_URL }}
+          VITE_PAYMENT_PROVIDER_PUBLIC_KEY: ${{ secrets.VITE_PAYMENT_PROVIDER_PUBLIC_KEY }}
+        run: |
+          test -n "$VITE_PAYMENT_PROVIDER_URL" || { echo "VITE_PAYMENT_PROVIDER_URL is not set"; exit 1; }
+          test -n "$VITE_PAYMENT_PROVIDER_PUBLIC_KEY" || { echo "VITE_PAYMENT_PROVIDER_PUBLIC_KEY is not set"; exit 1; }
       - name: Build
         run: pnpm --filter ./apps/web build
         working-directory: .
         env:
-          VITE_PAYMENT_PROVIDER_API_URL: ${{ secrets.VITE_PAYMENT_PROVIDER_API_URL }}
+          VITE_PAYMENT_PROVIDER_URL: ${{ secrets.VITE_PAYMENT_PROVIDER_URL }}
           VITE_PAYMENT_PROVIDER_PUBLIC_KEY: ${{ secrets.VITE_PAYMENT_PROVIDER_PUBLIC_KEY }}
       - name: Set the payment provider origin in the CSP
         env:
