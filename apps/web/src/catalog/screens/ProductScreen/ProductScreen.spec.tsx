@@ -5,6 +5,7 @@ import type { Pagination } from '@/shared/api/api-response';
 
 import { ProductScreen } from './ProductScreen';
 import { envelope, errorEnvelope } from '../../../../test/api-fixtures';
+import { checkoutConfig } from '../../../../test/checkout-fixtures';
 import { networkError, respond, useFakeAdapter } from '../../../../test/fake-adapter';
 import { renderWithProviders } from '../../../../test/render-with-providers';
 
@@ -63,7 +64,23 @@ describe('ProductScreen', () => {
     const images = screen.getAllByRole('img');
     expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy']);
     expect(screen.queryByRole('button', { name: 'Ver más productos' })).not.toBeInTheDocument();
-    fireEvent.click(buttons[0]!);
+  });
+
+  it('starts the checkout with the product and quantity, opens the modal and restores the step on close', async () => {
+    handler.mockImplementation((config) =>
+      config.url === '/checkout/config'
+        ? respond(config, 200, envelope(checkoutConfig))
+        : respond(config, 200, envelope(items(1, 1), { pagination: pagination(1, false) })),
+    );
+    const { store } = renderWithProviders(<ProductScreen />);
+    const pay = await screen.findByRole('button', { name: 'Pagar con tarjeta de crédito' });
+    fireEvent.click(pay);
+    expect(screen.getByRole('dialog', { name: 'Paga con tarjeta' })).toBeInTheDocument();
+    expect(store.getState().checkout).toMatchObject({ productId: 'id-1', step: 'PAYMENT_FORM' });
+    expect(await screen.findByLabelText('Número de tarjeta')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(store.getState().checkout.step).toBe('PRODUCT');
   });
 
   it('loads the next page with "Ver más productos" and hides it on the last page', async () => {

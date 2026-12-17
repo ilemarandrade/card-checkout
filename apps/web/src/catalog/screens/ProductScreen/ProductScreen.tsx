@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { ProductCard } from '@/catalog/components/ProductCard';
@@ -10,14 +10,11 @@ import {
   selectHasMoreProducts,
   selectProducts,
 } from '@/catalog/store/catalog.slice';
+import { PaymentModal, goToStep, selectCheckout, startCheckout } from '@/checkout';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
 import { MobileLayout } from '@/shared/ui/templates/MobileLayout';
-
-function handlePay() {
-  // Intentionally empty in S1: the payment modal arrives in S2.
-}
 
 export function ProductScreen() {
   const dispatch = useAppDispatch();
@@ -25,6 +22,21 @@ export function ProductScreen() {
   const status = useAppSelector(selectCatalogStatus);
   const error = useAppSelector(selectCatalogError);
   const hasMore = useAppSelector(selectHasMoreProducts);
+  const checkout = useAppSelector(selectCheckout);
+  // Back from a refresh or from "Editar datos": the sheet reopens with the saved delivery.
+  const [modalOpen, setModalOpen] = useState(
+    () => checkout.step === 'PAYMENT_FORM' && checkout.delivery !== null,
+  );
+
+  const handlePay = (productId: string, quantity: number) => {
+    dispatch(startCheckout({ productId, quantity }));
+    setModalOpen(true);
+  };
+
+  const handleClose = () => {
+    setModalOpen(false);
+    dispatch(goToStep('PRODUCT'));
+  };
 
   useEffect(() => {
     if (status === 'idle') void dispatch(fetchProducts());
@@ -58,7 +70,13 @@ export function ProductScreen() {
         <ul className="tablet:grid-cols-2 grid grid-cols-1 gap-4">
           {products.map((product, index) => (
             <li key={product.id} className="flex flex-col">
-              <ProductCard product={product} priority={index === 0} onPay={handlePay} />
+              <ProductCard
+                product={product}
+                priority={index === 0}
+                onPay={(quantity) => {
+                  handlePay(product.id, quantity);
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -83,5 +101,10 @@ export function ProductScreen() {
     );
   }
 
-  return <MobileLayout title="Productos">{body}</MobileLayout>;
+  return (
+    <MobileLayout title="Productos">
+      {body}
+      <PaymentModal open={modalOpen} onClose={handleClose} />
+    </MobileLayout>
+  );
 }
