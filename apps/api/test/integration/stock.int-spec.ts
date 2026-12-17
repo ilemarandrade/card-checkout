@@ -1,7 +1,19 @@
 import { PrismaClient } from '@prisma/client';
 
-import { PrismaStockRepository } from '../../src/transaction/infrastructure/prisma-stock.repository';
-import { PrismaTransactionRepository } from '../../src/transaction/infrastructure/prisma-transaction.repository';
+import { createPrismaCustomerRepository } from '../../src/customer/infrastructure/prisma-customer.repository';
+import { createPrismaDeliveryRepository } from '../../src/delivery/infrastructure/prisma-delivery.repository';
+import { createPrismaProductRepository } from '../../src/product/infrastructure/prisma-product.repository';
+import { productNotFound } from '../../src/shared/domain/domain-error';
+import { err, ok } from '../../src/shared/domain/result';
+import {
+  createPrismaStockRepository,
+  PrismaStockRepository,
+} from '../../src/transaction/infrastructure/prisma-stock.repository';
+import {
+  createPrismaTransactionRepository,
+  PrismaTransactionRepository,
+} from '../../src/transaction/infrastructure/prisma-transaction.repository';
+import { PrismaUnitOfWork } from '../../src/transaction/infrastructure/prisma-unit-of-work';
 
 const PRODUCT_ID = '0f8b6d4e-1a2b-4c3d-8e9f-000000000001';
 const CUSTOMER_ID = '0f8b6d4e-1a2b-4c3d-8e9f-000000000002';
@@ -95,5 +107,35 @@ describe('stock and transaction concurrency (real database)', () => {
 
   it('rejects installments = 37 through the CHECK constraint', async () => {
     await expect(insertTransaction({ installments: 37 })).rejects.toThrow();
+  });
+
+  describe('unit of work', () => {
+    const uow = new PrismaUnitOfWork(prisma, {
+      products: createPrismaProductRepository,
+      stock: createPrismaStockRepository,
+      customers: createPrismaCustomerRepository,
+      transactions: createPrismaTransactionRepository,
+      deliveries: createPrismaDeliveryRepository,
+    });
+    const stockOf = async (): Promise<number> =>
+      (await prisma.product.findUniqueOrThrow({ where: { id: PRODUCT_ID } })).stock;
+
+    it('rolls back the stock when the work returns err', async () => {
+      const result = await uow.run(async (repos) => {
+        await repos.stock.reserve(PRODUCT_ID, 1);
+        return err(productNotFound(PRODUCT_ID));
+      });
+      expect(result.ok).toBe(false);
+      expect(await stockOf()).toBe(1);
+    });
+
+    it('commits when the work returns ok and reads products inside the transaction', async () => {
+      const result = await uow.run(async (repos) => {
+        await repos.stock.reserve(PRODUCT_ID, 1);
+        return ok((await repos.products.findById(PRODUCT_ID))?.stock);
+      });
+      expect(result).toEqual(ok(0));
+      expect(await stockOf()).toBe(0);
+    });
   });
 });

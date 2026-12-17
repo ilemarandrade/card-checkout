@@ -1,4 +1,5 @@
 import type { Customer } from './customer';
+import type { RepositoryFactory } from '../../shared/domain/repository-factory';
 
 export interface CustomerRepository {
   findById(id: string): Promise<Customer | null>;
@@ -7,3 +8,6 @@ export interface CustomerRepository {
 }
 
 export const CUSTOMER_REPOSITORY = Symbol('CustomerRepository');
+
+export type CustomerRepositoryFactory = RepositoryFactory<CustomerRepository>;
+export const CUSTOMER_REPOSITORY_FACTORY = Symbol('CustomerRepositoryFactory');

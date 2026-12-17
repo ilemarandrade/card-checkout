@@ -2,7 +2,10 @@ import type { Prisma } from '@prisma/client';
 
 import { toDomainTransaction, toPersistenceTransaction } from './transaction.mapper';
 import type { Transaction } from '../domain/transaction';
-import type { TransactionRepository } from '../domain/transaction-repository';
+import type {
+  TransactionRepository,
+  TransactionRepositoryFactory,
+} from '../domain/transaction-repository';
 import type { FinalStatus } from '../domain/transaction-status';
 
 export class PrismaTransactionRepository implements TransactionRepository {
@@ -43,3 +46,6 @@ export class PrismaTransactionRepository implements TransactionRepository {
     return count === 1;
   }
 }
+
+export const createPrismaTransactionRepository: TransactionRepositoryFactory = (context) =>
+  new PrismaTransactionRepository(context as Prisma.TransactionClient);

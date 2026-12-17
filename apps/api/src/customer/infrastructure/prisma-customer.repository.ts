@@ -1,7 +1,7 @@
 import type { Customer as CustomerRow, Prisma } from '@prisma/client';
 
 import { Customer } from '../domain/customer';
-import type { CustomerRepository } from '../domain/customer-repository';
+import type { CustomerRepository, CustomerRepositoryFactory } from '../domain/customer-repository';
 
 function toDomainCustomer(row: CustomerRow): Customer {
   const result = Customer.create({
@@ -32,3 +32,6 @@ export class PrismaCustomerRepository implements CustomerRepository {
     return toDomainCustomer(row);
   }
 }
+
+export const createPrismaCustomerRepository: CustomerRepositoryFactory = (context) =>
+  new PrismaCustomerRepository(context as Prisma.TransactionClient);

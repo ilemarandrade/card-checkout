@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 
-import type { StockRepository } from '../domain/stock-repository';
+import type { StockRepository, StockRepositoryFactory } from '../domain/stock-repository';
 
 export class PrismaStockRepository implements StockRepository {
   constructor(private readonly db: Prisma.TransactionClient) {}
@@ -18,3 +18,6 @@ export class PrismaStockRepository implements StockRepository {
       WHERE id = ${productId}::uuid`;
   }
 }
+
+export const createPrismaStockRepository: StockRepositoryFactory = (context) =>
+  new PrismaStockRepository(context as Prisma.TransactionClient);

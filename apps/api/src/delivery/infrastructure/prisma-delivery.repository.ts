@@ -1,7 +1,7 @@
 import type { Delivery as DeliveryRow, Prisma } from '@prisma/client';
 
 import { Delivery } from '../domain/delivery';
-import type { DeliveryRepository } from '../domain/delivery-repository';
+import type { DeliveryRepository, DeliveryRepositoryFactory } from '../domain/delivery-repository';
 
 function toDomainDelivery(row: DeliveryRow): Delivery {
   const result = Delivery.create({
@@ -40,3 +40,6 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     });
   }
 }
+
+export const createPrismaDeliveryRepository: DeliveryRepositoryFactory = (context) =>
+  new PrismaDeliveryRepository(context as Prisma.TransactionClient);
