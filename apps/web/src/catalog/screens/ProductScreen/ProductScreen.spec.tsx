@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { useLocation } from 'react-router-dom';
 
 import type { ProductDto } from '@/catalog/api/catalog-api';
 import type { Pagination } from '@/shared/api/api-response';
@@ -169,5 +170,39 @@ describe('ProductScreen', () => {
     });
     expect(handler).not.toHaveBeenCalled();
     expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('shows the stock notice once and clears it from the history entry', async () => {
+    handler.mockImplementation((config) =>
+      respond(config, 200, envelope(items(1, 1), { pagination: pagination(1, false) })),
+    );
+    const { unmount } = renderWithProviders(<ProductScreen />, {
+      routeState: { notice: 'No hay stock suficiente' },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('No hay stock suficiente');
+    await screen.findAllByRole('article');
+    unmount();
+    // A refresh or "back" lands on the cleared entry: same route, no state.
+    renderWithProviders(<ProductScreen />);
+    await screen.findAllByRole('article');
+    expect(screen.queryByText('No hay stock suficiente')).not.toBeInTheDocument();
+  });
+
+  it('replaces the location state so the notice is gone from the router', async () => {
+    handler.mockImplementation((config) =>
+      respond(config, 200, envelope(items(1, 1), { pagination: pagination(1, false) })),
+    );
+    function Probe() {
+      return <span data-testid="state">{JSON.stringify(useLocation().state)}</span>;
+    }
+    renderWithProviders(
+      <>
+        <ProductScreen />
+        <Probe />
+      </>,
+      { routeState: { notice: 'No hay stock suficiente' } },
+    );
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('null'));
+    expect(screen.getByRole('alert')).toHaveTextContent('No hay stock suficiente');
   });
 });

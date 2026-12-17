@@ -1,4 +1,4 @@
-export { fetchMoreProducts, fetchProducts } from './store/catalog.slice';
+export { fetchMoreProducts, fetchProductById, fetchProducts } from './store/catalog.slice';
 export {
   selectCatalogError,
   selectCatalogStatus,

@@ -4,6 +4,7 @@ import type { Pagination } from '@/shared/api/api-response';
 
 import {
   fetchMoreProducts,
+  fetchProductById,
   fetchProducts,
   selectCatalogError,
   selectCatalogStatus,
@@ -158,6 +159,17 @@ describe('catalog slice', () => {
     await store.dispatch(fetchProducts());
     expect(selectProductById(store.getState(), 'id-3')?.name).toBe('Producto 3');
     expect(selectProductById(store.getState(), 'nope')).toBeUndefined();
+  });
+
+  it('fetchProductById adds a missing product and replaces a known one', async () => {
+    const store = createAppStore();
+    handler.mockImplementation((c) => respond(c, 200, envelope(product(7))));
+    await store.dispatch(fetchProductById('id-7'));
+    expect(selectProductById(store.getState(), 'id-7')?.name).toBe('Producto 7');
+    handler.mockImplementation((c) => respond(c, 200, envelope({ ...product(7), stock: 1 })));
+    await store.dispatch(fetchProductById('id-7'));
+    expect(selectProducts(store.getState())).toHaveLength(1);
+    expect(selectProductById(store.getState(), 'id-7')?.stock).toBe(1);
   });
 
   it('keeps the state serializable', async () => {

@@ -7,6 +7,7 @@ import { ProductModule } from './product/product.module';
 import { ConfigModule } from './shared/infrastructure/config/config.module';
 import { PersistenceModule } from './shared/infrastructure/persistence/persistence.module';
 import { HealthController } from './shared/interfaces/http/health.controller';
+import { TransactionModule } from './transaction/transaction.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { HealthController } from './shared/interfaces/http/health.controller';
     PersistenceModule,
     ProductModule,
     CheckoutModule,
+    TransactionModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -14,3 +14,15 @@ id = "payment-provider-secret"
 description = "Payment provider events or integrity secret"
 regex = '''[a-z]+_(?:events|integrity)_[A-Za-z0-9]{20,}'''
 tags = ["secret", "payment-provider"]
+
+# Idempotency-Key fixtures in API tests are random UUID v4 values, not credentials.
+# The exception needs the three conditions at once: tests path, generic rule, UUID v4 shape.
+# Provider keys and every other rule stay active inside the same folder.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Idempotency-Key UUID v4 fixtures in API tests"
+condition = "AND"
+paths = ['''^apps/api/test/''']
+regexes = ['''(?i)[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}''']

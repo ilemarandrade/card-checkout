@@ -33,3 +33,10 @@ export async function getProducts(
     },
   };
 }
+
+export async function getProduct(id: string): Promise<ProductDto> {
+  const { data: body } = await httpClient.get<ApiResponse<ProductDto>>(
+    `/products/${encodeURIComponent(id)}`,
+  );
+  return body.data;
+}
