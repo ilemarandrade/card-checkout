@@ -187,3 +187,35 @@ export const transactionErrorExamples = {
     data: { transactionId: transactionView.id },
   },
 } satisfies Record<string, ErrorExample>;
+
+/** Data examples for `GET /customers/:id` (email masked, phone reduced to its last 4 digits). */
+export const customerExamples = {
+  customer: {
+    id: transactionView.customerId,
+    fullName: 'Ana Pérez',
+    email: 'a**@mail.com',
+    phoneLast4: '4567',
+  },
+};
+
+export const customerErrorExamples = {
+  invalidId: transactionErrorExamples.invalidId,
+  customerNotFound: { code: 'CUSTOMER_NOT_FOUND', message: 'El cliente no existe.' },
+} satisfies Record<string, ErrorExample>;
+
+/** Data examples for `GET /deliveries/:id`. */
+export const deliveryExamples = {
+  delivery: {
+    id: transactionView.deliveryId,
+    transactionId: transactionView.id,
+    addressLine: 'Calle 1 # 2-3',
+    city: 'Bogotá',
+    region: 'Cundinamarca',
+    status: 'PENDING',
+  },
+};
+
+export const deliveryErrorExamples = {
+  invalidId: transactionErrorExamples.invalidId,
+  deliveryNotFound: { code: 'DELIVERY_NOT_FOUND', message: 'La entrega no existe.' },
+} satisfies Record<string, ErrorExample>;

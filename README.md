@@ -76,8 +76,8 @@ docs/         diseño, plan y ADRs
 | S0 Fundación y despliegue esqueleto |   🔵   | `██████░░░░` 23/41 |
 | S1 Catálogo                         |   🔵   | `█░░░░░░░░░` 2/15  |
 | S2 Datos de pago y entrega          |   🔵   | `███░░░░░░░` 4/14  |
-| S3 Pago                             |   🚧   | `░░░░░░░░░░` 0/9   |
-| S4 Resultado y conciliación         |   🚧   | `░░░░░░░░░░` 0/7   |
+| S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
+| S4 Resultado y conciliación         |   🔵   | `░░░░░░░░░░` 0/7   |
 | S5 Calidad y entrega                |   🚧   | `░░░░░░░░░░` 0/1   |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
@@ -130,6 +130,15 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 
 - **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
 - Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
+
+Lectura de cliente y entrega (tags `Customers` y `Deliveries`):
+
+| Método | Ruta                  | Descripción                                                                                   |
+| ------ | --------------------- | --------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/customers/:id`  | Cliente con el correo enmascarado (`a**@mail.com`) y `phoneLast4`; nunca el celular completo. |
+| `GET`  | `/api/deliveries/:id` | Entrega con `transactionId`, dirección, ciudad, departamento y `status`.                      |
+
+Un id inexistente responde 404 `CUSTOMER_NOT_FOUND` o `DELIVERY_NOT_FOUND`; un id que no es UUID, 400 `VALIDATION`.
 
 ### Configuración del pago
 
