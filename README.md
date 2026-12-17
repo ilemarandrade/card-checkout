@@ -9,6 +9,8 @@
 ![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
 
+🔗 **Pruébalo ahora:** [app en producción](https://d1suu2n3xh3ib4.cloudfront.net) · [Swagger](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) · [cómo probar](#-cómo-probar)
+
 </div>
 
 > 🚧 **Estado:** el proyecto avanza por etapas (S0 → S5), una issue a la vez. Lo que todavía no existe aparece marcado como `🚧 Próximamente` y este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
@@ -19,6 +21,7 @@
 - [📖 Descripción](#-descripción)
 - [🗺️ Avance por etapa](#️-avance-por-etapa)
 - [🌐 URLs desplegadas](#-urls-desplegadas)
+- [🧭 Cómo probar](#-cómo-probar)
 - [📚 Swagger](#-swagger)
 - [🔌 Endpoints](#-endpoints)
 - [🏗️ Arquitectura](#️-arquitectura)
@@ -86,12 +89,42 @@ docs/         diseño, plan y ADRs
 
 ## 🌐 URLs desplegadas
 
-| Ambiente      | Rama   | Web                        | API                        |
-| ------------- | ------ | -------------------------- | -------------------------- |
-| 🧪 QA         | `qa`   | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
-| 🚀 Producción | `main` | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
+| Ambiente      | Rama   | Web                                                                    | API                                                               | Swagger                                                                                                                                             |
+| ------------- | ------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🧪 QA         | `qa`   | [card-checkout-web.pages.dev](https://card-checkout-web.pages.dev)     | [`/api/health`](https://card-checkout-web.pages.dev/api/health)   | [`/api/docs`](https://card-checkout-web.pages.dev/api/docs) · [`/api/docs-json`](https://card-checkout-web.pages.dev/api/docs-json)                 |
+| 🚀 Producción | `main` | [d1suu2n3xh3ib4.cloudfront.net](https://d1suu2n3xh3ib4.cloudfront.net) | [`/api/health`](https://d1suu2n3xh3ib4.cloudfront.net/api/health) | [`/api/docs`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) · [`/api/docs-json`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs-json)             |
+| 📘 Storybook  | `main` | 🚧 se publica con S5-4                                                 | —                                                                 | [ilemarandrade.github.io/card-checkout](https://ilemarandrade.github.io/card-checkout/) (activo tras el primer despliegue del workflow `storybook`) |
 
 QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/0006-qa-environment-off-aws.md)); producción va en AWS (S3 + CloudFront, ECS Fargate, ALB y RDS PostgreSQL 16).
+
+> ⏱️ QA despierta en unos segundos en la primera visita: la API duerme sin tráfico y la primera petición tarda más.
+
+## 🧭 Cómo probar
+
+1. En la pantalla de productos, elige la cantidad y pulsa **Pagar con tarjeta de crédito**.
+2. En el modal (**Paso 1 de 2**) llena la tarjeta y los datos de entrega, acepta los términos y pulsa **Continuar al resumen**.
+3. En el resumen (**Paso 2 de 2**) revisa tarifa base, envío y total. Pulsa **Pagar $ …** (o **Editar datos** para volver al modal).
+4. Espera el resultado: **¡Pago aprobado!**, **Pago rechazado** o **Pago en verificación**.
+5. Pulsa **Volver al producto**: el stock se recarga y, si el pago fue aprobado, aparece un aviso.
+
+**Tarjetas del sandbox**
+
+| Número                | Resultado    |
+| --------------------- | ------------ |
+| `4242 4242 4242 4242` | ✅ Aprobada  |
+| `4111 1111 1111 1111` | ❌ Rechazada |
+
+Vencimiento futuro (por ejemplo `12/30`) y cualquier CVC de 3 dígitos.
+
+**Datos de ejemplo:** nombre `Ana Pérez`, email `ana@example.com`, celular `3001234567` (10 dígitos, empieza por 3), dirección `Calle 10 # 20-30`, ciudad `Bogotá`, departamento `Cundinamarca`.
+
+**Qué mirar**
+
+- El stock baja tras una compra aprobada.
+- Refrescar en cualquier paso no pierde el progreso.
+- En DevTools → Application → `localStorage`, la clave `cc:checkout:v1` nunca guarda el número ni el CVC.
+
+Para probar la API directamente, usa Swagger (`/api/docs`); `POST /api/transactions` exige el header `Idempotency-Key` (un UUID v4 por intento).
 
 ## 📚 Swagger
 
