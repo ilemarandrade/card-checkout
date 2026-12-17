@@ -1,9 +1,9 @@
-import axios, { type AxiosAdapter, type AxiosInstance } from 'axios';
+import { create, type AxiosAdapter, type AxiosInstance } from 'axios';
 
 import { toApiError, unwrapEnvelope, withTraceId } from './interceptors';
 
 export function createHttpClient(options: { adapter?: AxiosAdapter } = {}): AxiosInstance {
-  const client = axios.create({
+  const client = create({
     baseURL: '/api',
     timeout: 10_000,
     headers: { Accept: 'application/json' },

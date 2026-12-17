@@ -102,7 +102,7 @@ describe('proxyRequest', () => {
     const response = await proxyRequest(new Request('https://web.test/api/health'), {}, fetchImpl);
     expect(response.status).toBe(500);
     expect(response.headers.get('content-type')).toBe('application/json');
-    const body = await response.json();
+    const body = (await response.json()) as Record<string, unknown>;
     expect(body).toEqual({
       status: 500,
       meta: { traceId: expect.stringMatching(UUID) },

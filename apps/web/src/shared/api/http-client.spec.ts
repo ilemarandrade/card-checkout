@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { AxiosError, CanceledError, isCancel } from 'axios';
 
 import { ApiError } from './api-error';
 import { createHttpClient, httpClient } from './http-client';
@@ -121,7 +121,7 @@ describe('createHttpClient', () => {
     expect(await failure(aborted.get('/x'))).toMatchObject({ status: 0, code: 'TIMEOUT' });
 
     const timedOut = clientWith((c) => {
-      throw new axios.AxiosError('late', 'ETIMEDOUT', c);
+      throw new AxiosError('late', 'ETIMEDOUT', c);
     });
     expect((await failure(timedOut.get('/x'))).code).toBe('TIMEOUT');
   });
@@ -131,15 +131,15 @@ describe('createHttpClient', () => {
     const client = createHttpClient({
       adapter: (config) =>
         new Promise((_resolve, reject) => {
-          config.signal?.addEventListener('abort', () =>
-            reject(new axios.CanceledError(undefined, config)),
+          config.signal?.addEventListener?.('abort', () =>
+            reject(new CanceledError(undefined, config)),
           );
         }),
     });
     const pending = client.get('/x', { signal: controller.signal });
     controller.abort();
     const error: unknown = await pending.catch((e: unknown) => e);
-    expect(axios.isCancel(error)).toBe(true);
+    expect(isCancel(error)).toBe(true);
     expect(error).not.toBeInstanceOf(ApiError);
   });
 

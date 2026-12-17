@@ -1,4 +1,10 @@
-import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import {
+  isAxiosError,
+  isCancel,
+  type AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 
 import { ApiError } from './api-error';
 import type { ApiErrorDetails, ApiResponse } from './api-response';
@@ -55,8 +61,8 @@ function headerTraceId(headers: unknown): string | null {
 
 /** Error interceptor: every failure becomes an `ApiError`; cancellations pass through. */
 export function toApiError(error: unknown): never {
-  if (error instanceof ApiError || axios.isCancel(error)) throw error;
-  if (!axios.isAxiosError(error)) {
+  if (error instanceof ApiError || isCancel(error)) throw error;
+  if (!isAxiosError(error)) {
     throw new ApiError(0, GENERIC_MESSAGE, 'UNKNOWN', null);
   }
   const axiosError: AxiosError = error;
