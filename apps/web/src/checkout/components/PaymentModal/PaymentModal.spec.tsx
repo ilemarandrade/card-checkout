@@ -40,6 +40,7 @@ const catalog: RootState['catalog'] = {
   pagination: { page: 1, limit: 10, total: 1, totalPages: 1, hasNext: false },
   status: 'succeeded',
   error: null,
+  purchaseToast: false,
 };
 
 const emptyCheckout: CheckoutState = {

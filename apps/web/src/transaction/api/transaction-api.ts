@@ -68,3 +68,10 @@ export async function createTransaction(
     throw error;
   }
 }
+
+export async function getTransaction(id: string): Promise<TransactionDto> {
+  const response = await httpClient.get<ApiResponse<TransactionDto>>(
+    `/transactions/${encodeURIComponent(id)}`,
+  );
+  return response.data.data;
+}

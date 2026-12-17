@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createTestApp } from './create-test-app';
 import { paymentProviderUnavailable, paymentRejected } from '../../src/shared/domain/domain-error';
 import { CreateTransaction } from '../../src/transaction/application/create-transaction.use-case';
+import { GetTransactionStatus } from '../../src/transaction/application/get-transaction-status.use-case';
 import { TransactionsController } from '../../src/transaction/interfaces/transactions.controller';
 import { FixedClock } from '../fakes/fixed-clock';
 import { InMemoryCustomerRepository } from '../fakes/in-memory-customer.repository';
@@ -69,7 +70,10 @@ describe('TransactionsController', () => {
     });
     app = await createTestApp({
       controllers: [TransactionsController],
-      providers: [{ provide: CreateTransaction, useValue: useCase }],
+      providers: [
+        { provide: CreateTransaction, useValue: useCase },
+        { provide: GetTransactionStatus, useValue: {} },
+      ],
     });
   });
 

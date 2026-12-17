@@ -1,4 +1,7 @@
 export {
+  backToProduct,
+  chooseAnotherCard,
+  pollTransaction,
   resetTransaction,
   selectCanPay,
   selectTransaction,

@@ -4,18 +4,21 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import { ProductCard } from '@/catalog/components/ProductCard';
 import {
+  dismissPurchaseToast,
   fetchMoreProducts,
   fetchProducts,
   selectCatalogError,
   selectCatalogStatus,
   selectHasMoreProducts,
   selectProducts,
+  selectPurchaseToast,
 } from '@/catalog/store/catalog.slice';
 import { PaymentModal, goToStep, selectCheckout, startCheckout } from '@/checkout';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
+import { Toast } from '@/shared/ui/molecules/Toast';
 import { MobileLayout } from '@/shared/ui/templates/MobileLayout';
 
 export function ProductScreen() {
@@ -25,6 +28,7 @@ export function ProductScreen() {
   const error = useAppSelector(selectCatalogError);
   const hasMore = useAppSelector(selectHasMoreProducts);
   const checkout = useAppSelector(selectCheckout);
+  const purchaseToast = useAppSelector(selectPurchaseToast);
   // Set by the summary when the stock ran out: the list reloads and the reason is shown.
   const location = useLocation();
   const navigate = useNavigate();
@@ -125,6 +129,12 @@ export function ProductScreen() {
       ) : null}
       {body}
       <PaymentModal open={modalOpen} onClose={handleClose} />
+      {purchaseToast ? (
+        <Toast
+          message="Compra confirmada. El stock ya se actualizó."
+          onDismiss={() => dispatch(dismissPurchaseToast())}
+        />
+      ) : null}
     </MobileLayout>
   );
 }

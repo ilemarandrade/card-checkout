@@ -14,6 +14,12 @@ function RequireSummaryData({ children }: { children: ReactElement }) {
   return ready ? children : <Navigate to="/" replace />;
 }
 
+/** The result needs a transaction (just created or recovered after a refresh). */
+function RequireTransaction({ children }: { children: ReactElement }) {
+  const ready = useAppSelector(({ transaction }) => transaction.id !== null);
+  return ready ? children : <Navigate to="/" replace />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -26,7 +32,14 @@ export function AppRoutes() {
           </RequireSummaryData>
         }
       />
-      <Route path="/checkout/result" element={<ResultScreen />} />
+      <Route
+        path="/checkout/result"
+        element={
+          <RequireTransaction>
+            <ResultScreen />
+          </RequireTransaction>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

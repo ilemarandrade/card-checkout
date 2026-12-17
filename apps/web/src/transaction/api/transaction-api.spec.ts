@@ -1,6 +1,6 @@
 import { ApiError } from '@/shared/api/api-error';
 
-import { createTransaction, type CreateTransactionBody } from './transaction-api';
+import { createTransaction, getTransaction, type CreateTransactionBody } from './transaction-api';
 import { envelope, errorEnvelope } from '../../../test/api-fixtures';
 import { respond, useFakeAdapter } from '../../../test/fake-adapter';
 import { transactionDto } from '../../../test/transaction-fixtures';
@@ -58,5 +58,20 @@ describe('createTransaction', () => {
     fail(status, code, data);
     await expect(createTransaction(body, 'k')).rejects.toMatchObject({ status, code });
     await expect(createTransaction(body, 'k')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('getTransaction', () => {
+  useFakeAdapter(handler);
+
+  it('gets the transaction by id and returns its view', async () => {
+    handler.mockImplementation((c) => respond(c, 200, envelope(transactionDto)));
+    expect(await getTransaction('tx-1')).toEqual(transactionDto);
+    expect(handler.mock.calls.at(-1)?.[0].url).toBe('/transactions/tx-1');
+  });
+
+  it('throws ApiError on 404', async () => {
+    fail(404, 'TRANSACTION_NOT_FOUND', { transactionId: 'tx-1' });
+    await expect(getTransaction('tx-1')).rejects.toMatchObject({ status: 404 });
   });
 });
