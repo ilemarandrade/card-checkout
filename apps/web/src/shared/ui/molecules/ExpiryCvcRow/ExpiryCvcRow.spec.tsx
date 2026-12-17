@@ -75,4 +75,15 @@ describe('ExpiryCvcRow', () => {
     render(<LongContent />);
     expect(screen.getAllByRole('alert')).toHaveLength(2);
   });
+
+  it('reports blur of each field', () => {
+    const onExpiryBlur = jest.fn();
+    const onCvcBlur = jest.fn();
+    render(<Default onExpiryBlur={onExpiryBlur} onCvcBlur={onCvcBlur} />);
+    fireEvent.blur(expiry());
+    expect(onExpiryBlur).toHaveBeenCalledTimes(1);
+    expect(onCvcBlur).not.toHaveBeenCalled();
+    fireEvent.blur(cvc());
+    expect(onCvcBlur).toHaveBeenCalledTimes(1);
+  });
 });
