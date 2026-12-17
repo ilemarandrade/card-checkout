@@ -30,7 +30,11 @@ export class EnvelopeInterceptor implements NestInterceptor {
             pagination: value.pagination,
           });
         }
-        return success(res.statusCode, traceId, value === undefined ? null : value, { message });
+        const code = res.statusCode === 201 ? 'CREATED' : undefined;
+        return success(res.statusCode, traceId, value === undefined ? null : value, {
+          code,
+          message,
+        });
       }),
     );
   }

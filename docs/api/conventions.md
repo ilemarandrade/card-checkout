@@ -117,6 +117,11 @@ Cada código nuevo se agrega aquí, en la misma issue que lo introduce. El mapa 
 | `INTERNAL`                     | 500    | Ocurrió un error inesperado.                                     | S1               |
 | `OUT_OF_STOCK`                 | 409    | No hay stock suficiente para esta compra.                        | S3               |
 | `IDEMPOTENCY_CONFLICT`         | 409    | Esta solicitud ya se envió con otros datos.                      | S3               |
+| `IDEMPOTENCY_KEY_TAKEN`        | 409    | Esta solicitud ya se está procesando.                            | S3 (rara vez)    |
+| `TRANSACTION_NOT_FOUND`        | 404    | La transacción no existe.                                        | S3               |
+| `CUSTOMER_NOT_FOUND`           | 404    | El cliente no existe.                                            | S3               |
+| `DELIVERY_NOT_FOUND`           | 404    | La entrega no existe.                                            | S3               |
+| `INVALID_TRANSITION`           | 409    | La transacción ya no se puede modificar.                         | S3               |
 | `PAYMENT_REJECTED`             | 422    | El proveedor de pagos rechazó la tarjeta o los términos.         | S2               |
 | `PAYMENT_PROVIDER_UNAVAILABLE` | 502    | El proveedor de pagos no respondió. Estamos verificando tu pago. | S2               |
 

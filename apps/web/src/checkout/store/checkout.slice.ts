@@ -162,6 +162,7 @@ const checkoutSlice = createSlice({
       state.quantity = payload.quantity;
       state.idempotencyKey = null;
       state.step = 'PAYMENT_FORM';
+      state.tokenizeStatus = 'idle';
     },
     goToStep(state, { payload }: PayloadAction<CheckoutStep>) {
       state.step = payload;

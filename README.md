@@ -135,6 +135,15 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 
 `GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
 
+**Cobro con tarjeta: `POST /api/transactions`**
+
+Recibe el producto, la cantidad, los datos del cliente y de la entrega, y los tokens del proveedor de pagos. La API nunca recibe el número de tarjeta ni el CVC: un campo extra como `cardNumber` o `cvc` responde 400 `VALIDATION`.
+
+- **Header obligatorio:** `Idempotency-Key` (UUID v4 por intento). Si falta o es inválido → 400.
+- **201** `CREATED` con la transacción en `PENDING`; **200** si es una repetición con la misma key y el mismo cuerpo (no cobra de nuevo).
+- **Errores:** 404 `PRODUCT_NOT_FOUND`, 409 `OUT_OF_STOCK` (con `data.available`) o `IDEMPOTENCY_CONFLICT` (misma key, otro cuerpo), 422 `PAYMENT_REJECTED` y 502 `PAYMENT_PROVIDER_UNAVAILABLE` (ambos con `data.transactionId`).
+- **Límite:** 10 peticiones por minuto por IP; la 11.ª responde 429 con `Retry-After`.
+
 <!-- gen:endpoints -->
 
 🚧 Próximamente · Etapa S1
@@ -191,6 +200,49 @@ erDiagram
     DateTime createdAt
     DateTime updatedAt
   }
+  Customer {
+    String id PK
+    String fullName
+    String email UK
+    String phone
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction {
+    String id PK
+    String reference UK
+    String productId
+    String customerId
+    Int quantity
+    Int productAmountInCents
+    Int baseFeeInCents
+    Int deliveryFeeInCents
+    Int totalInCents
+    Int installments
+    TransactionStatus status
+    String providerTransactionId
+    CardBrand cardBrand
+    String cardLast4
+    String idempotencyKey UK
+    String requestHash
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Delivery {
+    String id PK
+    String transactionId UK
+    String customerId
+    String addressLine
+    String city
+    String region
+    DeliveryStatus status
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction }o--|| Product : "product"
+  Transaction }o--|| Customer : "customer"
+  Delivery }o--|| Transaction : "transaction"
+  Delivery }o--|| Customer : "customer"
 ```
 
 <!-- /gen:er -->

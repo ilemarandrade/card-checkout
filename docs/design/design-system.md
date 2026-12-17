@@ -105,3 +105,15 @@ Número de tarjeta: muestra `formatCardNumber`, emite solo dígitos (máx. 19), 
 ### ExpiryCvcRow
 
 Dos columnas (`grid-cols-2`, `gap-3`) también a 320 px. «Vence» con máscara `MM/AA` (`1226` → `12/26`, `autoComplete="cc-exp"`) y «CVC» (`autoComplete="cc-csc"`, solo dígitos, máx. 4). Errores por campo con `aria-invalid`.
+
+## Organismos de la pantalla 2
+
+Viven en `apps/web/src/checkout/components/<Nombre>/` con story (`Organisms/<Nombre>`), spec y barrel. Usan `useFormContext`: el formulario padre (#128) es uno solo, con `zodResolver(cardSchema.and(deliverySchema))` y `mode: 'onTouched'`. Las stories y pruebas los envuelven con `FormHarness` (`checkout/testing`). Con `disabled` todos los campos quedan deshabilitados.
+
+### CardForm
+
+`fieldset` «Tarjeta» (`gap-3`): `CardNumberField`, «Nombre en la tarjeta», `ExpiryCvcRow` y «Cuotas» (`Select` con 1, 3, 6 y 12; ayuda «Elige 1, 3, 6 o 12 cuotas.», valor numérico). Reglas y mensajes de `cardSchema`.
+
+### DeliveryForm
+
+`fieldset` «Entrega y contacto» (`gap-3`): nombre completo, correo, celular, dirección y, en dos columnas también a 320 px, ciudad y departamento. Reglas y mensajes de `deliverySchema`.
