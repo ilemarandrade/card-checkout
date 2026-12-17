@@ -15,6 +15,8 @@ export const Default: Story = {};
 
 export const Success: Story = { args: { tone: 'success', children: 'Disponible' } };
 
+export const Low: Story = { args: { tone: 'low', children: 'Últimas 3 unidades' } };
+
 export const Danger: Story = { args: { tone: 'danger', children: 'Pago rechazado' } };
 
 export const Warning: Story = { args: { tone: 'warning', children: 'En verificación' } };
