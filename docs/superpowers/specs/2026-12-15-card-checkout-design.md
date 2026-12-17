@@ -188,7 +188,7 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
 Pedido explícito del usuario: documentación explícita, con casos borde y todos los tipos de respuesta.
 
 - **Un DTO de respuesta por endpoint** (clases con `@ApiProperty`: descripción, ejemplo, formato, `enum`, `nullable` y rangos). Nada de `any` ni de objetos sin tipo.
-- **Formato de error único: Problem Details (RFC 9457)**: `type`, `title`, `status`, `detail`, `instance`, `code` (código de dominio estable, por ejemplo `OUT_OF_STOCK`) y `errors[]` (campo y mensaje) para validación. Todos los errores de la API usan este formato, y el filtro global lo garantiza.
+- **Formato único: el sobre de respuesta** `{ status, meta: { traceId, pagination? }, code, message, data }`, en éxito y en error, con camelCase, mensajes en español, fechas ISO 8601 UTC y campos sin valor en `null`. Las reglas completas y el catálogo de `code` están en [`docs/api/conventions.md`](../../api/conventions.md), que es la fuente vigente (decisión del owner del 2026-12-16; reemplaza a Problem Details, RFC 9457).
 - **Cada operación documenta todos sus códigos posibles** (`@ApiResponse` por código), cada uno con **ejemplos con nombre**, uno por caso borde. Por ejemplo, en `POST /transactions`:
   - 201: creada `PENDING`.
   - 200: repetición idempotente (misma key y mismo cuerpo, devuelve la existente).
@@ -211,7 +211,7 @@ Pedido explícito del usuario: documentación explícita, con casos borde y todo
 - Helmet en Nest y `@nestjs/throttler` (por ejemplo, 10 POST por minuto por IP en `/transactions`).
 - CORS cerrado al dominio de CloudFront (en local, a `localhost`).
 - Secretos en AWS Secrets Manager, inyectados como variables de entorno en la task de ECS.
-- Logs sin PII ni tokens.
+- Logs JSON de una línea con `traceId`, sin PII ni tokens (formato en `docs/api/conventions.md` §8).
 - Errores sin stack traces al cliente.
 
 ## 6. Frontend (`apps/web`)
@@ -405,7 +405,7 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 | Conventional commits | Todos los commits de `main` cumplen el formato                                                                                                                |
 | Despliegue (online)  | `GET` a la URL de CloudFront → 200; `/api/health` → 200; `/api/products` → lista no vacía; `/api/docs` → 200                                                  |
 | Headers (online)     | HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy` presentes; HTTP redirige a HTTPS                                                   |
-| OpenAPI              | `docs/api/openapi.json` coincide con el generado; cada operación tiene 2xx y 4xx con ejemplos; los errores usan el esquema Problem Details                    |
+| OpenAPI              | `docs/api/openapi.json` coincide con el generado; cada operación tiene 2xx y 4xx con ejemplos; las respuestas usan el sobre de `docs/api/conventions.md`      |
 | Storybook            | Cada componente en `components/**` tiene un `*.stories.tsx` hermano; `build-storybook` termina sin errores                                                    |
 | Flujo completo       | **MANUAL** (o PASS si existe y pasa la e2e opcional)                                                                                                          |
 
@@ -438,7 +438,7 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 10. UI, README y documentación en español; código, nombres y commits en inglés.
 11. Reconciliador programado cada 5 min; un timeout del proveedor nunca libera stock.
 12. Región `us-east-2`; alerta de presupuesto de USD 20.
-13. Errores con Problem Details (RFC 9457) y `openapi.json` versionado con chequeo de desvío en el CI.
+13. ~~Errores con Problem Details (RFC 9457)~~ → sobre de respuesta único de `docs/api/conventions.md` (decisión del owner, 2026-12-16), y `openapi.json` versionado con chequeo de desvío en el CI.
 14. Storybook publicado en GitHub Pages; stories reutilizadas en Jest con `composeStories`.
 15. Ambiente QA en Railway y Cloudflare Pages (decidido con el usuario); Pages Function como proxy de `/api` para tener el mismo origen que producción.
 16. Ramas `qa` → `main`, con hotfix desde `main`; el workflow propio mueve las tarjetas y cierra las issues al llegar a `main`.

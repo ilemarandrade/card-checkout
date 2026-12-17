@@ -32,7 +32,9 @@ async execute(input: In): Promise<Result<Out, DomainError>> {
 
 ## HTTP
 
-- Las excepciones HTTP viven solo en `interfaces/`, mediante el mapeo a Problem Details (`toProblem`, tarea 12). Sin stack traces en respuestas.
+- **Lectura obligatoria antes de tocar HTTP: [`docs/api/conventions.md`](../../docs/api/conventions.md)** (sobre de respuesta, catálogo de `code`, camelCase, mensajes en español, fechas, `null`, paginación, `traceId`, logs y seguridad). Aplica aunque la issue no lo mencione.
+- Las excepciones HTTP viven solo en `interfaces/`, mediante el mapeo de `DomainError` al sobre (`toHttpError`). Sin stack traces en respuestas.
+- Un `code` nuevo se agrega al catálogo de `docs/api/conventions.md` en la misma issue.
 - DTOs con `class-validator` y `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`).
 - Swagger en todos los endpoints, con todas sus respuestas y ejemplos.
 - Sin `any`.

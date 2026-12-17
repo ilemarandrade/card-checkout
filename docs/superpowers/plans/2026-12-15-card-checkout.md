@@ -21,7 +21,7 @@
 - Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración; en `infra`, los `scripts/**/*.cli.ts` (solo conectan piezas ya probadas).
 - `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`. `application/` solo importa `domain/`.
 - Casos de uso: `execute(...): Promise<Result<Out, DomainError>>`. No hay `throw` en `domain/` ni en `application/`.
-- Todos los errores HTTP usan Problem Details (RFC 9457): `{ type, title, status, detail, instance, code, errors? }`.
+- Todas las respuestas HTTP siguen [`docs/api/conventions.md`](../../api/conventions.md): sobre `{ status, meta: { traceId, pagination? }, code, message, data }`, camelCase, mensajes en español, fechas ISO 8601 UTC, `null` en campos sin valor y logs JSON con `traceId`. **Donde este plan diga Problem Details, `ProblemDetails` o `toProblem`, aplica el sobre de ese documento** (decisión del owner, 2026-12-16).
 - Conventional Commits en inglés con scope (`api`, `web`, `infra`, `repo`, `ci`, `docs`). Una rama por issue (`<type>/<issue>-<slug>`) y un PR con `Closes #<issue>`, integrado con merge commit (sin squash).
 - UI y docs en español; código, identificadores y commits en inglés.
 - Tarifas por defecto: `BASE_FEE_IN_CENTS=300000` (COP 3.000) y `DELIVERY_FEE_IN_CENTS=1000000` (COP 10.000). Cantidad por compra: 1 a 5, sin superar el stock.
@@ -603,7 +603,9 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
 - [ ] **Paso 5:** commit `feat(api): add transaction status sync and scheduled reconciliation`.
 
-### Tarea 12: Capa HTTP: controladores, DTOs, Problem Details, seguridad y Swagger
+### Tarea 12: Capa HTTP: controladores, DTOs, sobre de respuesta, seguridad y Swagger
+
+> Actualizado: el formato de respuesta es el sobre de `docs/api/conventions.md`, no Problem Details. En S1 esta tarea se partió en #79 (base HTTP) y #80 (productos).
 
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 

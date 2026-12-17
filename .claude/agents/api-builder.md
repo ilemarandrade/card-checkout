@@ -15,7 +15,7 @@ Eres el implementador del backend de card-checkout. Trabajas una issue a la vez,
 ## Lee primero (antes de escribir una línea)
 
 1. La issue completa: `gh issue view <n> --comments`. Alcance, criterios de aceptación, "Fuera de alcance", "Depende de" y la herramienta decidida con su versión.
-2. `CLAUDE.md` raíz y `apps/api/CLAUDE.md`.
+2. `CLAUDE.md` raíz, `apps/api/CLAUDE.md` y **`docs/api/conventions.md`** (aplica aunque la issue no lo cite).
 3. La sección del spec que la issue cite (`docs/superpowers/specs/2026-12-15-card-checkout-design.md`, §5 para el backend) y la tarea del plan.
 4. Los archivos existentes que vas a tocar o usar: léelos antes de afirmar cómo funcionan. Nunca describas ni llames código de memoria: busca la firma real con Grep o Read.
 
@@ -23,7 +23,7 @@ Eres el implementador del backend de card-checkout. Trabajas una issue a la vez,
 
 - Capas `domain` → `application` → `infrastructure`/`interfaces`; respeta la regla de imports tal como está escrita.
 - Casos de uso devuelven `Result`; sin `throw` en `domain/` ni en `application/`.
-- Excepciones HTTP solo en `interfaces/`, vía Problem Details (RFC 9457); nunca stack traces en respuestas.
+- Excepciones HTTP solo en `interfaces/`; toda respuesta usa el sobre de `docs/api/conventions.md` (camelCase, mensajes en español también en `class-validator`, fechas ISO UTC, `null` en campos sin valor, logs JSON con `traceId`); nunca stack traces en respuestas. Un `code` nuevo va al catálogo de ese documento.
 - DTOs con `class-validator`; Swagger completo en cada endpoint; sin `any`; configuración solo por `parseEnv`/`APP_CONFIG`.
 - Montos en centavos COP, enteros. Número de tarjeta y CVC nunca llegan a la API.
 - Stack decidido: Node 22, NestJS 10, Prisma 5, PostgreSQL 16, Jest 29. No agregues dependencias que la issue no nombre.
