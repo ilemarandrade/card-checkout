@@ -1,4 +1,4 @@
-import { getProducts, PAGE_SIZE } from './catalog-api';
+import { getProduct, getProducts, PAGE_SIZE } from './catalog-api';
 import { envelope } from '../../../test/api-fixtures';
 import { respond, useFakeAdapter } from '../../../test/fake-adapter';
 
@@ -21,5 +21,16 @@ describe('getProducts', () => {
       limit: 5,
       hasNext: false,
     });
+  });
+});
+
+describe('getProduct', () => {
+  useFakeAdapter(handler);
+
+  it('reads one product from GET /products/:id', async () => {
+    const product = { id: 'p 1', name: 'X' };
+    handler.mockImplementation((c) => respond(c, 200, envelope(product)));
+    expect(await getProduct('p 1')).toEqual(product);
+    expect(handler.mock.calls.at(-1)[0].url).toBe('/products/p%201');
   });
 });

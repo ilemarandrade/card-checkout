@@ -73,7 +73,14 @@ export function toApiError(error: unknown): never {
     if (isEnvelope(response.data)) {
       const { status, message, code, meta, data } = response.data;
       const details = data as ApiErrorDetails | null;
-      throw new ApiError(status, message, code, meta.traceId, details?.errors ?? []);
+      throw new ApiError(
+        status,
+        message,
+        code,
+        meta.traceId,
+        details?.errors ?? [],
+        typeof details?.transactionId === 'string' ? details.transactionId : null,
+      );
     }
     throw new ApiError(
       response.status,
