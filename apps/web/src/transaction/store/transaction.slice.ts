@@ -87,10 +87,17 @@ export const transactionReducer = transactionSlice.reducer;
  * The `Idempotency-Key` is created once and kept across retryable errors, so a retry
  * never charges twice; it is cleared only when the API gave a definite answer.
  */
-export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, UnknownAction> {
+export type SubmitOutcome = 'submitted' | 'skipped' | 'error' | 'out-of-stock';
+
+export function submitPayment(): ThunkAction<
+  Promise<SubmitOutcome>,
+  RootState,
+  unknown,
+  UnknownAction
+> {
   return async (dispatch, getState) => {
     const state = getState();
-    if (state.transaction.submitting) return;
+    if (state.transaction.submitting) return 'skipped';
     const checkout = selectCheckout(state);
     const { productId, customer, delivery, cardMeta, acceptance } = checkout;
     const product = productId === null ? undefined : selectProductById(state, productId);
@@ -105,7 +112,7 @@ export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, 
           ).toSerializable(),
         ),
       );
-      return;
+      return 'error';
     }
     let key = checkout.idempotencyKey;
     if (key === null) {
@@ -153,8 +160,10 @@ export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, 
       dispatch(submitResolved(resolved));
       dispatch(clearIdempotencyKey());
       dispatch(goToStep('RESULT'));
+      return 'submitted';
     } catch (error) {
       dispatch(submitFailed(serialize(error)));
+      return error instanceof ApiError && error.code === 'OUT_OF_STOCK' ? 'out-of-stock' : 'error';
     }
   };
 }

@@ -7,15 +7,15 @@ import { createAppStore, type RootState } from '@/app/store';
 
 export function renderWithProviders(
   ui: ReactElement,
-  options: { preloadedState?: Partial<RootState>; route?: string } = {},
+  options: { preloadedState?: Partial<RootState>; route?: string; routeState?: unknown } = {},
 ) {
-  const { preloadedState, route = '/' } = options;
+  const { preloadedState, route = '/', routeState } = options;
   const store = createAppStore(preloadedState);
   return {
     store,
     ...render(
       <Provider store={store}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[{ pathname: route, state: routeState }]}>{ui}</MemoryRouter>
       </Provider>,
     ),
   };

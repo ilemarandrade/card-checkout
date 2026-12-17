@@ -21,7 +21,7 @@ describe('App', () => {
 
   it('shows the summary screen on /checkout/summary with a saved card', () => {
     renderWithProviders(<App />, { route: '/checkout/summary', preloadedState: readyState() });
-    expect(screen.getByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Resumen de tu compra' })).toBeInTheDocument();
   });
 
   it('redirects /checkout/summary to / without cardMeta', async () => {
