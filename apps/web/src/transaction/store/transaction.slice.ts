@@ -6,9 +6,10 @@ import {
 } from '@reduxjs/toolkit';
 
 import type { RootState } from '@/app/store';
-import { selectProductById } from '@/catalog';
+import { fetchProducts, selectProductById, showPurchaseToast } from '@/catalog';
 import {
   clearIdempotencyKey,
+  editCheckoutData,
   goToStep,
   resetCheckout,
   selectCheckout,
@@ -20,6 +21,7 @@ import { newUuid } from '@/shared/lib/uuid';
 
 import {
   createTransaction,
+  getTransaction,
   type CreateTransactionBody,
   type TransactionStatus,
 } from '../api/transaction-api';
@@ -30,6 +32,14 @@ export interface TransactionState {
   reference: string | null;
   error: SerializedApiError | null;
   submitting: boolean;
+  /** Total in COP cents, known once the API answered. */
+  totalInCents: number | null;
+  /** ISO 8601 UTC. */
+  createdAt: string | null;
+  /** A polling loop is running (not persisted). */
+  polling: boolean;
+  /** Gave up after 60 s without a final status. */
+  pollingTimedOut: boolean;
 }
 
 const initialState: TransactionState = {
@@ -38,12 +48,18 @@ const initialState: TransactionState = {
   reference: null,
   error: null,
   submitting: false,
+  totalInCents: null,
+  createdAt: null,
+  polling: false,
+  pollingTimedOut: false,
 };
 
 interface Resolved {
   id: string;
   status: TransactionStatus;
   reference: string | null;
+  totalInCents?: number;
+  createdAt?: string;
 }
 
 function serialize(error: unknown): SerializedApiError {
@@ -66,6 +82,24 @@ const transactionSlice = createSlice({
       state.id = payload.id;
       state.status = payload.status;
       state.reference = payload.reference;
+      state.totalInCents = payload.totalInCents ?? null;
+      state.createdAt = payload.createdAt ?? null;
+      state.polling = false;
+      state.pollingTimedOut = false;
+    },
+    pollStarted(state) {
+      state.polling = true;
+      state.pollingTimedOut = false;
+    },
+    pollFetched(state, { payload }: PayloadAction<Required<Resolved>>) {
+      state.status = payload.status;
+      state.reference = payload.reference;
+      state.totalInCents = payload.totalInCents;
+      state.createdAt = payload.createdAt;
+    },
+    pollFinished(state, { payload }: PayloadAction<{ timedOut: boolean }>) {
+      state.polling = false;
+      state.pollingTimedOut = payload.timedOut;
     },
     submitFailed(state, { payload }: PayloadAction<SerializedApiError>) {
       state.submitting = false;
@@ -78,7 +112,8 @@ const transactionSlice = createSlice({
   },
 });
 
-const { submitStarted, submitResolved, submitFailed } = transactionSlice.actions;
+const { submitStarted, submitResolved, submitFailed, pollStarted, pollFetched, pollFinished } =
+  transactionSlice.actions;
 export const { resetTransaction } = transactionSlice.actions;
 export const transactionReducer = transactionSlice.reducer;
 
@@ -144,6 +179,8 @@ export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, 
               id: result.transaction.id,
               status: result.transaction.status,
               reference: result.transaction.reference,
+              totalInCents: result.transaction.amounts.totalInCents,
+              createdAt: result.transaction.createdAt,
             }
           : {
               id: result.transactionId,
@@ -156,6 +193,83 @@ export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, 
     } catch (error) {
       dispatch(submitFailed(serialize(error)));
     }
+  };
+}
+
+const POLL_INTERVAL_MS = 2_000;
+const POLL_TIMEOUT_MS = 60_000;
+const FINAL_STATUSES: ReadonlySet<TransactionStatus | 'IDLE'> = new Set([
+  'APPROVED',
+  'DECLINED',
+  'VOIDED',
+  'ERROR',
+]);
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Asks for the transaction every 2 s until a final status or 60 s (`pollingTimedOut`).
+ * A failed request is retried on the next cycle. The loop ends silently when the
+ * transaction in the store is no longer `id` (reset or replaced).
+ */
+export function pollTransaction(
+  id: string,
+): ThunkAction<Promise<void>, RootState, unknown, UnknownAction> {
+  return async (dispatch, getState) => {
+    const current = () => getState().transaction;
+    if (current().id !== id || current().polling) return;
+    dispatch(pollStarted());
+    const startedAt = Date.now();
+    for (;;) {
+      try {
+        const view = await getTransaction(id);
+        if (current().id !== id) return;
+        dispatch(
+          pollFetched({
+            id,
+            status: view.status,
+            reference: view.reference,
+            totalInCents: view.amounts.totalInCents,
+            createdAt: view.createdAt,
+          }),
+        );
+        if (FINAL_STATUSES.has(view.status)) {
+          dispatch(pollFinished({ timedOut: false }));
+          return;
+        }
+      } catch {
+        // Network or server error: the next cycle tries again.
+        if (current().id !== id) return;
+      }
+      if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+        dispatch(pollFinished({ timedOut: true }));
+        return;
+      }
+      await wait(POLL_INTERVAL_MS);
+      if (current().id !== id) return;
+    }
+  };
+}
+
+/**
+ * Leaves the result screen: remembers an approved purchase for the toast, empties the
+ * checkout (which also clears the persisted copy and the transaction) and reloads the
+ * first page of products so the stock is up to date.
+ */
+export function backToProduct(): ThunkAction<Promise<void>, RootState, unknown, UnknownAction> {
+  return async (dispatch, getState) => {
+    const approved = getState().transaction.status === 'APPROVED';
+    dispatch(resetCheckout());
+    if (approved) dispatch(showPurchaseToast());
+    await dispatch(fetchProducts());
+  };
+}
+
+/** Declined or failed: drop the transaction and edit the card again (the card data stays). */
+export function chooseAnotherCard(): ThunkAction<void, RootState, unknown, UnknownAction> {
+  return (dispatch) => {
+    dispatch(resetTransaction());
+    dispatch(editCheckoutData());
   };
 }
 

@@ -1,5 +1,7 @@
 import { screen } from '@testing-library/react';
 
+import { createAppStore } from '@/app/store';
+
 import { App } from './App';
 import { envelope } from '../test/api-fixtures';
 import { respond, useFakeAdapter } from '../test/fake-adapter';
@@ -39,11 +41,30 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
   });
 
-  it('shows the result screen on /checkout/result', () => {
-    renderAt('/checkout/result');
+  it('shows the result screen on /checkout/result with a transaction', () => {
+    const base = readyState();
+    renderWithProviders(<App />, {
+      route: '/checkout/result',
+      preloadedState: {
+        ...base,
+        transaction: {
+          ...createAppStore().getState().transaction,
+          id: 'tx-1',
+          status: 'APPROVED',
+        },
+      },
+    });
     expect(
       screen.getByRole('heading', { name: 'Resultado de la transacción' }),
     ).toBeInTheDocument();
+  });
+
+  it('redirects /checkout/result to / without a transaction id', async () => {
+    renderAt('/checkout/result');
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Resultado de la transacción' }),
+    ).not.toBeInTheDocument();
   });
 
   it('redirects unknown routes to the product screen', async () => {
