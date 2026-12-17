@@ -3,7 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { toDomainProduct } from './product.mapper';
 import { PrismaService } from '../../shared/infrastructure/persistence/prisma.service';
 import type { Product } from '../domain/product';
-import type { PageRequest, PageResult, ProductRepository } from '../domain/product-repository';
+import type {
+  PageRequest,
+  PageResult,
+  ProductRepository,
+  ProductRepositoryFactory,
+} from '../domain/product-repository';
 
 @Injectable()
 export class PrismaProductRepository implements ProductRepository {
@@ -26,3 +31,8 @@ export class PrismaProductRepository implements ProductRepository {
     return row ? toDomainProduct(row) : null;
   }
 }
+
+// A transaction client has no `$transaction`, which only `findPage` uses; the unit of work
+// reads products by id.
+export const createPrismaProductRepository: ProductRepositoryFactory = (context) =>
+  new PrismaProductRepository(context as PrismaService);

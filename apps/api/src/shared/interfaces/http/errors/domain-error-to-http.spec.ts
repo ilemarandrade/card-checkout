@@ -1,5 +1,16 @@
 import { statusFor, toHttpError } from './domain-error-to-http';
-import { productNotFound, validationError } from '../../../domain/domain-error';
+import {
+  customerNotFound,
+  deliveryNotFound,
+  idempotencyConflict,
+  invalidTransition,
+  outOfStock,
+  paymentProviderUnavailable,
+  paymentRejected,
+  productNotFound,
+  transactionNotFound,
+  validationError,
+} from '../../../domain/domain-error';
 
 describe('domain error to http', () => {
   it('maps VALIDATION to 400 without leaking details', () => {
@@ -15,6 +26,39 @@ describe('domain error to http', () => {
     expect(error.getStatus()).toBe(404);
     expect(error.code).toBe('PRODUCT_NOT_FOUND');
     expect(error.message).toBe('El producto no existe.');
+  });
+
+  it('maps PAYMENT_REJECTED to 422 and PAYMENT_PROVIDER_UNAVAILABLE to 502', () => {
+    expect(statusFor('PAYMENT_REJECTED')).toBe(422);
+    expect(statusFor('PAYMENT_PROVIDER_UNAVAILABLE')).toBe(502);
+    const rejected = toHttpError(paymentRejected({ transactionId: 't' }));
+    expect(rejected.message).toBe('El proveedor de pagos rechazó la tarjeta o los términos.');
+    expect(rejected.details).toBeUndefined();
+    const unavailable = toHttpError(paymentProviderUnavailable());
+    expect(unavailable.message).toBe(
+      'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+    );
+  });
+
+  it('maps the transaction codes to the catalog', () => {
+    expect(statusFor('OUT_OF_STOCK')).toBe(409);
+    expect(statusFor('IDEMPOTENCY_CONFLICT')).toBe(409);
+    expect(statusFor('INVALID_TRANSITION')).toBe(409);
+    expect(statusFor('TRANSACTION_NOT_FOUND')).toBe(404);
+    expect(statusFor('CUSTOMER_NOT_FOUND')).toBe(404);
+    expect(statusFor('DELIVERY_NOT_FOUND')).toBe(404);
+    expect(toHttpError(outOfStock('p', 2, 1)).message).toBe(
+      'No hay stock suficiente para esta compra.',
+    );
+    expect(toHttpError(invalidTransition('Transaction', 'APPROVED', 'VOIDED')).message).toBe(
+      'La transacción ya no se puede modificar.',
+    );
+    expect(toHttpError(transactionNotFound('t')).message).toBe('La transacción no existe.');
+    expect(toHttpError(customerNotFound('c')).message).toBe('El cliente no existe.');
+    expect(toHttpError(deliveryNotFound('d')).message).toBe('La entrega no existe.');
+    expect(toHttpError(idempotencyConflict('k')).message).toBe(
+      'Esta solicitud ya se envió con otros datos.',
+    );
   });
 
   it('exposes statusFor', () => {
