@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
+import { CheckoutModule } from './checkout/checkout.module';
 import { ProductModule } from './product/product.module';
 import { ConfigModule } from './shared/infrastructure/config/config.module';
 import { PersistenceModule } from './shared/infrastructure/persistence/persistence.module';
@@ -13,6 +14,7 @@ import { HealthController } from './shared/interfaces/http/health.controller';
     ConfigModule,
     PersistenceModule,
     ProductModule,
+    CheckoutModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

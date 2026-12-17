@@ -1,5 +1,10 @@
 import { statusFor, toHttpError } from './domain-error-to-http';
-import { productNotFound, validationError } from '../../../domain/domain-error';
+import {
+  paymentProviderUnavailable,
+  paymentRejected,
+  productNotFound,
+  validationError,
+} from '../../../domain/domain-error';
 
 describe('domain error to http', () => {
   it('maps VALIDATION to 400 without leaking details', () => {
@@ -15,6 +20,18 @@ describe('domain error to http', () => {
     expect(error.getStatus()).toBe(404);
     expect(error.code).toBe('PRODUCT_NOT_FOUND');
     expect(error.message).toBe('El producto no existe.');
+  });
+
+  it('maps PAYMENT_REJECTED to 422 and PAYMENT_PROVIDER_UNAVAILABLE to 502', () => {
+    expect(statusFor('PAYMENT_REJECTED')).toBe(422);
+    expect(statusFor('PAYMENT_PROVIDER_UNAVAILABLE')).toBe(502);
+    const rejected = toHttpError(paymentRejected({ transactionId: 't' }));
+    expect(rejected.message).toBe('El proveedor de pagos rechazó la tarjeta o los términos.');
+    expect(rejected.details).toBeUndefined();
+    const unavailable = toHttpError(paymentProviderUnavailable());
+    expect(unavailable.message).toBe(
+      'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+    );
   });
 
   it('exposes statusFor', () => {
