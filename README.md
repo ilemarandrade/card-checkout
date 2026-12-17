@@ -246,7 +246,7 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 | Workspace |   Líneas |      Ramas | Funciones | Sentencias |
 | --------- | -------: | ---------: | --------: | ---------: |
 | API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 91.66 % ✅ |  100 % ✅ |  99.2 % ✅ |
+| Web       | 100 % ✅ | 95.27 % ✅ |  100 % ✅ | 99.38 % ✅ |
 
 Umbral mínimo: 85 %.
 
