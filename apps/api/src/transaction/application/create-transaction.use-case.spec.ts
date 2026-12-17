@@ -151,6 +151,45 @@ describe('CreateTransaction', () => {
     expect(!result.ok && result.error.code).toBe('IDEMPOTENCY_CONFLICT');
   });
 
+  describe('when a concurrent request wins the idempotency key', () => {
+    /** The pre-check misses the winner (as in a real race); the insert then collides. */
+    async function raceAgainstWinner(loser: CreateTransactionInput) {
+      const { useCase, repos, gateway } = setup();
+      const winner = await useCase.execute(input());
+      jest.spyOn(repos.transactions, 'findByIdempotencyKey').mockResolvedValueOnce(null);
+      const result = await useCase.execute(loser);
+      return { result, winner, repos, gateway };
+    }
+
+    it('replays the winning transaction and reverts the reserved stock', async () => {
+      const { result, winner, repos, gateway } = await raceAgainstWinner(input());
+
+      expect(result.ok && result.value.replayed).toBe(true);
+      expect(result.ok && winner.ok && result.value.transaction.id).toBe(
+        winner.ok ? winner.value.transaction.id : null,
+      );
+      expect(repos.products.peek('p1')?.stock).toBe(3);
+      expect(gateway.callsTo('createCardPayment')).toHaveLength(1);
+    });
+
+    it('answers IDEMPOTENCY_CONFLICT when the body differs', async () => {
+      const { result, repos } = await raceAgainstWinner(input({ quantity: 1 }));
+
+      expect(!result.ok && result.error.code).toBe('IDEMPOTENCY_CONFLICT');
+      expect(repos.products.peek('p1')?.stock).toBe(3);
+    });
+
+    it('surfaces the collision if the retry still finds nothing', async () => {
+      const { useCase, repos } = setup();
+      await useCase.execute(input());
+      jest.spyOn(repos.transactions, 'findByIdempotencyKey').mockResolvedValue(null);
+      const result = await useCase.execute(input());
+
+      expect(!result.ok && result.error.code).toBe('IDEMPOTENCY_KEY_TAKEN');
+      expect(repos.products.peek('p1')?.stock).toBe(3);
+    });
+  });
+
   it('returns PRODUCT_NOT_FOUND for an unknown product', async () => {
     const { useCase } = setup();
     const result = await useCase.execute(input({ productId: 'nope' }));

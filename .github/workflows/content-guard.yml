@@ -1,8 +1,10 @@
 name: content-guard
 
 on:
-  schedule:
-    - cron: '0 */6 * * *'
+  # Cron paused (#158): only the owner and the nightly worker write here, and every write
+  # already triggers this workflow. To resume: uncomment the two lines below.
+  # schedule:
+  #   - cron: '0 */6 * * *'
   issues:
     types: [opened, edited]
   issue_comment:
@@ -28,7 +30,9 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: content-guard
+  # One group per event and pull request (#158): issue, comment or label events no longer
+  # cancel the check of an open pull request.
+  group: content-guard-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

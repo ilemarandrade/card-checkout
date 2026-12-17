@@ -61,9 +61,24 @@ export class CreateTransaction {
     const product = await andThenAsync(this.loadProduct(input.productId), (p) =>
       this.checkMinimum(p, input.quantity),
     );
-    const pending = await andThenAsync(product, (p) => this.reserve(input, hash, p));
+    const reserved = await andThenAsync(product, (p) => this.reserve(input, hash, p));
+    if (!reserved.ok && reserved.error.code === 'IDEMPOTENCY_KEY_TAKEN') {
+      return this.replayAfterRace(input.idempotencyKey, hash, reserved.error);
+    }
+    const pending = reserved;
     const charged = await andThenAsync(pending, (created) => this.charge(input, created));
     return andThenAsync(charged, (transaction) => ok({ transaction, replayed: false }));
+  }
+
+  /** A concurrent request won the key: its transaction is committed, so replay it (one retry only). */
+  private async replayAfterRace(
+    key: string,
+    hash: string,
+    taken: DomainError,
+  ): Promise<Result<CreateTransactionOutput, DomainError>> {
+    const replay = await this.findReplay(key, hash);
+    if (!replay.ok) return replay;
+    return replay.value ? ok({ transaction: replay.value, replayed: true }) : err(taken);
   }
 
   private async findReplay(
@@ -144,7 +159,8 @@ export class CreateTransaction {
         status: 'PENDING',
       });
       if (!delivery.ok) return delivery;
-      await transactions.save(tx.value);
+      const saved = await transactions.save(tx.value);
+      if (!saved.ok) return saved;
       await deliveries.save(delivery.value);
       return ok({ transaction: tx.value, delivery: delivery.value });
     });
@@ -174,7 +190,8 @@ export class CreateTransaction {
     payment: ProviderPayment,
   ): Promise<Result<TransactionView, DomainError>> {
     const attached = transaction.attachProviderId(payment.providerTransactionId);
-    await this.deps.transactions.save(attached);
+    const saved = await this.deps.transactions.save(attached);
+    if (!saved.ok) return saved;
     if (payment.status === 'PENDING') return ok(toView(attached, delivery));
     return applyFinalStatus(this.deps.uow, attached.id, payment.status, this.deps.clock.now());
   }

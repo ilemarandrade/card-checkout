@@ -40,6 +40,7 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Health', 'Estado del servicio.')
     .addTag('Products', 'Catálogo de productos (paginado).')
     .addTag('Stock', 'Unidades disponibles de un producto.')
+    .addTag('Checkout', 'Configuración del pago: tarifas y aceptación de términos.')
     .addTag('Transactions', 'Cobro con tarjeta e idempotencia.')
     .build();
   const document = SwaggerModule.createDocument(app, config);

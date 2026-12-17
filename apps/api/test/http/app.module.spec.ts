@@ -98,6 +98,11 @@ describe('AppModule wiring', () => {
     expect(res.body.data.status).toBe('PENDING');
   });
 
+  it('serves the checkout config through the feature module', async () => {
+    const response = await request(app.getHttpServer()).get('/api/checkout/config').expect(200);
+    expect(response.body.data.currency).toBe('COP');
+  });
+
   it('serves the health check from the app module', async () => {
     await request(app.getHttpServer()).get('/api/health').expect(200);
   });

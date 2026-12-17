@@ -61,6 +61,31 @@ export const productErrorExamples = {
   productNotFound: { code: 'PRODUCT_NOT_FOUND', message: 'El producto no existe.' },
 } satisfies Record<string, ErrorExample>;
 
+/** Examples for the checkout config endpoint (neutral sample links). */
+export const checkoutExamples = {
+  checkoutConfig: {
+    baseFeeInCents: 300000,
+    deliveryFeeInCents: 1000000,
+    currency: 'COP',
+    acceptance: {
+      acceptanceToken: 'eyJhbGciOiJIUzI1NiJ9.acceptance-example',
+      acceptancePermalink: 'https://example.com/terminos.pdf',
+      personalDataAuthToken: 'eyJhbGciOiJIUzI1NiJ9.personal-data-example',
+      personalDataPermalink: 'https://example.com/datos-personales.pdf',
+    },
+  },
+  /** The provider timed out or answered with a server error. */
+  providerUnavailable: {
+    code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+    message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+  },
+  /** The provider rejected our keys or URL (misconfiguration). The client sees the same response as an outage; only the cause differs, and it stays in the logs. */
+  providerConfig: {
+    code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+    message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+  },
+} satisfies Record<string, unknown>;
+
 const transactionView = {
   id: '5b0f7d2a-6c1e-4f3b-9a8d-2e4c6a8b0d1f',
   reference: 'CC-5b0f7d2a-6c1e-4f3b-9a8d-2e4c6a8b0d1f',

@@ -16,6 +16,7 @@ const ERROR_MAP: Record<DomainErrorCode, ErrorRow> = {
   DELIVERY_NOT_FOUND: { status: 404, message: 'La entrega no existe.' },
   OUT_OF_STOCK: { status: 409, message: 'No hay stock suficiente para esta compra.' },
   IDEMPOTENCY_CONFLICT: { status: 409, message: 'Esta solicitud ya se envió con otros datos.' },
+  IDEMPOTENCY_KEY_TAKEN: { status: 409, message: 'Esta solicitud ya se está procesando.' },
   INVALID_TRANSITION: { status: 409, message: 'La transacción ya no se puede modificar.' },
   PAYMENT_REJECTED: {
     status: 422,
