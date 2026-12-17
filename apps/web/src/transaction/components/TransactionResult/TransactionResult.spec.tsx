@@ -40,6 +40,8 @@ describe('TransactionResult', () => {
       screen.getByText('Ocurrió un error inesperado. Intenta de nuevo en unos minutos.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Usar otra tarjeta' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
+    expect(screen.queryByText('Monto')).not.toBeInTheDocument();
   });
 
   it('shows pending with a spinner and no back button', () => {
@@ -52,6 +54,7 @@ describe('TransactionResult', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Confirmando el pago' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
   });
 
   it('shows the reference, amount and Colombian date', () => {
@@ -86,6 +89,17 @@ describe('TransactionResult', () => {
 
   it('renders long references without breaking', () => {
     render(<LongContent />);
-    expect(screen.getByText(/CC-REFERENCIA-MUY-LARGA/)).toBeInTheDocument();
+    const reference = screen.getByText(/CC-REFERENCIA-MUY-LARGA/);
+    expect(reference).toBeInTheDocument();
+    expect(reference).toHaveClass('font-code');
+  });
+
+  it('picks the icon per status', () => {
+    const icon = (container: HTMLElement) =>
+      container.querySelector('[data-icon]')?.getAttribute('data-icon');
+    expect(icon(render(<Approved />).container)).toBe('check');
+    expect(icon(render(<Declined />).container)).toBe('close');
+    expect(icon(render(<Error />).container)).toBe('alert');
+    expect(icon(render(<PendingTimedOut />).container)).toBe('clock');
   });
 });

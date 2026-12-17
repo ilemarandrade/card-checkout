@@ -1,11 +1,11 @@
 import { useEffect, useId } from 'react';
 
-import { formatCOP } from '@/shared/lib/format-cop';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import type { IconName } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
+import { SummaryRow } from '@/shared/ui/molecules/SummaryRow';
 import { CheckoutLayout } from '@/shared/ui/templates/CheckoutLayout';
 import type { TransactionStatus } from '@/transaction/api/transaction-api';
 
@@ -26,8 +26,15 @@ interface Variant {
   title: string;
   text: string;
   icon: IconName | null;
+  /** Circle background and glyph colour. */
   tone: string;
+  /** Inner ring of the declined and verifying circles. */
+  ring: string;
+  showDetails: boolean;
 }
+
+const declinedTone = 'bg-neutral-0 text-danger-500';
+const declinedRing = 'ring-3 ring-inset ring-danger-500';
 
 function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Variant {
   switch (status) {
@@ -36,21 +43,27 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
         title: '¡Pago aprobado!',
         text: 'Tu pedido está confirmado.',
         icon: 'check',
-        tone: 'bg-primary-50 text-success-500',
+        tone: 'bg-accent-500 text-neutral-900',
+        ring: '',
+        showDetails: true,
       };
     case 'DECLINED':
       return {
         title: 'Pago rechazado',
         text: 'Motivo: La entidad financiera rechazó el pago.',
-        icon: 'error',
-        tone: 'bg-neutral-100 text-danger-500',
+        icon: 'close',
+        tone: declinedTone,
+        ring: declinedRing,
+        showDetails: true,
       };
     case 'VOIDED':
       return {
         title: 'Pago rechazado',
         text: 'Motivo: El pago fue anulado.',
-        icon: 'error',
-        tone: 'bg-neutral-100 text-danger-500',
+        icon: 'close',
+        tone: declinedTone,
+        ring: declinedRing,
+        showDetails: true,
       };
     case 'ERROR':
       return {
@@ -58,6 +71,8 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
         text: 'Ocurrió un error inesperado. Intenta de nuevo en unos minutos.',
         icon: 'alert',
         tone: 'bg-neutral-100 text-danger-500',
+        ring: '',
+        showDetails: false,
       };
     case 'PENDING':
       return pollingTimedOut
@@ -65,13 +80,17 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
             title: 'Pago en verificación',
             text: 'Tu pago sigue en revisión. Guarda esta referencia para consultarlo más tarde:',
             icon: 'clock',
-            tone: 'bg-neutral-100 text-warning-500',
+            tone: 'bg-neutral-0 text-warning-500',
+            ring: 'ring-3 ring-inset ring-warning-500',
+            showDetails: true,
           }
         : {
             title: 'Estamos confirmando tu pago',
             text: 'Esto puede tardar unos segundos. No cierres esta ventana.',
             icon: null,
-            tone: 'bg-neutral-100 text-primary-500',
+            tone: 'bg-primary-50 text-primary-600',
+            ring: '',
+            showDetails: false,
           };
   }
 }
@@ -120,7 +139,9 @@ export function TransactionResult({
         aria-busy={waiting ? 'true' : undefined}
         className="flex flex-col items-center gap-3 pt-4 text-center"
       >
-        <div className={`rounded-pill flex size-16 items-center justify-center ${variant.tone}`}>
+        <div
+          className={`rounded-pill size-18 flex items-center justify-center ${variant.tone} ${variant.ring}`}
+        >
           {variant.icon ? (
             <Icon name={variant.icon} size="lg" />
           ) : (
@@ -141,22 +162,19 @@ export function TransactionResult({
           {variant.text}
         </Text>
       </section>
-      <dl className="m-0 flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4">
-        <div className="flex flex-col gap-1 py-2 text-sm">
-          <dt className="text-neutral-700">Referencia</dt>
-          <dd className="m-0 break-all font-medium tabular-nums">{reference}</dd>
-        </div>
-        <div className="flex justify-between gap-4 py-2 text-sm">
-          <dt className="text-neutral-700">Monto</dt>
-          <dd className="m-0 whitespace-nowrap text-right font-medium tabular-nums">
-            {formatCOP(totalInCents)}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-4 py-2 text-sm">
-          <dt className="text-neutral-700">Fecha</dt>
-          <dd className="m-0 text-right font-medium">{dateFormat.format(new Date(createdAt))}</dd>
-        </div>
-      </dl>
+      {variant.showDetails ? (
+        <dl className="m-0 flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4">
+          <div className="flex flex-col gap-1 py-2 text-sm">
+            <dt className="text-neutral-700">Referencia</dt>
+            <dd className="font-code m-0 font-medium">{reference}</dd>
+          </div>
+          <SummaryRow label="Monto" cents={totalInCents} />
+          <div className="flex justify-between gap-4 py-2 text-sm">
+            <dt className="text-neutral-700">Fecha</dt>
+            <dd className="m-0 text-right font-medium">{dateFormat.format(new Date(createdAt))}</dd>
+          </div>
+        </dl>
+      ) : null}
     </CheckoutLayout>
   );
 }
