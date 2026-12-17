@@ -78,7 +78,7 @@ export function SummaryBackdrop({
           decoding="async"
           className="aspect-4/3 w-full object-cover"
         />
-        <p className="m-0 p-4 text-lg font-bold text-neutral-900">{product.name}</p>
+        <p className="m-0 break-words p-4 text-lg font-bold text-neutral-900">{product.name}</p>
       </div>
       <div className="absolute inset-0 z-40 bg-neutral-900/55" />
       <div
@@ -130,7 +130,7 @@ export function SummaryBackdrop({
             </div>
           </Box>
           <Box title="Entrega" action={editButton}>
-            <Text size="sm" className="m-0">
+            <Text size="sm" className="m-0 break-words">
               {delivery.address}
               <br />
               {delivery.city}, {delivery.department}
