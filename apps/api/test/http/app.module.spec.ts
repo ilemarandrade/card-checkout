@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../../src/app.module';
+import { CUSTOMER_REPOSITORY } from '../../src/customer/domain/customer-repository';
 import { DELIVERY_REPOSITORY } from '../../src/delivery/domain/delivery-repository';
 import { PAYMENT_GATEWAY } from '../../src/payment/domain/payment-gateway';
 import { PRODUCT_REPOSITORY } from '../../src/product/domain/product-repository';
@@ -33,6 +34,7 @@ const env: NodeJS.ProcessEnv = {
 describe('AppModule wiring', () => {
   const original = process.env;
   let app: NestExpressApplication;
+  let createdTransaction: { id: string };
 
   beforeAll(async () => {
     process.env = { ...original, ...env };
@@ -52,6 +54,8 @@ describe('AppModule wiring', () => {
       .useValue(products)
       .overrideProvider(TRANSACTION_REPOSITORY)
       .useValue(repos.transactions)
+      .overrideProvider(CUSTOMER_REPOSITORY)
+      .useValue(repos.customers)
       .overrideProvider(DELIVERY_REPOSITORY)
       .useValue(repos.deliveries)
       .overrideProvider(UNIT_OF_WORK)
@@ -96,6 +100,22 @@ describe('AppModule wiring', () => {
       .expect(201);
     expect(res.body.code).toBe('CREATED');
     expect(res.body.data.status).toBe('PENDING');
+    createdTransaction = res.body.data;
+  });
+
+  it('serves GET /api/customers/:id and /api/deliveries/:id from the creation flow', async () => {
+    const { body } = await request(app.getHttpServer())
+      .get(`/api/transactions/${createdTransaction.id}`)
+      .expect(200);
+    const customer = await request(app.getHttpServer())
+      .get(`/api/customers/${body.data.customerId}`)
+      .expect(200);
+    expect(customer.body.data.email).toBe('a**@example.com');
+    expect(customer.body.data.phoneLast4).toBe('4567');
+    const delivery = await request(app.getHttpServer())
+      .get(`/api/deliveries/${body.data.deliveryId}`)
+      .expect(200);
+    expect(delivery.body.data.city).toBe('Bogotá');
   });
 
   it('serves the checkout config through the feature module', async () => {
