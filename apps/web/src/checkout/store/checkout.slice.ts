@@ -1,4 +1,10 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  type PayloadAction,
+  type ThunkAction,
+  type UnknownAction,
+} from '@reduxjs/toolkit';
 
 import type { RootState } from '@/app/store';
 import { ApiError, type SerializedApiError } from '@/shared/api/api-error';
@@ -78,13 +84,32 @@ export interface TokenizeAndSaveArg {
   delivery: DeliveryFormValues;
 }
 
-/** Tokenizes the card; the number and CVC are used here and never reach the store. */
-export const tokenizeAndSave = createThunk(
-  'checkout/tokenizeAndSave',
-  async ({ card, delivery }: TokenizeAndSaveArg, { getState, rejectWithValue }) => {
-    const { acceptance } = getState().checkout.config ?? {};
+interface TokenizeSuccess {
+  cardMeta: CardMeta;
+  customer: NonNullable<CheckoutState['customer']>;
+  delivery: NonNullable<CheckoutState['delivery']>;
+  acceptance: NonNullable<CheckoutState['acceptance']>;
+}
+
+/**
+ * Plain thunk (not `createAsyncThunk`, which copies its argument into `action.meta.arg`):
+ * the card number and CVC are used here and never travel in any dispatched action.
+ * Resolves to `true` when the card was tokenized and saved.
+ */
+export function tokenizeAndSave({
+  card,
+  delivery,
+}: TokenizeAndSaveArg): ThunkAction<Promise<boolean>, RootState, unknown, UnknownAction> {
+  return async (dispatch, getState) => {
+    const state = getState().checkout;
+    if (state.tokenizeStatus === 'loading') return false;
+    dispatch(tokenizeStarted());
+    const { acceptance } = state.config ?? {};
     const expiry = parseExpiry(card.expiry);
-    if (!acceptance || !expiry) return rejectWithValue(serialize(null));
+    if (!acceptance || !expiry) {
+      dispatch(tokenizeFailed());
+      return false;
+    }
     try {
       const digits = normalizeCardNumber(card.number);
       const result = await tokenizeCard({
@@ -96,21 +121,19 @@ export const tokenizeAndSave = createThunk(
       });
       const brand = result.brand.toUpperCase();
       const known = brand === 'VISA' || brand === 'MASTERCARD' ? brand : detectCardBrand(digits);
-      if (known === 'UNKNOWN') return rejectWithValue(serialize(null));
-      const cardMeta: CardMeta = {
-        token: result.token,
-        brand: known,
-        last4: result.last4,
-        holder: card.holder.trim(),
-        installments: card.installments,
-      };
-      return {
-        cardMeta,
-        customer: {
-          fullName: delivery.fullName,
-          email: delivery.email,
-          phone: delivery.phone,
+      if (known === 'UNKNOWN') {
+        dispatch(tokenizeFailed());
+        return false;
+      }
+      const success: TokenizeSuccess = {
+        cardMeta: {
+          token: result.token,
+          brand: known,
+          last4: result.last4,
+          holder: card.holder.trim(),
+          installments: card.installments,
         },
+        customer: { fullName: delivery.fullName, email: delivery.email, phone: delivery.phone },
         delivery: {
           addressLine: delivery.addressLine,
           city: delivery.city,
@@ -121,12 +144,14 @@ export const tokenizeAndSave = createThunk(
           personalDataAuthToken: acceptance.personalDataAuthToken,
         },
       };
-    } catch (error) {
-      return rejectWithValue(serialize(error));
+      dispatch(tokenizeSucceeded(success));
+      return true;
+    } catch {
+      dispatch(tokenizeFailed());
+      return false;
     }
-  },
-  { condition: (_arg, { getState }) => getState().checkout.tokenizeStatus !== 'loading' },
-);
+  };
+}
 
 const checkoutSlice = createSlice({
   name: 'checkout',
@@ -141,6 +166,20 @@ const checkoutSlice = createSlice({
       state.step = payload;
     },
     resetCheckout: () => initialState,
+    tokenizeStarted(state) {
+      state.tokenizeStatus = 'loading';
+    },
+    tokenizeSucceeded(state, { payload }: PayloadAction<TokenizeSuccess>) {
+      state.cardMeta = payload.cardMeta;
+      state.customer = payload.customer;
+      state.delivery = payload.delivery;
+      state.acceptance = payload.acceptance;
+      state.tokenizeStatus = 'idle';
+      state.step = 'SUMMARY';
+    },
+    tokenizeFailed(state) {
+      state.tokenizeStatus = 'failed';
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -155,24 +194,11 @@ const checkoutSlice = createSlice({
       .addCase(fetchCheckoutConfig.rejected, (state, { payload }) => {
         state.configStatus = 'failed';
         state.configError = payload ?? serialize(null);
-      })
-      .addCase(tokenizeAndSave.pending, (state) => {
-        state.tokenizeStatus = 'loading';
-      })
-      .addCase(tokenizeAndSave.fulfilled, (state, { payload }) => {
-        state.cardMeta = payload.cardMeta;
-        state.customer = payload.customer;
-        state.delivery = payload.delivery;
-        state.acceptance = payload.acceptance;
-        state.tokenizeStatus = 'idle';
-        state.step = 'SUMMARY';
-      })
-      .addCase(tokenizeAndSave.rejected, (state) => {
-        state.tokenizeStatus = 'failed';
       });
   },
 });
 
+const { tokenizeStarted, tokenizeSucceeded, tokenizeFailed } = checkoutSlice.actions;
 export const { startCheckout, goToStep, resetCheckout } = checkoutSlice.actions;
 export const checkoutReducer = checkoutSlice.reducer;
 

@@ -1,7 +1,10 @@
-import { createAppStore } from '@/app/store';
+import { combineReducers, configureStore, type Middleware } from '@reduxjs/toolkit';
+
+import { createAppStore, type AppDispatch } from '@/app/store';
 import { ApiError } from '@/shared/api/api-error';
 
 import {
+  checkoutReducer,
   fetchCheckoutConfig,
   resetCheckout,
   selectCheckout,
@@ -177,5 +180,48 @@ describe('checkout slice', () => {
     void store.dispatch(tokenizeAndSave({ card, delivery }));
     await store.dispatch(tokenizeAndSave({ card, delivery }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('tokenizeAndSave actions', () => {
+  async function run(arrange: () => void) {
+    const actions: unknown[] = [];
+    const spy: Middleware = () => (next) => (action) => {
+      actions.push(action);
+      return next(action);
+    };
+    const store = configureStore({
+      reducer: combineReducers({ checkout: checkoutReducer }),
+      middleware: (getDefault) => getDefault().concat(spy),
+    });
+    getConfig.mockResolvedValue(config);
+    await (store.dispatch as unknown as AppDispatch)(fetchCheckoutConfig());
+    arrange();
+    const before = actions.length;
+    // The thunk only reads `state.checkout`.
+    await (store.dispatch as unknown as AppDispatch)(tokenizeAndSave({ card, delivery }));
+    return actions.slice(before);
+  }
+
+  it.each([
+    [
+      'success',
+      () =>
+        fetchMock.mockResolvedValue({
+          status: 201,
+          json: () => Promise.resolve({ data: { id: 't', brand: 'VISA', last_four: '4242' } }),
+        }),
+    ],
+    ['422', () => fetchMock.mockResolvedValue({ status: 422, json: () => Promise.resolve({}) })],
+    ['network error', () => fetchMock.mockRejectedValue(new TypeError('offline'))],
+  ])('no dispatched action carries the number or the CVC (%s)', async (_name, arrange) => {
+    const dispatched = await run(arrange);
+    expect(dispatched.length).toBeGreaterThanOrEqual(2);
+    for (const action of dispatched) {
+      const text = JSON.stringify(action);
+      expect(text).not.toContain('4242424242424242');
+      expect(text).not.toContain('4242 4242 4242 4242');
+      expect(text).not.toContain('"123"');
+    }
   });
 });
