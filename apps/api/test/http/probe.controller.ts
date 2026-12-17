@@ -9,13 +9,13 @@ import {
   Query,
 } from '@nestjs/common';
 
-import { DomainErrorCode } from '../../src/domain/errors/domain-error';
-import { err } from '../../src/domain/shared/result';
-import { PaginationQuery } from '../../src/interfaces/http/dto/pagination.query';
-import { unwrapOrThrow } from '../../src/interfaces/http/errors/result-to-http';
-import { Paginated } from '../../src/interfaces/http/response/paginated';
-import { ResponseMessage } from '../../src/interfaces/http/response/response-message.decorator';
-import { uuidPipe } from '../../src/interfaces/http/validation';
+import { DomainErrorCode } from '../../src/shared/domain/domain-error';
+import { err } from '../../src/shared/domain/result';
+import { PaginationQuery } from '../../src/shared/interfaces/http/dto/pagination.query';
+import { unwrapOrThrow } from '../../src/shared/interfaces/http/errors/result-to-http';
+import { Paginated } from '../../src/shared/interfaces/http/response/paginated';
+import { ResponseMessage } from '../../src/shared/interfaces/http/response/response-message.decorator';
+import { uuidPipe } from '../../src/shared/interfaces/http/validation';
 
 /** Test-only controller (never registered in AppModule) that exercises the HTTP base. */
 @Controller('__probe')

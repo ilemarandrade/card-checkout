@@ -1,4 +1,4 @@
-import { Product } from '../../src/domain/entities/product';
+import { Product } from '../../src/product/domain/product';
 
 export function makeProduct(n: number, overrides: { name?: string; stock?: number } = {}): Product {
   const result = Product.create({

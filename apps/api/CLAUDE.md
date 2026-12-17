@@ -2,21 +2,43 @@
 
 Reglas del backend. Complementan el `CLAUDE.md` raíz.
 
-## Capas hexagonales
+## Estructura: una carpeta por funcionalidad, capas hexagonales dentro
 
 ```
 src/
-  domain/          entidades, value objects, errores, puertos (puro)
-  application/     casos de uso
-  infrastructure/  Prisma, cliente HTTP del proveedor, config
-  interfaces/      controladores, DTOs, filtros, Swagger
+  product/                    una funcionalidad (luego: transaction, customer, delivery…)
+    domain/                   entidades, value objects, errores, puertos (puro)
+    application/              casos de uso (clases planas, sin decoradores de Nest)
+    infrastructure/           adaptadores: Prisma, cliente HTTP del proveedor
+    interfaces/               controladores, DTOs, Swagger
+    product.module.ts         módulo de Nest: cablea puertos, casos de uso y controladores
+  shared/                     lo que usan varias funcionalidades, con las mismas capas
+    domain/                   Result, DomainError, Money
+    infrastructure/           config (parseEnv, ConfigModule), Prisma (PersistenceModule), observabilidad
+    interfaces/http/          sobre de respuesta, filtros, logging, Swagger, validación, health
+  cli/                        tooling (seed, print-database-url); sin capas
+  app.module.ts               solo importa módulos; ThrottlerGuard global
+  main.ts
 ```
 
-**Regla de imports**
+**Regla de imports** (la hace cumplir `import/no-restricted-paths` en `eslint.config.mjs`; las zonas se generan a partir de las carpetas de `src/`)
 
-- `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`.
-- `application/` solo importa `domain/`.
+- `domain/` no importa `@nestjs/*`, `@prisma/*`, `application/`, `infrastructure/` ni `interfaces/`.
+- `application/` solo importa `domain/` (propio o de `shared/`); sin `@nestjs/*` ni `@prisma/*`.
 - `infrastructure/` e `interfaces/` dependen hacia adentro, nunca entre sí.
+- **Entre funcionalidades:** una funcionalidad solo usa de otra su `domain/` o un puerto que su módulo exporta. Nunca su `application/`, `infrastructure/` ni `interfaces/`.
+- `shared/` no importa de ninguna funcionalidad.
+
+**Módulos de Nest**
+
+- Un módulo por funcionalidad (`<feature>/<feature>.module.ts`) en la raíz de la funcionalidad; es código de framework y no lo importa ninguna capa interna.
+- Los casos de uso son clases planas: el módulo los construye con `useFactory` e `inject`. Los puertos se inyectan con un token `Symbol` que vive junto al puerto en `domain/` (p. ej. `PRODUCT_REPOSITORY`).
+- Un módulo exporta **puertos**, nunca adaptadores. Otra funcionalidad que necesite leer productos importa `ProductModule` y pide `PRODUCT_REPOSITORY`.
+- `AppModule` solo importa módulos y declara los providers globales.
+
+**Cómo añadir un caso de uso:** puerto en `<feature>/domain/` si hace falta, clase en `<feature>/application/` con su spec y un fake en memoria, `useFactory` en el módulo y, si es HTTP, método en el controlador de `<feature>/interfaces/`.
+
+**Cómo añadir una funcionalidad:** carpeta `src/<feature>/` con las cuatro capas que necesite y su módulo, importado en `AppModule`. Las zonas de ESLint la recogen solas al existir la carpeta.
 
 ## ROP
 
@@ -48,5 +70,7 @@ async execute(input: In): Promise<Result<Out, DomainError>> {
 | `application/`           | Casos de uso con _fakes_ en memoria de los puertos |
 | `infrastructure/` (HTTP) | Adaptadores con HTTP simulado                      |
 | `interfaces/`            | `@nestjs/testing` + supertest                      |
+
+El cableado de los módulos lo cubre `test/http/app.module.spec.ts`: `AppModule` real con Prisma y el repositorio sustituidos por fakes; al añadir una funcionalidad, una prueba que la sirva por HTTP ahí.
 
 Cobertura mínima 85 % (lines, statements, functions, branches).
