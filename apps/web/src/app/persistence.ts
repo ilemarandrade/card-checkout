@@ -5,6 +5,11 @@ import {
   resetCheckout,
   type CheckoutState,
 } from '@/checkout/store/checkout.slice';
+import {
+  resetTransaction,
+  transactionReducer,
+  type TransactionState,
+} from '@/transaction/store/transaction.slice';
 
 import type { RootState } from './store';
 
@@ -22,15 +27,21 @@ const WHITELIST = [
   'idempotencyKey',
 ] as const satisfies ReadonlyArray<keyof CheckoutState>;
 
+const TRANSACTION_WHITELIST = ['id', 'status', 'reference'] as const satisfies ReadonlyArray<
+  keyof TransactionState
+>;
+
 type PersistedCheckout = Pick<CheckoutState, (typeof WHITELIST)[number]>;
+type PersistedTransaction = Pick<TransactionState, (typeof TRANSACTION_WHITELIST)[number]>;
 
 export interface PersistableState {
   checkout: PersistedCheckout;
+  transaction: PersistedTransaction;
 }
 
 /** Explicit whitelist: card number, CVC and expiry are never part of the state, and neither are config or statuses. */
 export function selectPersistable(state: RootState): PersistableState {
-  const { checkout } = state;
+  const { checkout, transaction } = state;
   return {
     checkout: {
       step: checkout.step,
@@ -41,6 +52,11 @@ export function selectPersistable(state: RootState): PersistableState {
       cardMeta: checkout.cardMeta,
       acceptance: checkout.acceptance,
       idempotencyKey: checkout.idempotencyKey,
+    },
+    transaction: {
+      id: transaction.id,
+      status: transaction.status,
+      reference: transaction.reference,
     },
   };
 }
@@ -69,8 +85,19 @@ export function loadPersistedState(
     const picked = Object.fromEntries(
       WHITELIST.filter((key) => key in stored).map((key) => [key, stored[key]]),
     );
+    const storedTransaction = isRecord(parsed.state.transaction) ? parsed.state.transaction : {};
+    const pickedTransaction = Object.fromEntries(
+      TRANSACTION_WHITELIST.filter((key) => key in storedTransaction).map((key) => [
+        key,
+        storedTransaction[key],
+      ]),
+    );
     return {
       checkout: { ...checkoutReducer(undefined, { type: '@@persistence/init' }), ...picked },
+      transaction: {
+        ...transactionReducer(undefined, { type: '@@persistence/init' }),
+        ...pickedTransaction,
+      },
     };
   } catch {
     try {
@@ -82,14 +109,15 @@ export function loadPersistedState(
   }
 }
 
-/** Saves the whitelist after every `checkout/*` action; `resetCheckout` clears the key. */
+/** Saves the whitelist after every `checkout/*` or `transaction/*` action; the resets clear the key. */
 export function createPersistenceMiddleware(storage: Storage = localStorage) {
   const listener = createListenerMiddleware();
   listener.startListening({
-    predicate: (action: UnknownAction) => action.type.startsWith('checkout/'),
+    predicate: (action: UnknownAction) =>
+      action.type.startsWith('checkout/') || action.type.startsWith('transaction/'),
     effect: (action, api) => {
       try {
-        if (resetCheckout.match(action)) {
+        if (resetCheckout.match(action) || resetTransaction.match(action)) {
           storage.removeItem(STORAGE_KEY);
           return;
         }
