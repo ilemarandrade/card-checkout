@@ -131,6 +131,10 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 - **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
 - Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
 
+### Configuración del pago
+
+`GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
+
 <!-- gen:endpoints -->
 
 🚧 Próximamente · Etapa S1
