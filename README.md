@@ -196,6 +196,8 @@ flowchart LR
 | `infrastructure` | `domain`, `application` | `interfaces`                              |
 | `interfaces`     | `domain`, `application` | `infrastructure`                          |
 
+Cada funcionalidad de la API tiene su carpeta en `apps/api/src/` (`product`, `checkout`, `payment`, `transaction`, `customer`, `delivery` y `shared`) y dentro lleva las capas del diagrama; no todas tienen las cuatro (`checkout` solo `application` e `interfaces`, `payment` solo `domain` e `infrastructure`). El front sigue el mismo criterio en `apps/web/src/` con `catalog`, `checkout`, `transaction`, `shared` y `app` (store, rutas y persistencia).
+
 Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). 🚧 Los diagramas de despliegue llegan con la Etapa S0.
 
 ## 🗄️ Modelo de datos
@@ -264,7 +266,7 @@ erDiagram
 
 ## 💳 Flujo de pago
 
-Así será el cobro de punta a punta (🚧 se implementa entre las etapas S2 y S4):
+Así es el cobro de punta a punta:
 
 ```mermaid
 sequenceDiagram
@@ -283,22 +285,61 @@ sequenceDiagram
   A-->>W: Resultado final (y stock actualizado)
 ```
 
-> 💡 **Decisión:** el stock se **reserva** al crear la transacción y se libera si el pago falla, en vez de descontarse al final. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad.
-
 ### 🛍️ Pantalla 1: productos
 
 La ruta `/` lista el catálogo real de la API en un grid (1 columna en móvil, 2 desde `tablet`). Muestra el stock de cada producto ("10 disponibles", "Últimas 2 unidades", "Agotado"), pagina con "Ver más productos" y trae estados de carga, error con "Reintentar" y lista vacía. El botón de pago aún no hace nada: llega con el modal de la etapa S2. Las 20 imágenes del seed viven en `apps/web/public/images/products/` (1x y 2x en WebP, menos de 200 KB cada una) y son de relleno; sus fuentes están en `SOURCES.md`.
 
+### 💳 Pantalla 2: tarjeta y entrega
+
+"Pagar con tarjeta de crédito" abre un modal desde abajo, "Paso 1 de 2 · Pago y entrega". Pide número (con el logo VISA o Mastercard y validación Luhn), nombre en la tarjeta, vencimiento `MM/AA`, CVC, cuotas (1, 3, 6 o 12), y nombre, correo, celular, dirección, ciudad y departamento. Antes de seguir hay que aceptar los términos y el tratamiento de datos, con los enlaces que entrega el proveedor de pagos. Los errores salen junto a cada campo ("Revisa el número de la tarjeta.", "La tarjeta está vencida.").
+
+Al pulsar "Continuar al resumen" ("Validando tarjeta…" mientras espera), el navegador tokeniza la tarjeta directamente con el proveedor de pagos ([ADR 0003](docs/adr/0003-card-tokenization-in-browser.md)). Si falla, aparece "No pudimos validar tu tarjeta." y el botón pasa a "Reintentar". En `localStorage` (clave `cc:checkout:v1`) solo se guardan el token, la marca, los últimos 4 dígitos y los datos de entrega; el número, el CVC y el vencimiento nunca se guardan ni llegan a la API.
+
+### 🧾 Pantalla 3: resumen
+
+Un panel sobre el producto atenuado, "Paso 2 de 2 · Resumen", con el detalle del pago: producto × cantidad, tarifa base ($ 3.000), tarifa de envío ($ 10.000) y total. Muestra la tarjeta (•••• y los últimos 4) y la dirección, cada una con "Editar datos", que vuelve al modal sin perder lo escrito. El botón "Pagar $ …" cambia a "Procesando pago…" mientras se crea la transacción.
+
+El pago es idempotente: cada intento lleva un `Idempotency-Key` (UUID) que se conserva ante errores reintentables, así que un reintento nunca cobra dos veces. Si el stock se acabó, vuelve al producto con el aviso "No hay stock suficiente".
+
+### ✅ Pantalla 4: resultado
+
+Consulta el estado cada 2 s, hasta 60 s ("Estamos confirmando tu pago"). Según el estado final muestra:
+
+- **Aprobado:** "¡Pago aprobado!", con referencia, monto y fecha.
+- **Rechazado o anulado:** "Pago rechazado" con el motivo, y las opciones "Volver al producto" y "Usar otra tarjeta".
+- **Error:** "No pudimos procesar el pago".
+- **Pendiente tras 60 s:** "Pago en verificación", con la referencia para consultarla después; el conciliador del backend lo resuelve ([ADR 0004](docs/adr/0004-reconciliation-instead-of-webhook.md)).
+
+Si se refresca la página con el pago `PENDING`, la consulta se reanuda desde el id guardado.
+
+### 🔁 Pantalla 5: vuelta al producto
+
+"Volver al producto" vacía el checkout, recarga la primera página del catálogo para mostrar el stock actualizado y, si el pago fue aprobado, muestra el aviso "Compra confirmada. El stock ya se actualizó."
+
+### 📦 Reserva de stock
+
+El stock se **reserva** al crear la transacción con una sola sentencia atómica (`UPDATE … WHERE stock >= q`) y se devuelve si el pago termina rechazado, anulado o con error. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad. Detalle en el [ADR 0001](docs/adr/0001-stock-reservation.md).
+
 ## 🧭 Decisiones
 
-| Decisión                                                                                                             | Dónde                                                               |
+Decisiones de arquitectura (cada ADR tiene contexto, decisión, alternativas y consecuencias):
+
+- [ADR 0001](docs/adr/0001-stock-reservation.md): el stock se reserva al crear la transacción y se libera si el pago falla.
+- [ADR 0002](docs/adr/0002-cloudfront-in-front-of-alb.md): CloudFront delante del ALB, con HTTPS sin dominio y un solo origen.
+- [ADR 0003](docs/adr/0003-card-tokenization-in-browser.md): la tarjeta se tokeniza en el navegador; la API solo recibe el token.
+- [ADR 0004](docs/adr/0004-reconciliation-instead-of-webhook.md): polling y conciliador cada 5 min en vez de webhook.
+- [ADR 0005](docs/adr/0005-result-type-for-rop.md): tipo `Result` propio para la programación orientada a rieles.
+- [ADR 0006](docs/adr/0006-qa-environment-off-aws.md): QA fuera de AWS por costo mínimo, con el mismo Dockerfile y Postgres.
+
+Otros documentos:
+
+| Documento                                                                                                            | Dónde                                                               |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| QA fuera de AWS (costo mínimo, mismo Dockerfile y Postgres)                                                          | [ADR 0006](docs/adr/0006-qa-environment-off-aws.md)                 |
 | Diseño completo, rúbrica y alcance                                                                                   | [Diseño](docs/superpowers/specs/2026-12-15-card-checkout-design.md) |
 | Plan por etapas y tareas                                                                                             | [Plan](docs/superpowers/plans/2026-12-15-card-checkout.md)          |
 | Stack: Node 22, pnpm 10, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, Tailwind v4, Jest 29 | [`CLAUDE.md`](CLAUDE.md)                                            |
 
-Versiones estables, fijadas exactas y sin mayores con menos de 12 meses. 🚧 Los ADRs de cada etapa se enlazan aquí a medida que se escriben.
+Versiones estables, fijadas exactas y sin mayores con menos de 12 meses.
 
 ## 🚀 Cómo correr en local
 
@@ -352,14 +393,19 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |    Líneas |      Ramas |  Funciones | Sentencias |
-| --------- | --------: | ---------: | ---------: | ---------: |
-| API       | 99.1 % ✅ | 86.78 % ✅ | 97.71 % ✅ | 98.64 % ✅ |
-| Web       |  100 % ✅ | 97.18 % ✅ |   100 % ✅ | 99.48 % ✅ |
+| Workspace |     Líneas |      Ramas | Funciones | Sentencias |
+| --------- | ---------: | ---------: | --------: | ---------: |
+| API       | 99.15 % ✅ | 86.81 % ✅ | 97.8 % ✅ | 98.71 % ✅ |
+| Web       |   100 % ✅ | 97.18 % ✅ |  100 % ✅ | 99.48 % ✅ |
 
 Umbral mínimo: 85 %.
 
 <!-- /gen:coverage -->
+
+Archivos fuera de la cobertura (se leen de `collectCoverageFrom` en los `jest.config.ts`):
+
+- **API:** `src/main.ts`, `src/cli/**` y los módulos de Nest (`src/**/*.module.ts`).
+- **Web:** `src/main.tsx`, las stories (`src/**/*.stories.tsx`), los `index.ts` de reexportación (`src/**/index.ts`), `src/shared/lib/env/env.ts`, los archivos de tipos (`*.d.ts`) y los `*.spec.ts` y `*.d.ts` de `functions/`.
 
 ## 🔒 Seguridad
 
