@@ -40,7 +40,7 @@ Si la issue cruza áreas, un agente por área y en el orden de `Depende de`. Si 
 ## 2. Rama y estado
 
 1. `git fetch origin`. Rama: `<type>/<n>-<slug>` (el `type` es el prefijo del título).
-2. Si `origin/<rama>` existe, haz checkout, lee `## Progreso` de su PR y continúa desde la primera casilla sin marcar; si `qa` avanzó, `git merge origin/qa` (sin rebase ni force-push). Si no existe, créala desde `origin/qa`; si es una pila, créala desde la rama del padre más profundo y haz `git merge` de las ramas de los demás padres.
+2. Si `origin/<rama>` existe, haz checkout, lee `## Progreso` de su PR y continúa desde la primera casilla sin marcar; si `qa` avanzó, `git merge origin/qa` (sin rebase ni force-push; si el merge deja conflictos en `README.md` dentro de bloques `gen:*`, sigue "Conflictos en archivos generados" de `CLAUDE.md`). Si no existe, créala desde `origin/qa`; si es una pila, créala desde la rama del padre más profundo y haz `git merge` de las ramas de los demás padres.
 3. Etiquetas: pon `claude:in-progress` y quita `claude:ready`.
 
 ## 3. Delegar en el agente

@@ -309,5 +309,5 @@ El desarrollo se hace con agentes de IA, pero con reglas que se pueden auditar:
 ### 🤖 Cómo se mantiene este README
 
 - ✍️ La **narrativa** la actualiza quien implementa cada issue cuando cambia algo visible.
-- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`.
+- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
 - 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria. Solo el avance por etapa queda fuera del chequeo, porque depende del estado de GitHub.
