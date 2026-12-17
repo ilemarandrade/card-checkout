@@ -288,7 +288,7 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 | Workspace |   Líneas |      Ramas | Funciones | Sentencias |
 | --------- | -------: | ---------: | --------: | ---------: |
 | API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 96.19 % ✅ |  100 % ✅ | 99.41 % ✅ |
+| Web       | 100 % ✅ | 96.56 % ✅ |  100 % ✅ | 99.35 % ✅ |
 
 Umbral mínimo: 85 %.
 
