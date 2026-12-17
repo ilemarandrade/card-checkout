@@ -8,6 +8,7 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   corsOrigin: string;
+  trustProxyHops: number;
   baseFeeInCents: number;
   deliveryFeeInCents: number;
   paymentProvider: {
@@ -26,6 +27,7 @@ const envSchema = z.object({
   PORT: int.default(3000),
   DATABASE_URL: required,
   CORS_ORIGIN: required,
+  TRUST_PROXY_HOPS: int.default(1),
   BASE_FEE_IN_CENTS: int.default(300000),
   DELIVERY_FEE_IN_CENTS: int.default(1000000),
   PAYMENT_PROVIDER_API_URL: required,
@@ -55,6 +57,7 @@ export function parseEnv(raw: NodeJS.ProcessEnv): AppConfig {
     port: env.PORT,
     databaseUrl: env.DATABASE_URL,
     corsOrigin: env.CORS_ORIGIN,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
     baseFeeInCents: env.BASE_FEE_IN_CENTS,
     deliveryFeeInCents: env.DELIVERY_FEE_IN_CENTS,
     paymentProvider: {
