@@ -1,13 +1,20 @@
 export interface SpinnerProps {
   label: string;
+  /** `sm` (20 px) sits inside buttons; `lg` (40 px) is the page-level one. */
+  size?: 'sm' | 'lg';
 }
 
-export function Spinner({ label }: SpinnerProps) {
+const sizeClasses = {
+  sm: 'size-5 border-3',
+  lg: 'size-10 border-4 text-primary-500',
+} as const;
+
+export function Spinner({ label, size = 'sm' }: SpinnerProps) {
   return (
     <span role="status" aria-label={label} className="inline-flex items-center">
       <span
         aria-hidden="true"
-        className="rounded-pill size-5 animate-spin border-2 border-current border-t-transparent motion-reduce:animate-none"
+        className={`rounded-pill animate-spin border-current border-r-transparent motion-reduce:animate-none ${sizeClasses[size]}`}
       />
     </span>
   );
