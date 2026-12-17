@@ -147,7 +147,7 @@ Casos sin código propio:
 
 - **Montos:** centavos COP, enteros (`priceInCents: 18990000` = $ 189.900). Nunca decimales ni strings.
 - **Fechas:** ISO 8601 en UTC con milisegundos (`"2026-12-16T20:15:00.000Z"`). La web convierte a la hora de Colombia al mostrar.
-- **Campos sin valor:** presentes con `null` en los DTOs (`"postalCode": null`). Nunca se omiten ni se mandan como `""`. En `meta`, en cambio, las llaves que no aplican se omiten (`pagination`).
+- **Campos sin valor:** presentes con `null` en los DTOs (`"providerTransactionId": null`). Nunca se omiten ni se mandan como `""`. En `meta`, en cambio, las llaves que no aplican se omiten (`pagination`).
 - **Listas vacías:** `[]`, nunca `null`.
 - **Ids:** UUID en string. Un id con formato inválido responde 400 `VALIDATION` antes de llegar a la base de datos.
 

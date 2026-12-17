@@ -2,7 +2,7 @@
 
 > **Para agentes:** SUB-SKILL REQUERIDA: usar superpowers:subagent-driven-development o superpowers:executing-plans para implementar este plan tarea por tarea. Los pasos usan checkboxes (`- [ ]`).
 
-**Objetivo:** una SPA móvil (React + Redux) y una API (Nest, hexagonal + ROP) que cobran un producto con tarjeta en el sandbox de un proveedor de pagos, desplegadas en AWS con más de 80 % de cobertura.
+**Objetivo:** una SPA móvil (React + Redux) y una API (Nest, hexagonal + ROP) que cobran un producto con tarjeta en el sandbox de un proveedor de pagos, desplegadas en AWS con cobertura ≥ 85 % (el enunciado pide más de 80 %).
 
 **Arquitectura:** monorepo con pnpm 10 workspaces (`apps/api`, `apps/web`, `infra`, `scripts/*`). En el backend, cada funcionalidad tiene sus capas hexagonales (#108): el núcleo `domain` es puro, `application` contiene casos de uso que devuelven `Result` y los adaptadores (Prisma, HTTP del proveedor y Nest) quedan en los bordes. El frontend usa diseño atómico sobre tokens CSS, con Redux Toolkit y persistencia segura en `localStorage`. CloudFront sirve el frontend desde S3 y enruta `/api/*` a un ALB que apunta a ECS Fargate, con RDS PostgreSQL detrás.
 
@@ -14,7 +14,8 @@
 
 Este plan se escribió el 2026-12-15 y se alineó con lo construido y decidido hasta S1. **Lo que ya está en `qa` manda sobre el texto:** si una tarea no coincide con el código, se sigue el código y se corrige el plan en una issue.
 
-- **Hecho (S0 y S1, en `qa` o con PR abierto):** tareas 1–7, 14, 16, 22, 28, 29, 30 y las partes de S1 de las tareas 9, 12, 17, 18, 20 y 21. Sus rutas se actualizaron a la estructura vigente, pero quedan como registro: no se reimplementan.
+- **Hecho (S0 y S1, en `qa` o con PR abierto):** tareas 1–5, 14, 22, 28, 29 y 30. No se reimplementan.
+- **Parciales:** tareas 6, 7, 9, 12, 16, 17, 18, 20 y 21. Lo de S1 (producto, catálogo y pantalla 1) está hecho; lo de transacción, cliente, entrega, pago, formularios y pantallas 2–4 falta. La nota de cada tarea dice qué parte queda.
 - **Estructura de la API:** una carpeta por funcionalidad con las capas dentro, `apps/api/src/<funcionalidad>/{domain,application,infrastructure,interfaces}/` y `<funcionalidad>.module.ts`, más `apps/api/src/shared/` (spec §5.1 y `apps/api/CLAUDE.md`). Los archivos van directo en cada capa, sin subcarpetas `entities/` ni `ports/`. Los fakes en memoria viven en `apps/api/test/fakes/`.
 - **Estructura de la web:** `shared/ui/{atoms,molecules,templates}`, `shared/lib/<util>/`, `shared/api/` y, por dominio, `<dominio>/{api,store,components,screens}` (spec §6.2). No hay `src/components/` global.
 - **Comandos:** `pnpm <script>` en la raíz y `pnpm --filter <api|web|infra> <script>` por paquete.
@@ -77,7 +78,7 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 **Interfaces:**
 
-- Produce: scripts raíz `lint`, `format`, `typecheck`, `test` y `test:cov` que delegan a los workspaces (hoy `pnpm -r --if-present <x>`).
+- Produce: scripts raíz `lint`, `format`, `typecheck`, `test` y `test:cov` que delegan a los workspaces (hoy `pnpm -r --if-present run <x>`).
 
 - [ ] **Paso 1:** `git add --renormalize .` después de crear `.gitattributes`, para normalizar los finales de línea.
 - [ ] **Paso 2:** verificar commitlint. `echo "bad message" | pnpm exec commitlint` → código ≠ 0; `echo "chore(repo): set up tooling" | pnpm exec commitlint` → código 0.
@@ -484,7 +485,7 @@ Recursos (según §7 del spec):
   - (Integración) `resolveIfPending(id, 'DECLINED')` dos veces concurrentes con `Promise.all` → `[true, false]` en cualquier orden.
 - [ ] **Paso 2:** `pnpm --filter api exec prisma migrate dev --name <cambio>` (con `docker compose up -d`); `pnpm --filter api test` → FAIL.
 - [ ] **Paso 3:** implementar. **Paso 4:** `pnpm --filter api test:cov` y `pnpm --filter api test:int` → PASS.
-- [ ] **Paso 5:** activar en el Dockerfile de la tarea 22 el `CMD` con migrate y seed.
+- [x] **Paso 5:** migrate y seed al arrancar el contenedor (hecho en #77: `ENTRYPOINT ["/entrypoint.sh"]`).
 - [ ] **Paso 6:** commit `feat(api): add prisma schema, seed and repository adapters`.
 
 ### Tarea 8: Adaptador del proveedor de pagos
@@ -655,7 +656,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 `details.transactionId`, si existe, se expone en `data.transactionId` del sobre.
 
-- Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` se normaliza quitando espacios y cumple `^3\d{9}$` (celular colombiano, spec §6.7); `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen `MaxLength(120)` y un trim.
+- Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` se normaliza quitando espacios y cumple `^3\d{9}$` (celular colombiano, spec §6.7); `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen trim, `MinLength(2)` y `MaxLength(120)` (`cardHolder`, si se envía, `MaxLength(60)`), igual que las reglas del front (spec §6.7).
 - Swagger: cada operación declara **todas** sus respuestas con `examples` con nombre según §5.6 del spec (los objetos de ejemplo viven en `swagger-examples.ts`); headers `Idempotency-Key`, `Retry-After` y `X-RateLimit-*`; tags; `operationId` = `<Tag>_<accion>`; la descripción general con el flujo y el diagrama de estados.
 
 - [ ] **Paso 1: tests que fallan (uno por fila de la tabla y por caso borde).**
@@ -833,9 +834,10 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
   - "Solo aceptamos VISA y Mastercard"
   - "La tarjeta está vencida."
   - "El CVC tiene 3 o 4 dígitos."
-  - "Campo obligatorio"
+  - "Campo obligatorio" (vacío o con menos caracteres que el mínimo)
   - "Email inválido"
   - "Celular inválido"
+  - Los tres últimos no están en el artifact: son textos decididos en spec §6.7.
 - Cuotas: `<select>` con 1, 3, 6 y 12; ayuda "Elige 1, 3, 6 o 12 cuotas.".
 - Si la tokenización falla: alerta "No pudimos validar tu tarjeta." y el botón pasa a "Reintentar". Mientras tokeniza, campos deshabilitados y botón "Validando tarjeta…".
 - `PaymentModal({ open, onClose, onSubmit })`: bottom sheet "Paso 1 de 2", `role="dialog"`, `aria-modal`, foco atrapado con `useFocusTrap` (Tab cíclico, Esc cierra, el foco vuelve al disparador); contiene `CardForm`, `DeliveryForm` y el checkbox de términos con los enlaces de `acceptance` (abren en otra pestaña con `rel="noopener noreferrer"`).

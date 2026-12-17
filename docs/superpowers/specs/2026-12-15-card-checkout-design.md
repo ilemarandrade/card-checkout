@@ -286,7 +286,7 @@ La fuente visual de cada pantalla y sus estados es el artifact de Vistas (`proje
 
 ### 6.7 Formularios y modal (decisiones del owner, 2026-12-17)
 
-- **Formularios:** `react-hook-form` 7.93.0 con `@hookform/resolvers` 5.9.2 y `zod` 4.6.7 (la misma versión que la API). Los esquemas zod viven en `checkout/` y reutilizan las utilidades de `shared/lib` (Luhn, marca, vencimiento). El número y el CVC solo existen en el estado del formulario y se descartan al tokenizar.
+- **Formularios:** `react-hook-form` 7.93.0 con `@hookform/resolvers` 5.9.2 y `zod` 4.6.7 (la misma versión que la API). Los esquemas zod viven en `checkout/` y reutilizan las utilidades de `shared/lib` (Luhn, marca, vencimiento, celular). El número y el CVC solo existen en el estado del formulario y se descartan al tokenizar.
 - **Modal:** hook propio `useFocusTrap` en `shared/lib` (Tab cíclico dentro del modal, Esc cierra, el foco vuelve al botón que lo abrió). Sin dependencia.
 - **Reglas de validación:**
 
@@ -303,7 +303,7 @@ La fuente visual de cada pantalla y sus estados es el artifact de Vistas (`proje
   | Dirección, Ciudad, Departamento | Texto libre, 2–120 caracteres                                                      |
   | Términos                        | Casilla obligatoria                                                                |
 
-- **Mensajes** (los del artifact de Vistas): "Revisa el número de la tarjeta.", "Solo aceptamos VISA y Mastercard", "La tarjeta está vencida.", "El CVC tiene 3 o 4 dígitos." y, si falla la tokenización, la alerta "No pudimos validar tu tarjeta." con el botón "Reintentar". La ayuda de cuotas dice "Elige 1, 3, 6 o 12 cuotas.".
+- **Mensajes** (los del artifact de Vistas): "Revisa el número de la tarjeta.", "Solo aceptamos VISA y Mastercard", "La tarjeta está vencida.", "El CVC tiene 3 o 4 dígitos." y, si falla la tokenización, la alerta "No pudimos validar tu tarjeta." con el botón "Reintentar". La ayuda de cuotas dice "Elige 1, 3, 6 o 12 cuotas.". Los mensajes que el artifact no muestra quedan decididos así: "Campo obligatorio" (vacío o bajo el mínimo de caracteres; el máximo lo impone `maxLength` en el input), "Email inválido" y "Celular inválido". La API valida las mismas longitudes (2–120; nombre en la tarjeta, 2–60).
 
 ## 7. Infraestructura (`infra/`, AWS CDK en TypeScript)
 
@@ -435,7 +435,7 @@ Script de Node sin LLM: **mismo estado del repo y del despliegue → mismo resul
 | Nombre prohibido     | Búsqueda sin distinguir mayúsculas en archivos versionados, `git log --all -p`, mensajes, nombres de ramas y nombre del remoto                                                 |
 | Sin secretos         | gitleaks + patrones de llaves del proveedor en el historial                                                                                                                    |
 | README               | Encabezados obligatorios presentes, URLs válidas, tabla de cobertura que coincide con `coverage-summary.json`                                                                  |
-| Cobertura            | `apps/*/coverage/coverage-summary.json` ≥ 80 en lines, statements, functions y branches                                                                                        |
+| Cobertura            | `apps/*/coverage/coverage-summary.json` ≥ 85 en lines, statements, functions y branches                                                                                        |
 | Stack                | `react`, `@reduxjs/toolkit`, `@nestjs/core` y `jest` en los package.json; sin otros frameworks prohibidos                                                                      |
 | Hexagonal            | Ningún import de `@nestjs`, `@prisma` ni `infrastructure` desde `domain/` o `application/`                                                                                     |
 | ROP                  | Todos los `src/*/application/*.use-case.ts` exportan una función o clase que retorna `Result` (análisis con el compilador de TS) y no hay `throw` en `domain` ni `application` |
