@@ -17,12 +17,18 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 
 ## Pilas de PR
 
-Para issues encadenadas, cuando la dependencia directa tiene un PR abierto con verificaciones en verde:
+Para issues encadenadas, una dependencia sin fusionar no frena el trabajo si es un **padre apilable**: su issue tiene `claude:pr-open` o `claude:stacked` y los checks de su PR están en verde. Basta **un** padre no apilable (en curso, sin PR o con checks en rojo) para que la issue espere.
 
-- Profundidad máxima 1: la hija sale de la rama del padre (que va a `qa`), nunca de otra hija.
-- Rama hija `<type>/<n>-<slug>` desde la rama del padre; PR **borrador** con base en la rama del padre. Su cuerpo lleva `Closes #n` y "Apila sobre #<PR padre>".
-- La hija no pasa a listo ni se fusiona hasta que el padre esté fusionado en `qa`. Entonces: `gh pr edit --base qa`, `git merge origin/qa` y `gh pr ready`.
-- Si el padre cambia, se hace `git merge` de su rama en la hija (sin rebase ni force-push). Si el padre se cierra sin fusionar, la hija pasa a `claude:blocked`.
+- **Profundidad máxima 5** (la fija `max_stack_depth` en `claude-ops/nightly.yml`; si difieren, gana el menor). Profundidad de la hija = 1 + la mayor profundidad de sus padres sin fusionar; con todos los padres en `qa`, es 0 y no hay pila. La profundidad de un padre se lee de su PR: "(profundidad N)" en el cuerpo, o 0 si su base es `qa`. Si la hija pasaría de 5, espera como una dependencia sin fusionar (se informa, no se comenta).
+- **Rama:** `<type>/<n>-<slug>` desde la rama del padre más profundo (empate: el primero de `## Depende de`). Con varios padres, se hace `git merge` de las ramas de los demás.
+- **PR borrador** con base en la rama de ese padre. Su cuerpo lleva `Closes #n` y "Apila sobre #<PR>, #<PR> (profundidad N)".
+- **Al terminar,** la hija queda en borrador con `claude:stacked` (no `claude:pr-open`).
+- **Mantenimiento** de las issues con `claude:stacked`: lo hace el worker nocturno al inicio de cada ejecución (y el owner o una sesión local cuando fusiona un padre), de menor a mayor profundidad, sin rebase ni force-push:
+  - padre fusionado → base al padre sin fusionar más profundo, o a `qa` si no queda ninguno (`gh pr edit --base`), y `git merge origin/qa`;
+  - padre con commits nuevos → `git merge` de su rama;
+  - sin padres pendientes y en verde → `gh pr ready`, quitar `claude:stacked` y poner `claude:pr-open`;
+  - padre cerrado sin fusionar o conflicto de merge → `claude:blocked` con un comentario.
+- **El owner fusiona de abajo hacia arriba:** menor profundidad primero.
 
 ## Reglas globales
 
