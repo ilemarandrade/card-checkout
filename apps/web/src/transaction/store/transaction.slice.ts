@@ -7,7 +7,14 @@ import {
 
 import type { RootState } from '@/app/store';
 import { selectProductById } from '@/catalog';
-import { clearIdempotencyKey, goToStep, selectCheckout, setIdempotencyKey } from '@/checkout';
+import {
+  clearIdempotencyKey,
+  goToStep,
+  resetCheckout,
+  selectCheckout,
+  selectCheckoutConfig,
+  setIdempotencyKey,
+} from '@/checkout';
 import { ApiError, type SerializedApiError } from '@/shared/api/api-error';
 import { newUuid } from '@/shared/lib/uuid';
 
@@ -65,6 +72,9 @@ const transactionSlice = createSlice({
       state.error = payload;
     },
     resetTransaction: () => initialState,
+  },
+  extraReducers: (builder) => {
+    builder.addCase(resetCheckout, () => initialState);
   },
 });
 
@@ -153,10 +163,10 @@ export const selectTransaction = (state: RootState): TransactionState => state.t
 
 /** Card saved, product and config known, and no payment in flight. */
 export function selectCanPay(state: RootState): boolean {
-  const { productId, cardMeta, config } = state.checkout;
+  const { productId, cardMeta } = selectCheckout(state);
   return (
     cardMeta !== null &&
-    config !== null &&
+    selectCheckoutConfig(state) !== null &&
     productId !== null &&
     selectProductById(state, productId) !== undefined &&
     !state.transaction.submitting
