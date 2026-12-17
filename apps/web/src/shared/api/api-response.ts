@@ -17,4 +17,5 @@ export interface ApiResponse<T> {
 /** `data` of an error envelope (or null). */
 export interface ApiErrorDetails {
   errors?: { field: string; message: string }[];
+  transactionId?: string;
 }

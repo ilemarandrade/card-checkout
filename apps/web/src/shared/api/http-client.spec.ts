@@ -87,6 +87,22 @@ describe('createHttpClient', () => {
     expect((await failure(client.get('/x'))).errors).toEqual(errors);
   });
 
+  it('keeps data.transactionId when the error envelope carries one', async () => {
+    const body = {
+      ...errorEnvelope(502, 'PAYMENT_PROVIDER_UNAVAILABLE', 'No disponible.'),
+      data: { transactionId: 'tx-1' },
+    };
+    const client = clientWith((c) => respond(c, 502, body));
+    expect((await failure(client.get('/x'))).transactionId).toBe('tx-1');
+  });
+
+  it('leaves transactionId null otherwise', async () => {
+    const client = clientWith((c) =>
+      respond(c, 404, errorEnvelope(404, 'NOT_FOUND', 'No existe.')),
+    );
+    expect((await failure(client.get('/x'))).transactionId).toBeNull();
+  });
+
   it('answers UNKNOWN for an HTML error body, using the response trace header', async () => {
     const client = clientWith((c) =>
       respond(c, 502, '<html>Bad gateway</html>', { 'x-trace-id': 'from-proxy' }),

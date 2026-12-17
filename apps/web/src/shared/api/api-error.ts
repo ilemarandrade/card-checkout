@@ -18,6 +18,8 @@ export class ApiError extends Error {
     readonly code: string,
     readonly traceId: string | null,
     readonly errors: FieldError[] = [],
+    /** `data.transactionId` of the envelope, when the API sends one (never serialized into Redux). */
+    readonly transactionId: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
