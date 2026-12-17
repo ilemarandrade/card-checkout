@@ -9,6 +9,7 @@ export interface CardNumberFieldProps {
   /** Digits only. */
   value: string;
   onChange: (digits: string) => void;
+  onBlur?: () => void;
   error?: string;
   disabled?: boolean;
 }
@@ -18,6 +19,7 @@ const MAX_DIGITS = 19;
 export function CardNumberField({
   value,
   onChange,
+  onBlur,
   error,
   disabled = false,
 }: CardNumberFieldProps) {
@@ -38,6 +40,7 @@ export function CardNumberField({
             withBrand
             value={formatCardNumber(value)}
             onChange={handleChange}
+            onBlur={onBlur}
             disabled={disabled}
             inputMode="numeric"
             autoComplete="cc-number"

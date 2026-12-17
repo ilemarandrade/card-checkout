@@ -9,6 +9,8 @@ export interface ExpiryCvcRowProps {
   cvc: string;
   onExpiryChange: (expiry: string) => void;
   onCvcChange: (cvc: string) => void;
+  onExpiryBlur?: () => void;
+  onCvcBlur?: () => void;
   errors?: { expiry?: string; cvc?: string };
   disabled?: boolean;
 }
@@ -27,6 +29,8 @@ export function ExpiryCvcRow({
   cvc,
   onExpiryChange,
   onCvcChange,
+  onExpiryBlur,
+  onCvcBlur,
   errors,
   disabled = false,
 }: ExpiryCvcRowProps) {
@@ -43,6 +47,7 @@ export function ExpiryCvcRow({
         <Input
           value={maskExpiry(expiry)}
           onChange={handleExpiry}
+          onBlur={onExpiryBlur}
           disabled={disabled}
           inputMode="numeric"
           autoComplete="cc-exp"
@@ -54,6 +59,7 @@ export function ExpiryCvcRow({
         <Input
           value={cvc}
           onChange={handleCvc}
+          onBlur={onCvcBlur}
           disabled={disabled}
           inputMode="numeric"
           autoComplete="cc-csc"
