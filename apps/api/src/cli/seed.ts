@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 
-import { resolveDatabaseUrl } from '../infrastructure/config/database-url';
-import { seedProducts } from '../infrastructure/persistence/prisma/seed';
+import { seedProducts } from '../product/infrastructure/seed';
+import { resolveDatabaseUrl } from '../shared/infrastructure/config/database-url';
 
 async function main(): Promise<void> {
   const prisma = new PrismaClient({

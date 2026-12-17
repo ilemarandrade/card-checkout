@@ -2,10 +2,10 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
 import { createTestApp } from './create-test-app';
-import { GetProductStock } from '../../src/application/use-cases/get-product-stock.use-case';
-import { GetProduct } from '../../src/application/use-cases/get-product.use-case';
-import { ListProducts } from '../../src/application/use-cases/list-products.use-case';
-import { ProductsController } from '../../src/interfaces/http/products.controller';
+import { GetProductStock } from '../../src/product/application/get-product-stock.use-case';
+import { GetProduct } from '../../src/product/application/get-product.use-case';
+import { ListProducts } from '../../src/product/application/list-products.use-case';
+import { ProductsController } from '../../src/product/interfaces/products.controller';
 import { InMemoryProductRepository } from '../fakes/in-memory-product.repository';
 import { makeProduct } from '../fakes/product-fixtures';
 

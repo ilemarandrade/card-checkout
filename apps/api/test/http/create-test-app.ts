@@ -4,10 +4,10 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
-import { AppConfig } from '../../src/infrastructure/config/env';
-import { configureHttpApp } from '../../src/interfaces/http/configure-http-app';
-import { HealthController } from '../../src/interfaces/http/health.controller';
-import { JsonLogger } from '../../src/interfaces/http/logging/json-logger';
+import { AppConfig } from '../../src/shared/infrastructure/config/env';
+import { configureHttpApp } from '../../src/shared/interfaces/http/configure-http-app';
+import { HealthController } from '../../src/shared/interfaces/http/health.controller';
+import { JsonLogger } from '../../src/shared/interfaces/http/logging/json-logger';
 
 export const TEST_CORS_ORIGIN = 'http://localhost:5173';
 
