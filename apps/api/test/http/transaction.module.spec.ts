@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../../src/shared/infrastructure/persistence/prisma.service';
 import { CreateTransaction } from '../../src/transaction/application/create-transaction.use-case';
+import { GetTransactionStatus } from '../../src/transaction/application/get-transaction-status.use-case';
 import { TransactionModule } from '../../src/transaction/transaction.module';
 
 const ENV = {
@@ -30,7 +31,11 @@ describe('TransactionModule', () => {
       .useValue({ $connect: jest.fn(), $disconnect: jest.fn() })
       .compile();
     expect(moduleRef.get(CreateTransaction, { strict: false })).toBeInstanceOf(CreateTransaction);
+    expect(moduleRef.get(GetTransactionStatus, { strict: false })).toBeInstanceOf(
+      GetTransactionStatus,
+    );
     const exported = Reflect.getMetadata('exports', TransactionModule) as unknown[];
     expect(exported).toContain(CreateTransaction);
+    expect(exported).toContain(GetTransactionStatus);
   });
 });

@@ -110,6 +110,8 @@ const transactionView = {
 export const transactionExamples = {
   created: transactionView,
   replayed: transactionView,
+  pending: transactionView,
+  approved: { ...transactionView, status: 'APPROVED' },
 };
 
 const VALIDATION_MESSAGE = 'La solicitud tiene datos inválidos.';
@@ -150,6 +152,16 @@ export const transactionErrorExamples = {
     },
   },
   productNotFound: { code: 'PRODUCT_NOT_FOUND', message: 'El producto no existe.' },
+  invalidId: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: { errors: [{ field: 'id', message: 'id debe ser un UUID' }] },
+  },
+  transactionNotFound: {
+    code: 'TRANSACTION_NOT_FOUND',
+    message: 'La transacción no existe.',
+    data: { transactionId: transactionView.id },
+  },
   outOfStock: {
     code: 'OUT_OF_STOCK',
     message: 'No hay stock suficiente para esta compra.',
@@ -174,4 +186,36 @@ export const transactionErrorExamples = {
     message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
     data: { transactionId: transactionView.id },
   },
+} satisfies Record<string, ErrorExample>;
+
+/** Data examples for `GET /customers/:id` (email masked, phone reduced to its last 4 digits). */
+export const customerExamples = {
+  customer: {
+    id: transactionView.customerId,
+    fullName: 'Ana Pérez',
+    email: 'a**@mail.com',
+    phoneLast4: '4567',
+  },
+};
+
+export const customerErrorExamples = {
+  invalidId: transactionErrorExamples.invalidId,
+  customerNotFound: { code: 'CUSTOMER_NOT_FOUND', message: 'El cliente no existe.' },
+} satisfies Record<string, ErrorExample>;
+
+/** Data examples for `GET /deliveries/:id`. */
+export const deliveryExamples = {
+  delivery: {
+    id: transactionView.deliveryId,
+    transactionId: transactionView.id,
+    addressLine: 'Calle 1 # 2-3',
+    city: 'Bogotá',
+    region: 'Cundinamarca',
+    status: 'PENDING',
+  },
+};
+
+export const deliveryErrorExamples = {
+  invalidId: transactionErrorExamples.invalidId,
+  deliveryNotFound: { code: 'DELIVERY_NOT_FOUND', message: 'La entrega no existe.' },
 } satisfies Record<string, ErrorExample>;
