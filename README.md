@@ -49,7 +49,7 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 - 📱 Mobile first, desde 320 px (referencia iPhone SE, 375×667).
 - 💰 Montos en **centavos COP** (`number` entero).
 - 🔐 El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`.
-- 🧾 Errores HTTP como Problem Details (RFC 9457).
+- 🧾 Respuestas HTTP con un sobre único `{ status, meta, code, message, data }`: ver [convenciones de la API](docs/api/conventions.md).
 
 Documentos de diseño: [diseño general](docs/superpowers/specs/2026-12-15-card-checkout-design.md) · [plan](docs/superpowers/plans/2026-12-15-card-checkout.md) · [README automatizado](docs/superpowers/specs/2026-12-16-readme-automation-design.md).
 
@@ -69,16 +69,21 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `█░░░░░░░░░` 2/32 issues cerradas
+**Avance general:** `██░░░░░░░░` 14/87 issues cerradas
 
-| Etapa                               | Estado | Avance            |
-| ----------------------------------- | :----: | ----------------- |
-| S0 Fundación y despliegue esqueleto |   🔵   | `█░░░░░░░░░` 2/31 |
-| S1 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1  |
-| S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S5 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
+| Etapa                               | Estado | Avance             |
+| ----------------------------------- | :----: | ------------------ |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 14/41 |
+| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/15  |
+| S2 Datos de pago y entrega          |   🔵   | `░░░░░░░░░░` 0/14  |
+| <<<<<<< HEAD                        |
+| S3 Pago                             |   🚧   | `░░░░░░░░░░` 0/9   |
+| =======                             |
+| S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
+
+> > > > > > > b8197100b519e557fa72f200579a9555f79d5f5c
+> > > > > > > | S4 Resultado y conciliación | 🚧 | `░░░░░░░░░░` 0/7 |
+> > > > > > > | S5 Calidad y entrega | 🚧 | `░░░░░░░░░░` 0/1 |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
@@ -95,9 +100,45 @@ QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/000
 
 ## 📚 Swagger
 
-🚧 Próximamente · Etapa S1
+La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
+
+### 🧾 Sobre de respuesta
+
+Toda respuesta, de éxito o de error (incluidos `/api/health`, las rutas inexistentes, el 429 y el 500), es JSON con este cuerpo:
+
+```json
+{
+  "status": 200,
+  "meta": { "traceId": "6f1c2a9e-3b7d-4e2a-9c1f-8a0b5d7e4c21" },
+  "code": "OK",
+  "message": "Solicitud ejecutada correctamente.",
+  "data": { "status": "ok" }
+}
+```
+
+- El cliente decide con `status` y `code`; `message` está en español y es solo para mostrar. Las listas paginadas agregan `meta.pagination`.
+- **`traceId`:** si la petición trae `X-Trace-Id` con un UUID válido se respeta; si no, la API genera uno. Viaja en el header `X-Trace-Id`, en `meta.traceId` y en cada línea de log de esa petición.
+- **Logs:** una línea JSON por evento (`level`, `time`, `traceId`, `message`) y una por petición (`method`, `path` sin query, `status`, `durationMs`). Nunca incluyen cuerpos, datos personales ni datos de tarjeta; el stack solo aparece en el log de un 500.
+- **Seguridad:** Helmet, CORS cerrado a `CORS_ORIGIN`, 60 peticiones por minuto por IP y `trust proxy` con `TRUST_PROXY_HOPS` saltos (1 por defecto).
+
+Catálogo de códigos y reglas completas: [convenciones de la API](docs/api/conventions.md).
 
 ## 🔌 Endpoints
+
+El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`, tags `Products` y `Stock`):
+
+| Método | Ruta                      | Descripción                                           |
+| ------ | ------------------------- | ----------------------------------------------------- |
+| `GET`  | `/api/products`           | Lista paginada del catálogo, ordenada por nombre.     |
+| `GET`  | `/api/products/:id`       | Un producto (`id` UUID; inválido → 400 `VALIDATION`). |
+| `GET`  | `/api/products/:id/stock` | Unidades disponibles (`productId`, `available`).      |
+
+- **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
+- Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
+
+### Configuración del pago
+
+`GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
 
 <!-- gen:endpoints -->
 
@@ -142,7 +183,20 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
-🚧 Próximamente · Etapa S1
+```mermaid
+erDiagram
+  Product {
+    String id PK
+    String name
+    String description
+    Int priceInCents
+    String currency
+    Int stock
+    String imageUrl
+    DateTime createdAt
+    DateTime updatedAt
+  }
+```
 
 <!-- /gen:er -->
 
@@ -169,6 +223,10 @@ sequenceDiagram
 
 > 💡 **Decisión:** el stock se **reserva** al crear la transacción y se libera si el pago falla, en vez de descontarse al final. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad.
 
+### 🛍️ Pantalla 1: productos
+
+La ruta `/` lista el catálogo real de la API en un grid (1 columna en móvil, 2 desde `tablet`). Muestra el stock de cada producto ("10 disponibles", "Últimas 2 unidades", "Agotado"), pagina con "Ver más productos" y trae estados de carga, error con "Reintentar" y lista vacía. El botón de pago aún no hace nada: llega con el modal de la etapa S2. Las 20 imágenes del seed viven en `apps/web/public/images/products/` (1x y 2x en WebP, menos de 200 KB cada una) y son de relleno; sus fuentes están en `SOURCES.md`.
+
 ## 🧭 Decisiones
 
 | Decisión                                                                                                             | Dónde                                                               |
@@ -189,7 +247,7 @@ cp .env.example .env   # completa los valores del proveedor de pagos
 pnpm dev:docker        # db (Postgres 16), api (3000) y web (5173)
 ```
 
-- 🔎 API: <http://localhost:3000/api/health> → `{"status":"ok"}`
+- 🔎 API: <http://localhost:3000/api/health> → sobre con `data: {"status":"ok"}`; Swagger en <http://localhost:3000/api/docs>
 - 🖥️ Web: <http://localhost:5173>
 - ⏹️ `pnpm dev:docker:down` detiene los servicios; `pnpm dev:docker:reset` además borra el volumen de la base.
 - 🐳 Imagen igual a la de producción: `docker compose --profile prod-like up --build api-prod` (puerto 3001).
@@ -203,6 +261,17 @@ pnpm install
 pnpm --filter web dev   # solo la web, en http://localhost:5173
 ```
 
+### 🗄️ Base de datos
+
+```bash
+pnpm --filter api run db:migrate   # aplica las migraciones de Prisma (DATABASE_URL)
+pnpm --filter api run db:seed      # crea los 20 productos; nunca sobrescribe los existentes
+pnpm --filter api run test:int     # pruebas de integración contra Postgres real
+```
+
+- 🌱 El seed solo crea: si cambias el stock de un producto, volver a correrlo no lo restablece.
+- 🧪 `test:int` vacía la tabla `Product`: córrelo solo contra una base de pruebas.
+
 ### ✅ Calidad
 
 ```bash
@@ -215,14 +284,16 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 🚧 El despliegue en AWS (`cdk deploy`) se documenta aquí cuando exista el primer deploy (Etapa S0).
 
+En cada arranque del contenedor de la API corren las migraciones (`prisma migrate deploy`) y el seed; el seed solo crea, nunca sobrescribe datos existentes.
+
 ## 🧪 Cobertura
 
 <!-- gen:coverage -->
 
-| Workspace |   Líneas |    Ramas | Funciones | Sentencias |
-| --------- | -------: | -------: | --------: | ---------: |
-| API       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
+| Workspace |   Líneas |      Ramas | Funciones | Sentencias |
+| --------- | -------: | ---------: | --------: | ---------: |
+| API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
+| Web       | 100 % ✅ | 96.77 % ✅ |  100 % ✅ |  99.6 % ✅ |
 
 Umbral mínimo: 85 %.
 
@@ -251,5 +322,5 @@ El desarrollo se hace con agentes de IA, pero con reglas que se pueden auditar:
 ### 🤖 Cómo se mantiene este README
 
 - ✍️ La **narrativa** la actualiza quien implementa cada issue cuando cambia algo visible.
-- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`.
+- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
 - 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria. Solo el avance por etapa queda fuera del chequeo, porque depende del estado de GitHub.

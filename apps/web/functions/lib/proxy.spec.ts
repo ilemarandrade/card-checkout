@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { proxyRequest } from './proxy';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const env = { QA_API_ORIGIN: 'https://qa.example' };
 
 function okFetch() {
@@ -53,11 +54,11 @@ describe('proxyRequest', () => {
     expect(await new Response(init.body).text()).toBe(body);
   });
 
-  it('returns the origin response unchanged (409 problem+json)', async () => {
+  it('returns the origin response unchanged (409)', async () => {
     const payload = JSON.stringify({ code: 'OUT_OF_STOCK' });
     const upstream = new Response(payload, {
       status: 409,
-      headers: { 'content-type': 'application/problem+json', 'x-trace': 'abc' },
+      headers: { 'content-type': 'application/json', 'x-trace': 'abc' },
     });
     const response = await proxyRequest(
       new Request('https://web.test/api/orders', { method: 'POST', body: '{}' }),
@@ -65,7 +66,7 @@ describe('proxyRequest', () => {
       async () => upstream,
     );
     expect(response.status).toBe(409);
-    expect(response.headers.get('content-type')).toBe('application/problem+json');
+    expect(response.headers.get('content-type')).toBe('application/json');
     expect(response.headers.get('x-trace')).toBe('abc');
     expect(await response.text()).toBe(payload);
   });
@@ -96,24 +97,54 @@ describe('proxyRequest', () => {
     expect(new Headers(call(fetchImpl)[1].headers).has('x-forwarded-for')).toBe(false);
   });
 
-  it('answers 500 PROXY_NOT_CONFIGURED without QA_API_ORIGIN', async () => {
+  it('answers 500 PROXY_NOT_CONFIGURED with the envelope without QA_API_ORIGIN', async () => {
     const fetchImpl = okFetch();
     const response = await proxyRequest(new Request('https://web.test/api/health'), {}, fetchImpl);
     expect(response.status).toBe(500);
-    expect(response.headers.get('content-type')).toBe('application/problem+json');
-    expect(await response.json()).toMatchObject({ code: 'PROXY_NOT_CONFIGURED', status: 500 });
+    expect(response.headers.get('content-type')).toBe('application/json');
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toEqual({
+      status: 500,
+      meta: { traceId: expect.stringMatching(UUID) },
+      code: 'PROXY_NOT_CONFIGURED',
+      message: 'El servicio no está disponible en este momento.',
+      data: null,
+    });
+    expect(Object.keys(body)).toEqual(['status', 'meta', 'code', 'message', 'data']);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('answers 502 UPSTREAM_UNAVAILABLE when fetch throws', async () => {
+  it('answers 502 UPSTREAM_UNAVAILABLE with the request trace id when fetch throws', async () => {
+    const traceId = '6f1c2a9e-3b7d-4e2a-9c1f-8a0b5d7e4c21';
     const response = await proxyRequest(
-      new Request('https://web.test/api/health'),
+      new Request('https://web.test/api/health', { headers: { 'x-trace-id': traceId } }),
       env,
       async () => {
         throw new Error('boom');
       },
     );
     expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', status: 502 });
+    expect(response.headers.get('content-type')).toBe('application/json');
+    expect(await response.json()).toEqual({
+      status: 502,
+      meta: { traceId },
+      code: 'UPSTREAM_UNAVAILABLE',
+      message: 'El servicio no está disponible en este momento.',
+      data: null,
+    });
+  });
+
+  it('forwards X-Trace-Id to the API, generating one when missing', async () => {
+    const withId = okFetch();
+    await proxyRequest(
+      new Request('https://web.test/api/health', { headers: { 'x-trace-id': 'abc' } }),
+      env,
+      withId,
+    );
+    expect(new Headers(call(withId)[1].headers).get('x-trace-id')).toBe('abc');
+
+    const without = okFetch();
+    await proxyRequest(new Request('https://web.test/api/health'), env, without);
+    expect(new Headers(call(without)[1].headers).get('x-trace-id')).toMatch(UUID);
   });
 });

@@ -48,3 +48,10 @@ test('ci.yml reruns on a base change but ignores plain title or body edits', () 
   assert.equal(ci.split(guardCondition).length - 1, 2, 'verify and docker must both be guarded');
   assert.match(ci, /group: ci-\$\{\{ github\.ref \}\}-\$\{\{ github\.event\.action == 'edited'/);
 });
+
+test('ci.yml and pr-policy.yml run for pull requests on any base branch', () => {
+  for (const yml of [ci, read('pr-policy.yml')]) {
+    const block = yml.split('pull_request:')[1].split(/\n {2}\S/)[0];
+    assert.doesNotMatch(block, /branches:/);
+  }
+});

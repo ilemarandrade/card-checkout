@@ -88,6 +88,7 @@ describe('ApiServiceConstruct', () => {
           Environment: Match.arrayWith([
             { Name: 'PORT', Value: '3000' },
             { Name: 'DB_SSL', Value: 'true' },
+            { Name: 'TRUST_PROXY_HOPS', Value: '2' },
           ]),
           Secrets: Match.arrayWith([
             Match.objectLike({ Name: 'DB_PASSWORD', ValueFrom: Match.anyValue() }),

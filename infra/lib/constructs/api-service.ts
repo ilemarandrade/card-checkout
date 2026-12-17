@@ -106,6 +106,7 @@ export class ApiServiceConstruct extends Construct {
         PORT: String(CONTAINER_PORT),
         CORS_ORIGIN: props.corsOrigin,
         DB_SSL: 'true',
+        TRUST_PROXY_HOPS: '2',
       },
       secrets: {
         DB_HOST: EcsSecret.fromSecretsManager(db, 'host'),

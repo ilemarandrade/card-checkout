@@ -14,7 +14,7 @@ El diff de la rama contra `qa`: `git diff origin/qa...HEAD` y `git log origin/qa
 ## Lee primero
 
 1. La issue de la rama (`gh issue view <n>`): alcance, criterios de aceptación y "Fuera de alcance".
-2. `CLAUDE.md` raíz y, según los archivos tocados, `apps/api/CLAUDE.md` y/o `apps/web/CLAUDE.md`.
+2. `CLAUDE.md` raíz y, según los archivos tocados, `apps/api/CLAUDE.md` y/o `apps/web/CLAUDE.md`; si el diff toca HTTP (API o cliente web), también `docs/api/conventions.md`.
 3. Cada archivo cambiado completo (no solo las líneas del diff) cuando la regla dependa del contexto.
 
 ## Checklist cerrada
@@ -23,9 +23,10 @@ Solo reportas incumplimientos de estos puntos. Nada fuera de la lista, salvo un 
 
 - **Alcance:** cada criterio de la issue tiene cambio y prueba; no hay cambios fuera del alcance de la issue.
 - **Capas y límites:** regla de imports de `apps/api` (`domain`, `application`, `infrastructure`, `interfaces`) y límites de `apps/web` (`shared`, dominios, átomos, quién lee el store).
-- **ROP y errores:** `throw` en `domain/` o `application/`; excepciones HTTP fuera de `interfaces/`; respuestas de error que no sean Problem Details; stack traces expuestos.
+- **ROP y errores:** `throw` en `domain/` o `application/`; excepciones HTTP fuera de `interfaces/`; respuestas que no sigan el sobre de `docs/api/conventions.md` (orden de llaves, `code`, camelCase, mensajes en español, fechas ISO UTC, `null`), `code` que no esté en su catálogo, logs sin `traceId` o con PII; stack traces expuestos.
 - **Tipos y config:** `any`; configuración escrita en el código en vez de `parseEnv`/`APP_CONFIG`; Swagger o DTO faltantes en endpoints nuevos.
 - **Web:** valores arbitrarios `[...]`, `style` en línea, CSS fuera de `src/shared/design-system/`, componentes sin story, barrels agregados, `export *`, tokens o átomos que no están en `docs/design/design-system.md`.
+- **Fidelidad al diseño (web):** cada componente nuevo o cambiado coincide con su `preview.html` y `bundle.css` del artifact [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) y, si es una pantalla, con su vista del artifact [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) (medidas, bordes, estados, textos). Una diferencia visual que el PR no anota en "Diferencias con el artifact" es `importante`.
 - **Datos sensibles:** número de tarjeta, CVC o fecha completa persistidos o enviados a la API; montos que no sean centavos COP enteros.
 - **Nombre prohibido y secretos:** el nombre de la empresa evaluadora (los términos están en `GUARD_TERMS` / `.local/guard-terms.txt`; no imprimas ni repitas un término encontrado: di solo `archivo:línea`), llaves o secretos, URLs del proveedor fuera de env.
 - **Versiones y dependencias:** dependencias nuevas que la issue no nombra, versiones no fijadas o con mayor de menos de 12 meses.

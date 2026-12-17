@@ -18,6 +18,7 @@
     "build": "pnpm -r --if-present run build",
     "readme:sync": "node scripts/readme-sync/src/cli.mjs --write",
     "readme:check": "node scripts/readme-sync/src/cli.mjs --check",
+    "readme:resolve": "node scripts/readme-sync/src/cli.mjs --resolve",
     "preinstall": "npx only-allow@1.2.2 pnpm",
     "prepare": "husky",
     "dev:docker": "docker compose up --build",

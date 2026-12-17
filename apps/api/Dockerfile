@@ -18,6 +18,8 @@ FROM base AS dev
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
+# --ignore-scripts skips the postinstall, so the client is generated here
+RUN pnpm --filter ./apps/api exec prisma generate
 WORKDIR /repo/apps/api
 EXPOSE 3000
 CMD ["pnpm", "exec", "nest", "start", "--watch"]
@@ -37,7 +39,10 @@ COPY apps/web/package.json apps/web/package.json
 COPY infra/package.json infra/package.json
 COPY scripts/content-guard/package.json scripts/content-guard/package.json
 COPY scripts/project-status/package.json scripts/project-status/package.json
+RUN apk add --no-cache openssl
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter ./apps/api
+COPY apps/api/prisma apps/api/prisma
+RUN pnpm --filter ./apps/api exec prisma generate
 COPY --from=build /repo/apps/api/dist apps/api/dist
 COPY apps/api/docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && chown -R node:node /repo
