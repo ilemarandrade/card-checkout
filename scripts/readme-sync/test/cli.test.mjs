@@ -145,3 +145,42 @@ test('run formats rendered blocks with the injected formatter', async () => {
   await run({ ...options, argv: ['--write'], format: async (text) => `[${text}]` });
   assert.match(state.text, /\[x\]/);
 });
+
+const conflictDoc = (inside, outside = false) =>
+  [
+    ...(outside
+      ? ['<<<<<<< HEAD', 'narr-ours', '=======', 'narr-theirs', '>>>>>>> origin/qa']
+      : []),
+    '<!-- gen:coverage -->',
+    ...(inside ? ['<<<<<<< HEAD', 'ours', '=======', 'theirs', '>>>>>>> origin/qa'] : ['cov']),
+    '<!-- /gen:coverage -->',
+    '',
+  ].join('\n');
+
+test('--resolve fixes conflicts inside blocks and writes once', async () => {
+  const { state, options } = setup(conflictDoc(true), {});
+  assert.equal(await run({ ...options, argv: ['--resolve'] }), 0);
+  assert.equal(state.writes, 1);
+  assert.doesNotMatch(state.text, /<<<<<<<|>>>>>>>/);
+  assert.match(state.text, /theirs/);
+  assert.match(state.logs.join('\n'), /gen:coverage/);
+});
+
+test('--resolve refuses to write when any hunk is outside a block', async () => {
+  const { state, options } = setup(conflictDoc(true, true), {});
+  assert.equal(await run({ ...options, argv: ['--resolve'] }), 1);
+  assert.equal(state.writes, 0);
+  assert.match(state.logs.join('\n'), /1 conflicto/);
+});
+
+test('--resolve without conflicts is a no-op', async () => {
+  const { state, options } = setup(conflictDoc(false), {});
+  assert.equal(await run({ ...options, argv: ['--resolve'] }), 0);
+  assert.equal(state.writes, 0);
+});
+
+test('rejects --resolve combined with --write', async () => {
+  const { state, options } = setup(conflictDoc(true), {});
+  assert.equal(await run({ ...options, argv: ['--resolve', '--write'] }), 2);
+  assert.match(state.logs.join('\n'), /Uso:/);
+});

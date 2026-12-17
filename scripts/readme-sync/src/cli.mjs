@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { listBlocks, normalizeEol, replaceBlock } from './blocks.mjs';
+import { resolveGeneratedConflicts } from './conflicts.mjs';
 import { renderCoverage, renderEndpoints, renderEr, renderProgress } from './generators.mjs';
 import { REQUIRED_SECTIONS, missingSections } from './sections.mjs';
 import { fetchIssues, readJsonOrNull, readTextOrNull } from './sources.mjs';
@@ -35,6 +36,23 @@ export const defaultGenerators = (root = ROOT) => ({
   },
 });
 
+/** `--resolve`: fixes merge conflicts that sit inside generated blocks; nothing is written otherwise. */
+async function resolveReadmeConflicts(readme, log) {
+  const { text, resolved, unresolved } = resolveGeneratedConflicts(await readme.read());
+  if (unresolved > 0) {
+    log(
+      `README.md tiene ${unresolved} conflicto(s) fuera de los bloques gen:*; resuélvelos a mano.`,
+    );
+    return 1;
+  }
+  if (resolved.length === 0) return 0;
+  await readme.write(text);
+  log(
+    `Conflictos resueltos en: ${resolved.map((name) => `gen:${name}`).join(', ')}. Ahora corre "pnpm test:cov" y "pnpm readme:sync".`,
+  );
+  return 0;
+}
+
 /**
  * generators: { [block]: { render: () => string | Promise<string>, checked?: boolean } }
  * `checked: false` blocks are rewritten by --write but ignored by --check.
@@ -52,10 +70,12 @@ export async function run({
 }) {
   const write = argv.includes('--write');
   const check = argv.includes('--check');
-  if (write === check) {
-    log('Uso: readme-sync (--write | --check) [--only <bloque,...>]');
+  const resolveConflicts = argv.includes('--resolve');
+  if ([write, check, resolveConflicts].filter(Boolean).length !== 1) {
+    log('Uso: readme-sync (--write | --check | --resolve) [--only <bloque,...>]');
     return 2;
   }
+  if (resolveConflicts) return resolveReadmeConflicts(readme, log);
   const onlyIndex = argv.indexOf('--only');
   const only = onlyIndex >= 0 ? (argv[onlyIndex + 1] ?? '').split(',').filter(Boolean) : null;
 

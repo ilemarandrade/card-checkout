@@ -1,7 +1,6 @@
 import { MARKER, normalizeEol } from './blocks.mjs';
 
 const START = /^<<<<<<<( |$)/;
-const BASE = /^\|\|\|\|\|\|\|( |$)/;
 const SEPARATOR = /^=======$/;
 const END = /^>>>>>>>( |$)/;
 
