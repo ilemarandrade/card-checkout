@@ -264,10 +264,10 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 <!-- gen:coverage -->
 
-| Workspace |   Líneas |      Ramas | Funciones | Sentencias |
-| --------- | -------: | ---------: | --------: | ---------: |
-| API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 91.66 % ✅ |  100 % ✅ |  99.2 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 98.82 % ✅ | 87.05 % ✅ | 98.71 % ✅ | 98.12 % ✅ |
+| Web       |   100 % ✅ | 95.27 % ✅ |   100 % ✅ | 99.38 % ✅ |
 
 Umbral mínimo: 85 %.
 
