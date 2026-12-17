@@ -98,8 +98,9 @@ test('defaultGenerators render placeholders when the sources do not exist yet', 
 test('defaultGenerators read the api sources when they exist', async () => {
   const root = await mkdtemp(join(tmpdir(), 'readme-sync-'));
   await mkdir(join(root, 'apps/api/prisma'), { recursive: true });
+  await mkdir(join(root, 'docs/api'), { recursive: true });
   await writeFile(
-    join(root, 'apps/api/openapi.json'),
+    join(root, 'docs/api/openapi.json'),
     JSON.stringify({ paths: { '/api/health': { get: { summary: 'Salud' } } } }),
   );
   await writeFile(join(root, 'apps/api/prisma/schema.prisma'), 'model A {\n  id String @id\n}\n');

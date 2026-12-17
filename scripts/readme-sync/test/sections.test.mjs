@@ -29,3 +29,9 @@ test('missingSections only counts level-2 headings', () => {
 test('missingSections requires the "Cómo probar" section', () => {
   assert.deepEqual(missingSections(full.replace('## Cómo probar\n', '')), ['Cómo probar']);
 });
+
+test('missingSections requires the mapa, tecnologías and flujo de trabajo sections', () => {
+  for (const title of ['Mapa de la rúbrica', 'Tecnologías', 'Flujo de trabajo']) {
+    assert.deepEqual(missingSections(full.replace(`## ${title}\n`, '')), [title]);
+  }
+});
