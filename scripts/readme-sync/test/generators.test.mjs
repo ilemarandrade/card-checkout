@@ -73,28 +73,6 @@ test('renderEndpoints returns the placeholder for null and tolerates no paths', 
   assert.equal(renderEndpoints({}).split('\n').length, 2);
 });
 
-const schema = `
-generator client { provider = "prisma-client-js" }
-model Product {
-  id    String @id
-  name  String @unique
-  items Order[]
-}
-model Order {
-  id        String   @id
-  // comment
-  productId String
-  note      String?
-  product   Product  @relation(fields: [productId], references: [id])
-  coupon    Coupon?  @relation(fields: [couponId], references: [id])
-  couponId  String?
-  @@index([productId])
-}
-model Coupon {
-  id String @id
-}
-`;
-
 const typedSchema = `
 enum Status {
   OPEN
