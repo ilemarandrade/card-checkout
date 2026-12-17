@@ -25,7 +25,7 @@ src/
 
 - `domain/` no importa `@nestjs/*`, `@prisma/*`, `application/`, `infrastructure/` ni `interfaces/`.
 - `application/` solo importa `domain/` (propio o de `shared/`); sin `@nestjs/*` ni `@prisma/*`.
-- `infrastructure/` e `interfaces/` dependen hacia adentro, nunca entre sí.
+- `infrastructure/` e `interfaces/` dependen hacia adentro, nunca entre sí (convención de revisión: ESLint aún no la comprueba).
 - **Entre funcionalidades:** una funcionalidad solo usa de otra su `domain/` o un puerto que su módulo exporta. Nunca su `application/`, `infrastructure/` ni `interfaces/`.
 - `shared/` no importa de ninguna funcionalidad.
 
