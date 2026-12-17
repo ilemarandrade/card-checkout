@@ -271,6 +271,8 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 🚧 El despliegue en AWS (`cdk deploy`) se documenta aquí cuando exista el primer deploy (Etapa S0).
 
+En cada arranque del contenedor de la API corren las migraciones (`prisma migrate deploy`) y el seed; el seed solo crea, nunca sobrescribe datos existentes.
+
 ## 🧪 Cobertura
 
 <!-- gen:coverage -->

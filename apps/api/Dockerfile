@@ -18,14 +18,15 @@ FROM base AS dev
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
+# --ignore-scripts skips the postinstall, so the client is generated here
+RUN pnpm --filter ./apps/api exec prisma generate
 WORKDIR /repo/apps/api
 EXPOSE 3000
 CMD ["pnpm", "exec", "nest", "start", "--watch"]
 
 # ---- build: compile to dist ----
 FROM dev AS build
-# --ignore-scripts skips the postinstall, so the client is generated here
-RUN pnpm exec prisma generate && pnpm exec nest build
+RUN pnpm exec nest build
 
 # ---- prod: last stage on purpose (Railway builds the last one) ----
 FROM node:22-alpine AS prod
