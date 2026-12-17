@@ -500,19 +500,37 @@ Recursos (según §7 del spec):
 **Interfaces:**
 
 - Consume: `AppConfig.paymentProvider` (tarea 5) y el puerto `PaymentGateway` (`payment/domain/payment-gateway.ts`, tarea 6).
-- Antes de esta tarea, la verificación manual del sandbox confirma endpoints, campos, tokenización desde el navegador (CORS), cuotas 1, 3, 6 y 12 y tarjetas de prueba; si algo difiere, se corrige aquí y en el spec.
+- **Contrato confirmado en el sandbox el 2026-12-17** (#116). Lo que sigue manda sobre lo supuesto antes:
+  - Aceptación: `GET /merchants/{publicKey}` → `data.presigned_acceptance` y `data.presigned_personal_data_auth`, cada uno con `acceptance_token` y `permalink` `https`.
+  - Tokenización desde el navegador: `POST {VITE_PAYMENT_PROVIDER_URL}/tokens/cards` con la llave pública; CORS abierto (`Allow-Origin: *`, permite `Authorization` y `Content-Type`). Responde 201 `{ status: 'CREATED', data: { id, brand, last_four, bin, exp_month, exp_year, card_holder, validity_ends_at } }`; el token vale unos 2 días.
+  - Pago: `POST /transactions` responde 201 con `data.status: 'PENDING'` y `data.payment_method.installments`; a los pocos segundos `GET /transactions/{id}` da `APPROVED` o `DECLINED` (con `status_message`). La firma `sha256(reference + amountInCents + currency + integritySecret)` es la correcta.
+  - Cuotas 1, 3, 6 y 12 aceptadas. `installments_config.available_installments` y `accepted_payment_methods` del comercio no limitan el pago con tarjeta: no se usan.
+  - **Monto mínimo: 150000 centavos ($ 1.500 COP).** Por debajo, 422 en `valid_amount_in_cents`.
+  - `GET /transactions?reference={ref}` exige la **llave privada** (con la pública da 401) y responde `{ data: [tx], meta: {} }`; si no existe, `{ data: [] }` con 200.
+  - Tarjetas de prueba: aprobación `4242 4242 4242 4242`; rechazo `4111 1111 1111 1111`.
 - Produce: `integritySignature(reference: string, amountInCents: number, currency: 'COP', secret: string): string`, el hex de `sha256(reference + amountInCents + currency + secret)`.
 - Produce: `HttpPaymentGateway implements PaymentGateway`.
   - `getAcceptance`: `GET {apiUrl}/merchants/{publicKey}` → `data.presigned_acceptance.{acceptance_token, permalink}` y `data.presigned_personal_data_auth.{acceptance_token, permalink}`.
   - `createCardPayment`: `POST {apiUrl}/transactions` con `Authorization: Bearer {privateKey}` y el cuerpo `{ amount_in_cents, currency, signature, customer_email, reference, acceptance_token, accept_personal_auth, payment_method: { type: 'CARD', token, installments } }`.
   - `getPayment`: `GET {apiUrl}/transactions/{id}`.
   - `findPaymentByReference`: `GET {apiUrl}/transactions?reference={ref}` con la llave privada; el primer resultado o `null`.
-  - Clasificación de fallos: cualquier respuesta 4xx → `PAYMENT_REJECTED`, con `details.providerError` tomado del cuerpo pero **sin tokens**. Respuesta 5xx, timeout (`AbortSignal.timeout(timeoutMs)`) o error de red → `PAYMENT_PROVIDER_UNAVAILABLE`.
+  - Clasificación de fallos (spec §5.4), con `details.providerError` tomado del cuerpo pero **sin tokens ni llaves**:
+
+    | Respuesta del proveedor                                                                  | Error del puerto                                                                    |
+    | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+    | 422 u otro 4xx que no sea 401, 403 ni 404                                                | `PAYMENT_REJECTED`                                                                  |
+    | 401 o 403 (nuestra llave)                                                                | `PAYMENT_PROVIDER_UNAVAILABLE`, con log de nivel error y sin la llave en el mensaje |
+    | 404 en `getPayment`, 429, 5xx, timeout (`AbortSignal.timeout(timeoutMs)`) o error de red | `PAYMENT_PROVIDER_UNAVAILABLE`                                                      |
+
+  - `createCardPayment` nunca reintenta con la misma `reference`.
 
 - [ ] **Paso 1: tests que fallan.**
   - `integritySignature('ref-1', 11300000, 'COP', 'secret')` es igual a `createHash('sha256').update('ref-111300000COPsecret').digest('hex')`.
   - Un 201 con `data.status 'PENDING'` → `ok({ providerTransactionId, status: 'PENDING' })`.
   - Un 422 → `err` `PAYMENT_REJECTED`; un 503 → `PAYMENT_PROVIDER_UNAVAILABLE`; un `fetch` que rechaza con `TimeoutError` → `PAYMENT_PROVIDER_UNAVAILABLE`.
+  - Un 401 → `PAYMENT_PROVIDER_UNAVAILABLE` (no `PAYMENT_REJECTED`) y el mensaje del error no contiene la llave.
+  - Un 422 con `messages.reference: ['La referencia ya ha sido usada']` → `PAYMENT_REJECTED`.
+  - `findPaymentByReference` con `{ data: [] }` → `ok(null)`; con `{ data: [tx] }` → `ok` con el primer elemento.
   - Los headers enviados no contienen la llave privada en `getAcceptance`.
   - Ningún error devuelto incluye `cardToken` en `details`.
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
@@ -591,6 +609,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - La misma key con el mismo input → `replayed: true`, el gateway se llama una sola vez y el stock baja una sola vez.
   - La misma key con `quantity` distinto → `IDEMPOTENCY_CONFLICT`.
   - Stock 1 y quantity 2 → `OUT_OF_STOCK` con `details.available === 1`; no se crea ninguna transacción.
+  - Un total menor que 150000 centavos (mínimo del sandbox) → `VALIDATION` antes de reservar stock ni llamar al proveedor. El seed no tiene precios tan bajos (el menor es $ 29.900), así que es una guarda del caso borde.
   - Gateway `PAYMENT_REJECTED` → transacción `ERROR`, entrega `CANCELLED`, stock restaurado.
   - Gateway `PAYMENT_PROVIDER_UNAVAILABLE` → transacción `PENDING`, stock **no** restaurado y `err.details.transactionId` definido.
   - El cliente existente (mismo email) se reutiliza.
