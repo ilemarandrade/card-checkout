@@ -144,7 +144,7 @@ export function TransactionResult({
       <dl className="m-0 flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4">
         <div className="flex flex-col gap-1 py-2 text-sm">
           <dt className="text-neutral-700">Referencia</dt>
-          <dd className="m-0 break-all font-mono font-medium">{reference}</dd>
+          <dd className="m-0 break-all font-medium tabular-nums">{reference}</dd>
         </div>
         <div className="flex justify-between gap-4 py-2 text-sm">
           <dt className="text-neutral-700">Monto</dt>
