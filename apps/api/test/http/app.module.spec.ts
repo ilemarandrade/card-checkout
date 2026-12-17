@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../../src/app.module';
+import { CUSTOMER_REPOSITORY } from '../../src/customer/domain/customer-repository';
 import { DELIVERY_REPOSITORY } from '../../src/delivery/domain/delivery-repository';
 import { PAYMENT_GATEWAY } from '../../src/payment/domain/payment-gateway';
 import { PRODUCT_REPOSITORY } from '../../src/product/domain/product-repository';
@@ -52,6 +53,8 @@ describe('AppModule wiring', () => {
       .useValue(products)
       .overrideProvider(TRANSACTION_REPOSITORY)
       .useValue(repos.transactions)
+      .overrideProvider(CUSTOMER_REPOSITORY)
+      .useValue(repos.customers)
       .overrideProvider(DELIVERY_REPOSITORY)
       .useValue(repos.deliveries)
       .overrideProvider(UNIT_OF_WORK)
@@ -74,7 +77,9 @@ describe('AppModule wiring', () => {
     expect(response.body.data).toHaveLength(2);
   });
 
-  it('serves POST /api/transactions through the transaction module', async () => {
+  async function createTransaction(
+    idempotencyKey: string,
+  ): Promise<{ status: number; body: { code: string; data: Record<string, string> } }> {
     const payload = {
       productId: makeProduct(1).id,
       quantity: 2,
@@ -89,13 +94,31 @@ describe('AppModule wiring', () => {
         personalDataAuthToken: 'pda',
       },
     };
-    const res = await request(app.getHttpServer())
+    return request(app.getHttpServer())
       .post('/api/transactions')
-      .set('Idempotency-Key', '3f2b8c1e-5d4a-4b6c-9e7f-0a1b2c3d4e5f')
-      .send(payload)
-      .expect(201);
+      .set('Idempotency-Key', idempotencyKey)
+      .send(payload);
+  }
+
+  it('serves POST /api/transactions through the transaction module', async () => {
+    const res = await createTransaction('3f2b8c1e-5d4a-4b6c-9e7f-0a1b2c3d4e5f');
+    expect(res.status).toBe(201);
     expect(res.body.code).toBe('CREATED');
     expect(res.body.data.status).toBe('PENDING');
+  });
+
+  it('serves GET /api/customers/:id and /api/deliveries/:id for a transaction it creates', async () => {
+    const created = await createTransaction('8a1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e');
+    expect(created.status).toBe(201);
+    const customer = await request(app.getHttpServer())
+      .get(`/api/customers/${created.body.data.customerId}`)
+      .expect(200);
+    expect(customer.body.data.email).toBe('a**@example.com');
+    expect(customer.body.data.phoneLast4).toBe('4567');
+    const delivery = await request(app.getHttpServer())
+      .get(`/api/deliveries/${created.body.data.deliveryId}`)
+      .expect(200);
+    expect(delivery.body.data.city).toBe('Bogotá');
   });
 
   it('serves the checkout config through the feature module', async () => {
