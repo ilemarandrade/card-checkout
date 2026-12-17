@@ -1,5 +1,6 @@
 import type { Transaction } from './transaction';
 import type { FinalStatus } from './transaction-status';
+import type { RepositoryFactory } from '../../shared/domain/repository-factory';
 
 export interface TransactionRepository {
   findById(id: string): Promise<Transaction | null>;
@@ -11,3 +12,6 @@ export interface TransactionRepository {
 }
 
 export const TRANSACTION_REPOSITORY = Symbol('TransactionRepository');
+
+export type TransactionRepositoryFactory = RepositoryFactory<TransactionRepository>;
+export const TRANSACTION_REPOSITORY_FACTORY = Symbol('TransactionRepositoryFactory');
