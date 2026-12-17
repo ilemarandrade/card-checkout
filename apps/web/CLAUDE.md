@@ -25,6 +25,13 @@ Screaming architecture: `app/`, `shared/`, `catalog/`, `checkout/`, `transaction
 - Sin valores arbitrarios (`[...]`), sin `style` en línea, sin CSS fuera de `src/shared/design-system/`.
 - **Todo componente se basa en `docs/design/design-system.md`. Si falta un token o un átomo, se bloquea la issue (`claude:blocked`); no se inventa.**
 
+## API
+
+- **Lectura obligatoria antes de llamar a la API: [`docs/api/conventions.md`](../../docs/api/conventions.md).** Toda respuesta llega como `{ status, meta: { traceId, pagination? }, code, message, data }`.
+- Un solo cliente HTTP (la instancia de axios de `shared/api`), con interceptores que envían `X-Trace-Id` y convierten todo error en `ApiError` (`status`, `code`, `message`, `traceId`).
+- La lógica decide con `status` y `code`; `message` es para mostrar y no se compara.
+- Las fechas llegan en ISO 8601 UTC y se muestran en hora de Colombia; los montos llegan en centavos.
+
 ## Persistencia
 
 Lista blanca en `localStorage`: token del proveedor, marca, últimos 4, titular y datos de entrega. **Nunca** número de tarjeta, CVC ni fecha completa.

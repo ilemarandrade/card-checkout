@@ -37,7 +37,7 @@ Para issues encadenadas, una dependencia sin fusionar no frena el trabajo si es 
 - **Stack decidido:** Node 22, pnpm 10, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, React Router 6, Tailwind v4, Jest 29, Storybook 8, AWS CDK 2.
 - Número de tarjeta y CVC nunca llegan a la API ni a `localStorage`.
 - Montos en **centavos COP** (`number` entero).
-- Errores HTTP siempre como Problem Details (RFC 9457).
+- **Respuestas HTTP según [`docs/api/conventions.md`](docs/api/conventions.md)** (API y web, aunque la issue no lo diga): sobre `{ status, meta: { traceId, pagination? }, code, message, data }`, camelCase, mensajes en español, fechas ISO 8601 UTC, campos sin valor con `null` y logs JSON con `traceId`.
 - Mínimo de viewport: 320 px (referencia iPhone SE, 375×667).
 
 ## Mapa del monorepo

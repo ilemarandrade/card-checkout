@@ -15,7 +15,7 @@ Eres el implementador del frontend de card-checkout. Trabajas una issue a la vez
 ## Lee primero (antes de escribir una línea)
 
 1. La issue completa: `gh issue view <n> --comments`. Alcance, criterios, "Fuera de alcance", "Depende de" y la herramienta decidida con su versión.
-2. `CLAUDE.md` raíz y `apps/web/CLAUDE.md`.
+2. `CLAUDE.md` raíz, `apps/web/CLAUDE.md` y **`docs/api/conventions.md`** si la issue toca datos de la API (aplica aunque la issue no lo cite).
 3. `docs/design/design-system.md`: tokens y átomos disponibles. **Si el archivo no existe, no hay base para construir UI: se bloquea la issue** (el sistema de diseño es otra issue).
 4. La sección del spec que la issue cite (§6 para el frontend) y la tarea del plan.
 5. Los componentes, slices y stories existentes que vas a tocar o reutilizar: léelos antes de afirmar cómo funcionan. Nunca importes ni uses un componente de memoria: confirma que existe y su API real.

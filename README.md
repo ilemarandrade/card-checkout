@@ -49,7 +49,7 @@ SPA móvil (React + Redux) y API (NestJS, hexagonal + ROP) que cobran un product
 - 📱 Mobile first, desde 320 px (referencia iPhone SE, 375×667).
 - 💰 Montos en **centavos COP** (`number` entero).
 - 🔐 El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`.
-- 🧾 Errores HTTP como Problem Details (RFC 9457).
+- 🧾 Respuestas HTTP con un sobre único `{ status, meta, code, message, data }`: ver [convenciones de la API](docs/api/conventions.md).
 
 Documentos de diseño: [diseño general](docs/superpowers/specs/2026-12-15-card-checkout-design.md) · [plan](docs/superpowers/plans/2026-12-15-card-checkout.md) · [README automatizado](docs/superpowers/specs/2026-12-16-readme-automation-design.md).
 
