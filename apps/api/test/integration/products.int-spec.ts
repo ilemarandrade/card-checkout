@@ -1,9 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 
-import { PrismaProductRepository } from '../../src/infrastructure/persistence/prisma/prisma-product.repository';
-import type { PrismaService } from '../../src/infrastructure/persistence/prisma/prisma.service';
-import { seedProducts } from '../../src/infrastructure/persistence/prisma/seed';
-import { SEED_PRODUCTS } from '../../src/infrastructure/persistence/prisma/seed-products';
+import { PrismaProductRepository } from '../../src/product/infrastructure/prisma-product.repository';
+import { seedProducts } from '../../src/product/infrastructure/seed';
+import { SEED_PRODUCTS } from '../../src/product/infrastructure/seed-products';
+import type { PrismaService } from '../../src/shared/infrastructure/persistence/prisma.service';
 
 describe('products persistence (real database)', () => {
   const prisma = new PrismaClient();

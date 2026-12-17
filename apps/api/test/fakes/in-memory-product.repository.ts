@@ -1,9 +1,9 @@
-import { Product } from '../../src/domain/entities/product';
+import { Product } from '../../src/product/domain/product';
 import type {
   PageRequest,
   PageResult,
   ProductRepository,
-} from '../../src/domain/ports/product-repository';
+} from '../../src/product/domain/product-repository';
 
 export class InMemoryProductRepository implements ProductRepository {
   private nextFailure: Error | null = null;

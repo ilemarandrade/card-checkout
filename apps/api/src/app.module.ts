@@ -2,15 +2,19 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
-import { APP_CONFIG, parseEnv } from './infrastructure/config/env';
-import { HealthController } from './interfaces/http/health.controller';
+import { ProductModule } from './product/product.module';
+import { ConfigModule } from './shared/infrastructure/config/config.module';
+import { PersistenceModule } from './shared/infrastructure/persistence/persistence.module';
+import { HealthController } from './shared/interfaces/http/health.controller';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }])],
-  controllers: [HealthController],
-  providers: [
-    { provide: APP_CONFIG, useFactory: () => parseEnv(process.env) },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  imports: [
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    ConfigModule,
+    PersistenceModule,
+    ProductModule,
   ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
