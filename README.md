@@ -76,14 +76,9 @@ docs/         diseño, plan y ADRs
 | S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 14/41 |
 | S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/15  |
 | S2 Datos de pago y entrega          |   🔵   | `░░░░░░░░░░` 0/14  |
-| <<<<<<< HEAD                        |
-| S3 Pago                             |   🚧   | `░░░░░░░░░░` 0/9   |
-| =======                             |
 | S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
-
-> > > > > > > b8197100b519e557fa72f200579a9555f79d5f5c
-> > > > > > > | S4 Resultado y conciliación | 🚧 | `░░░░░░░░░░` 0/7 |
-> > > > > > > | S5 Calidad y entrega | 🚧 | `░░░░░░░░░░` 0/1 |
+| S4 Resultado y conciliación         |   🚧   | `░░░░░░░░░░` 0/7   |
+| S5 Calidad y entrega                |   🚧   | `░░░░░░░░░░` 0/1   |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
@@ -139,6 +134,15 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 ### Configuración del pago
 
 `GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
+
+**Cobro con tarjeta: `POST /api/transactions`**
+
+Recibe el producto, la cantidad, los datos del cliente y de la entrega, y los tokens del proveedor de pagos. La API nunca recibe el número de tarjeta ni el CVC: un campo extra como `cardNumber` o `cvc` responde 400 `VALIDATION`.
+
+- **Header obligatorio:** `Idempotency-Key` (UUID v4 por intento). Si falta o es inválido → 400.
+- **201** `CREATED` con la transacción en `PENDING`; **200** si es una repetición con la misma key y el mismo cuerpo (no cobra de nuevo).
+- **Errores:** 404 `PRODUCT_NOT_FOUND`, 409 `OUT_OF_STOCK` (con `data.available`) o `IDEMPOTENCY_CONFLICT` (misma key, otro cuerpo), 422 `PAYMENT_REJECTED` y 502 `PAYMENT_PROVIDER_UNAVAILABLE` (ambos con `data.transactionId`).
+- **Límite:** 10 peticiones por minuto por IP; la 11.ª responde 429 con `Retry-After`.
 
 <!-- gen:endpoints -->
 
@@ -335,8 +339,8 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 | Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
 | --------- | ---------: | ---------: | ---------: | ---------: |
-| API       | 98.82 % ✅ | 88.05 % ✅ | 97.29 % ✅ | 98.23 % ✅ |
-| Web       |   100 % ✅ | 95.27 % ✅ |   100 % ✅ | 99.38 % ✅ |
+| API       | 99.01 % ✅ | 87.21 % ✅ | 97.53 % ✅ |  98.5 % ✅ |
+| Web       | 99.79 % ✅ | 97.12 % ✅ |   100 % ✅ | 99.43 % ✅ |
 
 Umbral mínimo: 85 %.
 
