@@ -52,4 +52,10 @@ describe('parseEnv', () => {
     delete raw.DATABASE_URL;
     expect(parseEnv(raw).databaseUrl).toBe('postgresql://u:p@h:5432/n');
   });
+
+  it('defaults trustProxyHops to 1 and honors TRUST_PROXY_HOPS', () => {
+    expect(parseEnv(validEnv).trustProxyHops).toBe(1);
+    expect(parseEnv({ ...validEnv, TRUST_PROXY_HOPS: '2' }).trustProxyHops).toBe(2);
+    expect(parseEnv({ ...validEnv, TRUST_PROXY_HOPS: '0' }).trustProxyHops).toBe(0);
+  });
 });

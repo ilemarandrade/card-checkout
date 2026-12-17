@@ -69,12 +69,12 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `██░░░░░░░░` 12/52 issues cerradas
+**Avance general:** `██░░░░░░░░` 13/54 issues cerradas
 
 | Etapa                               | Estado | Avance             |
 | ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 12/38 |
-| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/13  |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 13/39 |
+| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/14  |
 | S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1   |
 | S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
 | S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
@@ -95,7 +95,28 @@ QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/000
 
 ## 📚 Swagger
 
-🚧 Próximamente · Etapa S1
+La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
+
+### 🧾 Sobre de respuesta
+
+Toda respuesta, de éxito o de error (incluidos `/api/health`, las rutas inexistentes, el 429 y el 500), es JSON con este cuerpo:
+
+```json
+{
+  "status": 200,
+  "meta": { "traceId": "6f1c2a9e-3b7d-4e2a-9c1f-8a0b5d7e4c21" },
+  "code": "OK",
+  "message": "Solicitud ejecutada correctamente.",
+  "data": { "status": "ok" }
+}
+```
+
+- El cliente decide con `status` y `code`; `message` está en español y es solo para mostrar. Las listas paginadas agregan `meta.pagination`.
+- **`traceId`:** si la petición trae `X-Trace-Id` con un UUID válido se respeta; si no, la API genera uno. Viaja en el header `X-Trace-Id`, en `meta.traceId` y en cada línea de log de esa petición.
+- **Logs:** una línea JSON por evento (`level`, `time`, `traceId`, `message`) y una por petición (`method`, `path` sin query, `status`, `durationMs`). Nunca incluyen cuerpos, datos personales ni datos de tarjeta; el stack solo aparece en el log de un 500.
+- **Seguridad:** Helmet, CORS cerrado a `CORS_ORIGIN`, 60 peticiones por minuto por IP y `trust proxy` con `TRUST_PROXY_HOPS` saltos (1 por defecto).
+
+Catálogo de códigos y reglas completas: [convenciones de la API](docs/api/conventions.md).
 
 ## 🔌 Endpoints
 
@@ -202,7 +223,7 @@ cp .env.example .env   # completa los valores del proveedor de pagos
 pnpm dev:docker        # db (Postgres 16), api (3000) y web (5173)
 ```
 
-- 🔎 API: <http://localhost:3000/api/health> → `{"status":"ok"}`
+- 🔎 API: <http://localhost:3000/api/health> → sobre con `data: {"status":"ok"}`; Swagger en <http://localhost:3000/api/docs>
 - 🖥️ Web: <http://localhost:5173>
 - ⏹️ `pnpm dev:docker:down` detiene los servicios; `pnpm dev:docker:reset` además borra el volumen de la base.
 - 🐳 Imagen igual a la de producción: `docker compose --profile prod-like up --build api-prod` (puerto 3001).
@@ -243,10 +264,10 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 <!-- gen:coverage -->
 
-| Workspace |   Líneas |      Ramas | Funciones | Sentencias |
-| --------- | -------: | ---------: | --------: | ---------: |
-| API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 95.27 % ✅ |  100 % ✅ | 99.38 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 98.82 % ✅ | 87.05 % ✅ | 98.71 % ✅ | 98.12 % ✅ |
+| Web       |   100 % ✅ | 95.27 % ✅ |   100 % ✅ | 99.38 % ✅ |
 
 Umbral mínimo: 85 %.
 
