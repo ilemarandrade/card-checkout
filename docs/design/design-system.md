@@ -30,7 +30,7 @@ Tarjetas y hojas usan `rounded-lg`; botones y badges, `rounded-pill`. Márgenes 
 
 ## Átomos de la pantalla 1
 
-Todos viven en `apps/web/src/shared/ui/atoms/<Nombre>/` con story (`Atoms/<Nombre>`), spec y barrel. Un átomo no importa moléculas ni plantillas. `Input`, `Label`, `Icon` y `CardBrandLogo` llegan con S2.
+Todos viven en `apps/web/src/shared/ui/atoms/<Nombre>/` con story (`Atoms/<Nombre>`), spec y barrel. Un átomo no importa moléculas ni plantillas. `Input`, `Select`, `Label`, `Icon` y `CardBrandLogo` llegan con S2 (#125).
 
 ### Button
 
@@ -56,6 +56,22 @@ Etiqueta corta de estado. `tone`: `success` (`primary-50` / `primary-700`), `neu
 
 `label` obligatorio: se expone como nombre accesible de un `role="status"`. 20 px, hereda el color del texto (`currentColor`), gira con `animate-spin` y se detiene con `prefers-reduced-motion`.
 
+### Input y Select
+
+`Input` (`forwardRef`): texto, `email`, `tel` y numérico (`inputMode="numeric"`). 48 px de alto mínimo, `text-md` (16 px, iOS no hace zoom), borde `neutral-300`, `rounded-md`. Estados: hover (`neutral-700`), foco (`primary-500` con halo `primary-100` de 3 px), `invalid` (`aria-invalid="true"`, borde y halo `danger-500`), deshabilitado (`neutral-100`, texto `neutral-500`). `withBrand` deja 72 px a la derecha para `CardBrandLogo`. `Select` comparte apariencia y estados con una flecha propia; `invalid` también marca `aria-invalid`.
+
+### Label
+
+`htmlFor` obligatorio; `text-sm`, `font-medium`. `required` agrega un asterisco `danger-500` con `aria-hidden` (no cambia el nombre accesible; el campo lleva `required`). Puede ocupar varias líneas.
+
+### Icon
+
+`name`: `close`, `check`, `error`, `clock`, `truck`, `lock`, `alert`. `size`: `md` (20 px) y `lg` (32 px). SVG inline de trazo 2 px, `currentColor` y `aria-hidden="true"`; si va solo en un botón, el botón lleva `aria-label`.
+
+### CardBrandLogo
+
+`brand`: `VISA` (`aria-label="VISA"`), `MASTERCARD` (`aria-label="Mastercard"`) y `UNKNOWN` (no renderiza nada). SVG inline de 48×30 px, marcadores neutrales.
+
 ## Utilidad `formatCOP`
 
 `apps/web/src/shared/lib/format-cop/`. `formatCOP(cents)` divide entre 100 y formatea con `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`. Los montos viajan siempre en centavos.
@@ -73,3 +89,19 @@ Etiqueta corta de estado. `tone`: `success` (`primary-50` / `primary-700`), `neu
 - Foco visible en todo control interactivo.
 - Esperas con `aria-busy` y `role="status"`.
 - El addon a11y de Storybook no debe marcar violaciones en las stories.
+
+## Moléculas de los campos de pago
+
+Viven en `apps/web/src/shared/ui/molecules/<Nombre>/` con story (`Molecules/<Nombre>`), spec y barrel. No importan `react-hook-form`: el organismo (#127) las conecta.
+
+### FormField
+
+`label`, `hint?`, `error?`, `required?` y un control hijo (`Input`, `Select`) que recibe `id`, `aria-describedby` e `invalid`; también acepta una función cuando el control va dentro de un contenedor. El error (`role="alert"`, ícono `alert`, `danger-500`) reemplaza a la ayuda (`text-xs`, `neutral-500`). Separación `gap-1.5`; los mensajes largos se parten.
+
+### CardNumberField
+
+Número de tarjeta: muestra `formatCardNumber`, emite solo dígitos (máx. 19), `inputMode="numeric"`, `autoComplete="cc-number"` y el `CardBrandLogo` de la marca detectada a la derecha. Ayuda «Aceptamos VISA y Mastercard.».
+
+### ExpiryCvcRow
+
+Dos columnas (`grid-cols-2`, `gap-3`) también a 320 px. «Vence» con máscara `MM/AA` (`1226` → `12/26`, `autoComplete="cc-exp"`) y «CVC» (`autoComplete="cc-csc"`, solo dígitos, máx. 4). Errores por campo con `aria-invalid`.
