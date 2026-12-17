@@ -2,6 +2,8 @@
 
 Sistema aprobado en #12 para el checkout móvil con tarjeta. Los valores viven en [`theme.css`](../../apps/web/src/shared/design-system/theme.css) (tokens de Tailwind v4); este documento no los repite: dice qué token usa cada pieza. Si falta un token o un átomo, se bloquea la issue.
 
+Fuente visual: [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) (`project/components/<Nombre>/preview.html` y `bundle.css`) y [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) (`project/<pantalla>/m375.dc.html`). Un componente se construye igual a lo que muestran, no solo a lo que dice este documento.
+
 ## Principios
 
 - **Mobile-first**: se diseña a 375 px y se prueba a 320 px. Nada genera scroll horizontal.

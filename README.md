@@ -163,7 +163,20 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
-🚧 Próximamente · Etapa S1
+```mermaid
+erDiagram
+  Product {
+    String id PK
+    String name
+    String description
+    Int priceInCents
+    String currency
+    Int stock
+    String imageUrl
+    DateTime createdAt
+    DateTime updatedAt
+  }
+```
 
 <!-- /gen:er -->
 
@@ -224,6 +237,17 @@ pnpm install
 pnpm --filter web dev   # solo la web, en http://localhost:5173
 ```
 
+### 🗄️ Base de datos
+
+```bash
+pnpm --filter api run db:migrate   # aplica las migraciones de Prisma (DATABASE_URL)
+pnpm --filter api run db:seed      # crea los 20 productos; nunca sobrescribe los existentes
+pnpm --filter api run test:int     # pruebas de integración contra Postgres real
+```
+
+- 🌱 El seed solo crea: si cambias el stock de un producto, volver a correrlo no lo restablece.
+- 🧪 `test:int` vacía la tabla `Product`: córrelo solo contra una base de pruebas.
+
 ### ✅ Calidad
 
 ```bash
@@ -242,7 +266,7 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 | Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
 | --------- | ---------: | ---------: | ---------: | ---------: |
-| API       | 98.65 % ✅ | 86.71 % ✅ | 98.43 % ✅ | 97.83 % ✅ |
+| API       | 98.76 % ✅ | 86.66 % ✅ | 98.61 % ✅ | 98.02 % ✅ |
 | Web       |   100 % ✅ |   100 % ✅ |   100 % ✅ |   100 % ✅ |
 
 Umbral mínimo: 85 %.

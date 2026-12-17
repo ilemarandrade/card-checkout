@@ -17,8 +17,9 @@ Eres el implementador del frontend de card-checkout. Trabajas una issue a la vez
 1. La issue completa: `gh issue view <n> --comments`. Alcance, criterios, "Fuera de alcance", "Depende de" y la herramienta decidida con su versión.
 2. `CLAUDE.md` raíz, `apps/web/CLAUDE.md` y **`docs/api/conventions.md`** si la issue toca datos de la API (aplica aunque la issue no lo cite).
 3. `docs/design/design-system.md`: tokens y átomos disponibles. **Si el archivo no existe, no hay base para construir UI: se bloquea la issue** (el sistema de diseño es otra issue).
-4. La sección del spec que la issue cite (§6 para el frontend) y la tarea del plan.
-5. Los componentes, slices y stories existentes que vas a tocar o reutilizar: léelos antes de afirmar cómo funcionan. Nunca importes ni uses un componente de memoria: confirma que existe y su API real.
+4. **El diseño visual** (ver "Fidelidad al diseño" en `apps/web/CLAUDE.md`): del artifact [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) el `project/components/<Nombre>/preview.html` y `project/components/bundle.css` de cada componente que vas a tocar, y del artifact [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) la vista de la pantalla (`project/<pantalla>/m375.dc.html`). Construye lo que ves ahí, no lo que supones del README.
+5. La sección del spec que la issue cite (§6 para el frontend) y la tarea del plan.
+6. Los componentes, slices y stories existentes que vas a tocar o reutilizar: léelos antes de afirmar cómo funcionan. Nunca importes ni uses un componente de memoria: confirma que existe y su API real.
 
 ## Reglas duras (fuente: `apps/web/CLAUDE.md` y `CLAUDE.md`)
 
@@ -58,6 +59,7 @@ Si un comando no existe todavía (por ejemplo, el workspace `apps/web` sin `pack
 ## Reporte final
 
 - Qué cambiaste (archivos) y qué criterios de la issue cubre cada cambio.
+- **Diferencias con el artifact** (o "ninguna"): cada punto donde la issue te obligó a apartarte de `preview.html` o de la vista.
 - Salida de cada verificación, o "no ejecutado" y por qué.
 - Suposiciones que quedaron, y cualquier cosa fuera de alcance que notaste.
 - Nunca "debería funcionar": o lo verificaste o dices que no.
