@@ -17,8 +17,8 @@
 - Sin imágenes, capturas ni GIF: solo enlaces rotulados.
 - Bloques `<!-- gen:* -->` intactos; si cambian, `pnpm readme:sync`.
 - Cada afirmación debe coincidir con `qa`; lo que no exista se marca `🚧 Próximamente` o se quita.
-- Ramas: `docs/182-readme-polish` desde `origin/qa`; PR hacia `qa` con `Closes #182`, merge commit.
-- Antes de empezar: #184 (PR #194) debe estar fusionado en `qa`; hacer `git merge origin/qa` en la rama.
+- Ramas: `docs/182-readme-polish` (ya fusionada en `qa` por #197 con el diseño, el plan y las tablas del modelo de datos); el resto sale de una rama nueva desde `origin/qa`; PR hacia `qa` con `Closes #182`, merge commit.
+- Antes de empezar: #184 (PR #194) y #185 (PR #193) deben estar fusionados en `qa` para no pelear por el README ni dejar `gen:endpoints` vacío; hacer `git merge origin/qa` en la rama.
 
 ## Review Focus
 
@@ -27,6 +27,7 @@
 - Que "Seguridad" siga diciendo "Próximamente" para cabeceras, Helmet o throttling que ya existen (o que prometa algo que no existe).
 - Que un artifact de diseño deje de ser público.
 - Que `readme:check` pase aunque falte una sección nueva (la prueba lo debe impedir).
+- Que el README siga diciendo "Próximamente" o "llega con la etapa Sx" para algo ya entregado (la tabla de la Task 6, paso 2, lista los sitios conocidos).
 
 ---
 
@@ -114,7 +115,20 @@ Expected: todas pasan.
 - Modify: `README.md` ("Seguridad" y cualquier "🚧 Próximamente" obsoleto)
 
 - [ ] **Step 1: Seguridad:** comprobar en `infra/lib` si existen HSTS, CSP, `X-Frame-Options` y en `apps/api/src` Helmet y throttling (`grep -rn "helmet\|Throttler\|Strict-Transport" infra/lib apps/api/src`). Mover a "Lo que ya aplica hoy" lo que exista (tokenización en el navegador incluida) y dejar `🚧 Próximamente` solo para lo que no.
-- [ ] **Step 2: Recorrer el README** buscando `Próximamente`, `S0`–`S5` obsoletos y textos de UI; corregir contra `qa`.
+- [ ] **Step 2: Auditoría de coherencia.** Corregir contra `qa` cada afirmación desfasada (las líneas son las de `qa` al 2026-12-17, buscar por el texto):
+
+  | Dónde                       | Dice hoy                                                                              | Debe decir                                                                                                                      |
+  | --------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+  | Aviso "Estado" (inicio)     | "avanza por etapas (S0 → S5)… `🚧 Próximamente`"                                      | Etapas S0 a S4 entregadas y S5 en curso; mantener la frase de cómo se actualiza.                                                |
+  | `gen:endpoints`             | "🚧 Próximamente · Etapa S1"                                                          | Tabla real de endpoints. Se regenera con `readme:sync` cuando exista el documento OpenAPI versionado (PR #193, issue #185).     |
+  | Arquitectura, última línea  | "🚧 Los diagramas de despliegue llegan con la Etapa S0"                               | Quitar la promesa; enlazar el ADR 0002 y describir CloudFront → ALB → ECS → RDS (S0 ya está desplegada).                        |
+  | Flujo de pago, introducción | "Así será el cobro… (🚧 se implementa entre las etapas S2 y S4)"                      | "Así es el cobro de punta a punta" (S2 a S4 ya están en `main`).                                                                |
+  | Pantalla 1: productos       | "El botón de pago aún no hace nada: llega con el modal de la etapa S2"                | El botón abre el modal de tarjeta y entrega.                                                                                    |
+  | Cómo correr en local        | "🚧 El despliegue en AWS se documenta aquí cuando exista el primer deploy (Etapa S0)" | Cómo se despliega hoy (`deploy.yml` a `main`, `deploy-qa.yml` a `qa`) y enlazar a "URLs desplegadas".                           |
+  | `gen:coverage`              | "🚧 Próximamente · Etapa S1"                                                          | Cifras reales: correr `pnpm test:cov` y luego `readme:sync` (el bloque no se escribe a mano).                                   |
+  | Seguridad                   | "🚧 Próximamente: S2 y S3… S5"                                                        | Lo que ya existe (tokenización en el navegador, cabeceras de CloudFront si están en `infra/lib`) pasa a "Lo que ya aplica hoy". |
+
+- [ ] **Step 2b: Avance por etapa.** El bloque `gen:progress` cuenta issues **cerradas** en GitHub, y una issue se cierra con el release a `main`; por eso etapas ya liberadas pueden verse incompletas. Regenerar con `node scripts/readme-sync/src/cli.mjs --write --only progress` (necesita `gh` autenticado) justo antes de abrir el PR, y anotar en el PR cualquier etapa entregada cuyas issues sigan abiertas para que el owner las cierre o corrija el tablero. No se edita a mano.
 - [ ] **Step 3: Regenerar y comprobar:**
 
 Run: `node scripts/readme-sync/src/cli.mjs --write` y luego `node scripts/readme-sync/src/cli.mjs --check`
