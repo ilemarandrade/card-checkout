@@ -105,7 +105,7 @@ test('defaultGenerators read the api sources when they exist', async () => {
   await writeFile(join(root, 'apps/api/prisma/schema.prisma'), 'model A {\n  id String @id\n}\n');
   const generators = defaultGenerators(root);
   assert.match(await generators.endpoints.render(), /\/api\/health/);
-  assert.match(await generators.er.render(), /erDiagram/);
+  assert.match(await generators.er.render(), /\| Columna \| Tipo \|/);
 });
 
 test('--check does not render unchecked generators', async () => {

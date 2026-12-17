@@ -235,63 +235,81 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
-```mermaid
-erDiagram
-  Product {
-    String id PK
-    String name
-    String description
-    Int priceInCents
-    String currency
-    Int stock
-    String imageUrl
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Customer {
-    String id PK
-    String fullName
-    String email UK
-    String phone
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Transaction {
-    String id PK
-    String reference UK
-    String productId
-    String customerId
-    Int quantity
-    Int productAmountInCents
-    Int baseFeeInCents
-    Int deliveryFeeInCents
-    Int totalInCents
-    Int installments
-    TransactionStatus status
-    String providerTransactionId
-    CardBrand cardBrand
-    String cardLast4
-    String idempotencyKey UK
-    String requestHash
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Delivery {
-    String id PK
-    String transactionId UK
-    String customerId
-    String addressLine
-    String city
-    String region
-    DeliveryStatus status
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Transaction }o--|| Product : "product"
-  Transaction }o--|| Customer : "customer"
-  Delivery }o--|| Transaction : "transaction"
-  Delivery }o--|| Customer : "customer"
-```
+`PK` llave primaria · `FK` llave foránea (la columna **Referencia** dice a qué tabla y columna apunta) · `UK` única.
+
+#### Product
+
+| Columna        | Tipo         | Nulo | Clave | Por defecto | Referencia |
+| -------------- | ------------ | ---- | ----- | ----------- | ---------- |
+| `id`           | uuid         | no   | PK    | `uuid()`    |            |
+| `name`         | varchar(120) | no   |       |             |            |
+| `description`  | text         | no   |       |             |            |
+| `priceInCents` | integer      | no   |       |             |            |
+| `currency`     | char(3)      | no   |       | `COP`       |            |
+| `stock`        | integer      | no   |       |             |            |
+| `imageUrl`     | text         | no   |       |             |            |
+| `createdAt`    | timestamp(3) | no   |       | `now()`     |            |
+| `updatedAt`    | timestamp(3) | no   |       |             |            |
+
+#### Customer
+
+| Columna     | Tipo         | Nulo | Clave | Por defecto | Referencia |
+| ----------- | ------------ | ---- | ----- | ----------- | ---------- |
+| `id`        | uuid         | no   | PK    | `uuid()`    |            |
+| `fullName`  | text         | no   |       |             |            |
+| `email`     | text         | no   | UK    |             |            |
+| `phone`     | varchar(10)  | no   |       |             |            |
+| `createdAt` | timestamp(3) | no   |       | `now()`     |            |
+| `updatedAt` | timestamp(3) | no   |       |             |            |
+
+#### Transaction
+
+| Columna                 | Tipo                   | Nulo | Clave | Por defecto | Referencia    |
+| ----------------------- | ---------------------- | ---- | ----- | ----------- | ------------- |
+| `id`                    | uuid                   | no   | PK    | `uuid()`    |               |
+| `reference`             | text                   | no   | UK    |             |               |
+| `productId`             | uuid                   | no   | FK    |             | → Product.id  |
+| `customerId`            | uuid                   | no   | FK    |             | → Customer.id |
+| `quantity`              | integer                | no   |       |             |               |
+| `productAmountInCents`  | integer                | no   |       |             |               |
+| `baseFeeInCents`        | integer                | no   |       |             |               |
+| `deliveryFeeInCents`    | integer                | no   |       |             |               |
+| `totalInCents`          | integer                | no   |       |             |               |
+| `installments`          | integer                | no   |       |             |               |
+| `status`                | enum TransactionStatus | no   |       | `PENDING`   |               |
+| `providerTransactionId` | text                   | sí   |       |             |               |
+| `cardBrand`             | enum CardBrand         | no   |       |             |               |
+| `cardLast4`             | char(4)                | no   |       |             |               |
+| `idempotencyKey`        | text                   | no   | UK    |             |               |
+| `requestHash`           | text                   | no   |       |             |               |
+| `createdAt`             | timestamp(3)           | no   |       | `now()`     |               |
+| `updatedAt`             | timestamp(3)           | no   |       |             |               |
+
+Índices:
+
+- `@@index([status, createdAt])`
+
+#### Delivery
+
+| Columna         | Tipo                | Nulo | Clave  | Por defecto | Referencia       |
+| --------------- | ------------------- | ---- | ------ | ----------- | ---------------- |
+| `id`            | uuid                | no   | PK     | `uuid()`    |                  |
+| `transactionId` | uuid                | no   | FK, UK |             | → Transaction.id |
+| `customerId`    | uuid                | no   | FK     |             | → Customer.id    |
+| `addressLine`   | text                | no   |        |             |                  |
+| `city`          | text                | no   |        |             |                  |
+| `region`        | text                | no   |        |             |                  |
+| `status`        | enum DeliveryStatus | no   |        | `PENDING`   |                  |
+| `createdAt`     | timestamp(3)        | no   |        | `now()`     |                  |
+| `updatedAt`     | timestamp(3)        | no   |        |             |                  |
+
+#### Enums
+
+| Enum                | Valores                                              |
+| ------------------- | ---------------------------------------------------- |
+| `TransactionStatus` | `PENDING`, `APPROVED`, `DECLINED`, `VOIDED`, `ERROR` |
+| `CardBrand`         | `VISA`, `MASTERCARD`                                 |
+| `DeliveryStatus`    | `PENDING`, `ASSIGNED`, `CANCELLED`                   |
 
 <!-- /gen:er -->
 
