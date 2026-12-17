@@ -35,6 +35,14 @@ services:
       PAYMENT_PROVIDER_PRIVATE_KEY: ${PAYMENT_PROVIDER_PRIVATE_KEY:-}
       PAYMENT_PROVIDER_INTEGRITY_SECRET: ${PAYMENT_PROVIDER_INTEGRITY_SECRET:-}
       TSC_WATCHFILE: PriorityPollingInterval
+    command:
+      - sh
+      - -c
+      - |
+        export DATABASE_URL="$$(pnpm exec ts-node src/cli/print-database-url.ts)"
+        pnpm exec prisma migrate deploy
+        pnpm run db:seed
+        exec pnpm exec nest start --watch
     volumes:
       - ./apps/api/src:/repo/apps/api/src
     ports:
