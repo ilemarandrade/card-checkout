@@ -8,3 +8,4 @@ graphify-out
 node_modules
 pnpm-lock.yaml
 storybook-static
+docs/api/openapi.json
