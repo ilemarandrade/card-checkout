@@ -14,7 +14,7 @@ const GENERIC_MESSAGE = 'No pudimos completar la solicitud.';
 const TIMEOUT_MESSAGE = 'La solicitud tardó demasiado. Intenta de nuevo.';
 const NETWORK_MESSAGE = 'Sin conexión. Revisa tu internet e intenta de nuevo.';
 
-export function isEnvelope(body: unknown): body is ApiResponse<unknown> {
+function isEnvelope(body: unknown): body is ApiResponse<unknown> {
   if (typeof body !== 'object' || body === null) return false;
   const candidate = body as Record<string, unknown>;
   const meta = candidate['meta'];
@@ -37,8 +37,8 @@ export function withTraceId(config: InternalAxiosRequestConfig): InternalAxiosRe
   return config;
 }
 
-/** Success interceptor: the body must be the envelope; it stays in `response.data`. */
-export function unwrapEnvelope(response: AxiosResponse): AxiosResponse {
+/** Success interceptor: rejects any 2xx whose body is not the envelope; the body is left untouched. */
+export function assertEnvelope(response: AxiosResponse): AxiosResponse {
   if (!isEnvelope(response.data)) {
     throw new ApiError(
       response.status,

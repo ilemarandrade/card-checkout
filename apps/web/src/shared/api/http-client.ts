@@ -1,6 +1,6 @@
 import { create, type AxiosAdapter, type AxiosInstance } from 'axios';
 
-import { toApiError, unwrapEnvelope, withTraceId } from './interceptors';
+import { toApiError, assertEnvelope, withTraceId } from './interceptors';
 
 export function createHttpClient(options: { adapter?: AxiosAdapter } = {}): AxiosInstance {
   const client = create({
@@ -10,7 +10,7 @@ export function createHttpClient(options: { adapter?: AxiosAdapter } = {}): Axio
     ...(options.adapter ? { adapter: options.adapter } : {}),
   });
   client.interceptors.request.use(withTraceId);
-  client.interceptors.response.use(unwrapEnvelope, toApiError);
+  client.interceptors.response.use(assertEnvelope, toApiError);
   return client;
 }
 
