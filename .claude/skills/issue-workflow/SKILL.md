@@ -71,7 +71,7 @@ Lanza `code-reviewer` sobre la rama (`superpowers:requesting-code-review`). Los 
 - Algo falló y no se arregló en 2 intentos: el PR queda en borrador, pon `claude:blocked` y comenta qué falta o qué decisión necesitas.
 - Trabajo a medias: deja todo pusheado con `## Progreso` al día para que se retome.
 
-Pila: con todo en verde y la revisión aprobada, la hija **sigue en borrador**: quita `claude:in-progress` y pon `claude:stacked`. El mantenimiento (padre fusionado → nueva base y `git merge origin/qa`; padre con commits nuevos → `git merge`; sin padres pendientes → `gh pr ready` y `claude:pr-open`; padre cerrado o conflicto → `claude:blocked`) está en "Pilas de PR" de `CLAUDE.md`.
+Pila: con todo en verde y la revisión aprobada, la hija **pasa a lista para revisión** (`gh pr ready`; un Stack no se fusiona con borradores), se **enlaza en el Stack de GitHub** (REST de Stacks: `POST /stacks/<n>/add` si el padre ya está en uno, o `POST /stacks` con `[<padre>,<hija>]`; en local también sirve `gh stack link <padre> <hija>`), y se quita `claude:in-progress` y se pone `claude:stacked`. Si el enlace falla, no bloquea: se anota en el PR. El mantenimiento (padre fusionado → nueva base y `git merge origin/qa`; padre con commits nuevos → `git merge`; sin padres pendientes → `claude:pr-open`; padre cerrado o conflicto → `claude:blocked`) está en "Pilas de PR" de `CLAUDE.md`.
 
 ## Límites
 
