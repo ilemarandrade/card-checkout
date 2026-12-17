@@ -41,6 +41,7 @@ export function ProductCard({ product, onPay, priority = false }: ProductCardPro
         <Text
           as="h2"
           size="lg"
+          weight="bold"
           className="wrap-anywhere line-clamp-2 leading-tight"
           title={product.name}
         >
@@ -65,7 +66,7 @@ export function ProductCard({ product, onPay, priority = false }: ProductCardPro
           <Button
             variant="primary"
             disabled={soldOut}
-            className="basis-35 shrink grow"
+            className="shrink grow basis-60"
             onClick={() => onPay(quantity)}
           >
             Pagar con tarjeta de crédito
