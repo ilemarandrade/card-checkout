@@ -1,3 +1,5 @@
+import { type DomainError, idempotencyKeyTaken } from '../../src/shared/domain/domain-error';
+import { type Result, err, ok } from '../../src/shared/domain/result';
 import type { Transaction } from '../../src/transaction/domain/transaction';
 import type { TransactionRepository } from '../../src/transaction/domain/transaction-repository';
 import type { FinalStatus } from '../../src/transaction/domain/transaction-status';
@@ -19,8 +21,13 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     );
   }
 
-  async save(transaction: Transaction): Promise<void> {
+  async save(transaction: Transaction): Promise<Result<void, DomainError>> {
+    const holder = [...this.items.values()].find(
+      (t) => t.idempotencyKey === transaction.idempotencyKey && t.id !== transaction.id,
+    );
+    if (holder) return err(idempotencyKeyTaken(transaction.idempotencyKey));
     this.items.set(transaction.id, transaction);
+    return ok(undefined);
   }
 
   /** Check and change happen in the same tick (no await in between), so it is atomic. */

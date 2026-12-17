@@ -2,6 +2,7 @@ import {
   customerNotFound,
   deliveryNotFound,
   idempotencyConflict,
+  idempotencyKeyTaken,
   invalidTransition,
   outOfStock,
   productNotFound,
@@ -39,6 +40,14 @@ describe('domain errors', () => {
     expect(idempotencyConflict('k1')).toEqual({
       code: 'IDEMPOTENCY_CONFLICT',
       message: 'Idempotency key k1 was already used with a different request',
+      details: { idempotencyKey: 'k1' },
+    });
+  });
+
+  it('idempotencyKeyTaken', () => {
+    expect(idempotencyKeyTaken('k1')).toEqual({
+      code: 'IDEMPOTENCY_KEY_TAKEN',
+      message: 'Idempotency key k1 was taken by a concurrent request',
       details: { idempotencyKey: 'k1' },
     });
   });

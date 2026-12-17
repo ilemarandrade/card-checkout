@@ -3,14 +3,23 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../../src/app.module';
+import { DELIVERY_REPOSITORY } from '../../src/delivery/domain/delivery-repository';
 import { PAYMENT_GATEWAY } from '../../src/payment/domain/payment-gateway';
 import { PRODUCT_REPOSITORY } from '../../src/product/domain/product-repository';
 import { parseEnv } from '../../src/shared/infrastructure/config/env';
 import { PrismaService } from '../../src/shared/infrastructure/persistence/prisma.service';
 import { configureHttpApp } from '../../src/shared/interfaces/http/configure-http-app';
+import { TRANSACTION_REPOSITORY } from '../../src/transaction/domain/transaction-repository';
+import { UNIT_OF_WORK } from '../../src/transaction/domain/unit-of-work';
+import { InMemoryCustomerRepository } from '../fakes/in-memory-customer.repository';
+import { InMemoryDeliveryRepository } from '../fakes/in-memory-delivery.repository';
 import { InMemoryPaymentGateway } from '../fakes/in-memory-payment-gateway';
 import { InMemoryProductRepository } from '../fakes/in-memory-product.repository';
+import { InMemoryStockRepository } from '../fakes/in-memory-stock.repository';
+import { InMemoryTransactionRepository } from '../fakes/in-memory-transaction.repository';
+import { InMemoryUnitOfWork } from '../fakes/in-memory-unit-of-work';
 import { makeProduct } from '../fakes/product-fixtures';
+import { SequentialIdGenerator } from '../fakes/sequential-id-generator';
 
 const env: NodeJS.ProcessEnv = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
@@ -27,11 +36,26 @@ describe('AppModule wiring', () => {
 
   beforeAll(async () => {
     process.env = { ...original, ...env };
+    const products = new InMemoryProductRepository([makeProduct(1), makeProduct(2)]);
+    const ids = new SequentialIdGenerator();
+    const repos = {
+      products,
+      stock: new InMemoryStockRepository(products),
+      customers: new InMemoryCustomerRepository(ids),
+      transactions: new InMemoryTransactionRepository(),
+      deliveries: new InMemoryDeliveryRepository(),
+    };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({ $connect: jest.fn(), $disconnect: jest.fn() })
       .overrideProvider(PRODUCT_REPOSITORY)
-      .useValue(new InMemoryProductRepository([makeProduct(1), makeProduct(2)]))
+      .useValue(products)
+      .overrideProvider(TRANSACTION_REPOSITORY)
+      .useValue(repos.transactions)
+      .overrideProvider(DELIVERY_REPOSITORY)
+      .useValue(repos.deliveries)
+      .overrideProvider(UNIT_OF_WORK)
+      .useValue(new InMemoryUnitOfWork(repos))
       .overrideProvider(PAYMENT_GATEWAY)
       .useValue(new InMemoryPaymentGateway())
       .compile();
@@ -48,6 +72,30 @@ describe('AppModule wiring', () => {
   it('serves the product list through the feature module', async () => {
     const response = await request(app.getHttpServer()).get('/api/products').expect(200);
     expect(response.body.data).toHaveLength(2);
+  });
+
+  it('serves POST /api/transactions through the transaction module', async () => {
+    const payload = {
+      productId: makeProduct(1).id,
+      quantity: 2,
+      customer: { fullName: 'Ana Pérez', email: 'ana@example.com', phone: '3001234567' },
+      delivery: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá', region: 'Cundinamarca' },
+      payment: {
+        cardToken: 'tok_1',
+        cardBrand: 'VISA',
+        cardLast4: '4242',
+        installments: 1,
+        acceptanceToken: 'acc',
+        personalDataAuthToken: 'pda',
+      },
+    };
+    const res = await request(app.getHttpServer())
+      .post('/api/transactions')
+      .set('Idempotency-Key', '3f2b8c1e-5d4a-4b6c-9e7f-0a1b2c3d4e5f')
+      .send(payload)
+      .expect(201);
+    expect(res.body.code).toBe('CREATED');
+    expect(res.body.data.status).toBe('PENDING');
   });
 
   it('serves the checkout config through the feature module', async () => {

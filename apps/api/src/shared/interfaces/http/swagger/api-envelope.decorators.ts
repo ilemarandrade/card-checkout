@@ -79,6 +79,40 @@ export function ApiEnvelopeOk(
   );
 }
 
+/** Documents a success response (any 2xx) with the DTO inside `data` and named examples. */
+export function ApiEnvelopeSuccess(
+  status: number,
+  dto: Type<unknown>,
+  description: string,
+  examples: Record<string, { code: string; message: string; data: unknown }>,
+): MethodDecorator & ClassDecorator {
+  const named = Object.fromEntries(
+    Object.entries(examples).map(([name, example]) => [
+      name,
+      {
+        value: success(status, EXAMPLE_TRACE_ID, example.data, {
+          code: example.code,
+          message: example.message,
+        }),
+      },
+    ]),
+  );
+  return applyDecorators(
+    ApiExtraModels(dto),
+    ApiResponse({
+      status,
+      description,
+      headers: baseHeaders,
+      content: {
+        'application/json': {
+          schema: envelope({ $ref: getSchemaPath(dto) }, status),
+          examples: named,
+        },
+      },
+    }),
+  );
+}
+
 /** Documents a paginated 200 response: an array of the DTO in `data` and `meta.pagination`. */
 export function ApiEnvelopePaginated(
   dto: Type<unknown>,
