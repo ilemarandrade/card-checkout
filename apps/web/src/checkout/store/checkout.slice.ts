@@ -160,6 +160,7 @@ const checkoutSlice = createSlice({
     startCheckout(state, { payload }: PayloadAction<{ productId: string; quantity: number }>) {
       state.productId = payload.productId;
       state.quantity = payload.quantity;
+      state.idempotencyKey = null;
       state.step = 'PAYMENT_FORM';
       state.tokenizeStatus = 'idle';
     },
@@ -167,6 +168,18 @@ const checkoutSlice = createSlice({
       state.step = payload;
     },
     resetCheckout: () => initialState,
+    /** Back to the form; `cardMeta` stays until a new tokenization replaces it. */
+    editCheckoutData(state) {
+      // The order may change: a kept key would hit IDEMPOTENCY_CONFLICT with a different body.
+      state.idempotencyKey = null;
+      state.step = 'PAYMENT_FORM';
+    },
+    setIdempotencyKey(state, { payload }: PayloadAction<string>) {
+      state.idempotencyKey = payload;
+    },
+    clearIdempotencyKey(state) {
+      state.idempotencyKey = null;
+    },
     tokenizeStarted(state) {
       state.tokenizeStatus = 'loading';
     },
@@ -176,6 +189,7 @@ const checkoutSlice = createSlice({
       state.delivery = payload.delivery;
       state.acceptance = payload.acceptance;
       state.tokenizeStatus = 'idle';
+      state.idempotencyKey = null;
       state.step = 'SUMMARY';
     },
     tokenizeFailed(state) {
@@ -200,7 +214,14 @@ const checkoutSlice = createSlice({
 });
 
 const { tokenizeStarted, tokenizeSucceeded, tokenizeFailed } = checkoutSlice.actions;
-export const { startCheckout, goToStep, resetCheckout } = checkoutSlice.actions;
+export const {
+  startCheckout,
+  goToStep,
+  resetCheckout,
+  editCheckoutData,
+  setIdempotencyKey,
+  clearIdempotencyKey,
+} = checkoutSlice.actions;
 export const checkoutReducer = checkoutSlice.reducer;
 
 export const selectCheckout = (state: RootState): CheckoutState => state.checkout;

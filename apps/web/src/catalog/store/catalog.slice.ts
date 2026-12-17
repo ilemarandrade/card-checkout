@@ -4,7 +4,7 @@ import type { RootState } from '@/app/store';
 import { ApiError, type SerializedApiError } from '@/shared/api/api-error';
 import type { Pagination } from '@/shared/api/api-response';
 
-import { getProducts, type ProductDto } from '../api/catalog-api';
+import { getProduct, getProducts, type ProductDto } from '../api/catalog-api';
 
 export type CatalogStatus = 'idle' | 'loading' | 'loadingMore' | 'succeeded' | 'failed';
 
@@ -59,6 +59,17 @@ export const fetchMoreProducts = createThunk(
   },
 );
 
+export const fetchProductById = createThunk(
+  'catalog/fetchProductById',
+  async (id: string, { rejectWithValue }) => {
+    try {
+      return await getProduct(id);
+    } catch (error) {
+      return rejectWithValue(serialize(error));
+    }
+  },
+);
+
 const catalogSlice = createSlice({
   name: 'catalog',
   initialState,
@@ -77,6 +88,11 @@ const catalogSlice = createSlice({
       .addCase(fetchProducts.rejected, (state, { payload }) => {
         state.status = 'failed';
         state.error = payload ?? serialize(null);
+      })
+      .addCase(fetchProductById.fulfilled, (state, { payload }) => {
+        const index = state.items.findIndex((item) => item.id === payload.id);
+        if (index === -1) state.items.push(payload);
+        else state.items[index] = payload;
       })
       .addCase(fetchMoreProducts.pending, (state) => {
         state.status = 'loadingMore';

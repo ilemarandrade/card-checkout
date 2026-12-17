@@ -4,6 +4,7 @@ import { App } from './App';
 import { envelope } from '../test/api-fixtures';
 import { respond, useFakeAdapter } from '../test/fake-adapter';
 import { renderWithProviders } from '../test/render-with-providers';
+import { readyState } from '../test/transaction-fixtures';
 
 function renderAt(path: string) {
   return renderWithProviders(<App />, { route: path });
@@ -18,9 +19,24 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
   });
 
-  it('shows the summary screen on /checkout/summary', () => {
-    renderAt('/checkout/summary');
+  it('shows the summary screen on /checkout/summary with a saved card', () => {
+    renderWithProviders(<App />, { route: '/checkout/summary', preloadedState: readyState() });
     expect(screen.getByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
+  });
+
+  it('redirects /checkout/summary to / without cardMeta', async () => {
+    renderAt('/checkout/summary');
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Resumen del pago' })).not.toBeInTheDocument();
+  });
+
+  it('redirects /checkout/summary to / without productId', async () => {
+    const state = readyState();
+    renderWithProviders(<App />, {
+      route: '/checkout/summary',
+      preloadedState: { ...state, checkout: { ...state.checkout, productId: null } },
+    });
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
   });
 
   it('shows the result screen on /checkout/result', () => {
