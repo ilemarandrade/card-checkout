@@ -92,8 +92,20 @@ jobs:
           test -z "$found" || { echo "unexpected files in image: $found"; exit 1; }
       - name: Health check
         run: |
-          docker run -d --name api -p 3000:3000 \
-            -e DATABASE_URL=postgresql://u:p@127.0.0.1:5432/db \
+          docker network create ci
+          docker run -d --name db --network ci \
+            -e POSTGRES_USER=card_checkout \
+            -e POSTGRES_PASSWORD=card_checkout \
+            -e POSTGRES_DB=card_checkout \
+            postgres:16
+          ready=0
+          for i in $(seq 1 20); do
+            if docker exec db pg_isready -h 127.0.0.1 -U card_checkout -d card_checkout; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = "1" || { docker logs db; exit 1; }
+          docker run -d --name api --network ci -p 3000:3000 \
+            -e DATABASE_URL=postgresql://card_checkout:card_checkout@db:5432/card_checkout \
             -e CORS_ORIGIN=http://localhost:5173 \
             -e PAYMENT_PROVIDER_API_URL=https://sandbox.example.test \
             -e PAYMENT_PROVIDER_PUBLIC_KEY=pub_test \
@@ -107,3 +119,20 @@ jobs:
           done
           docker logs api
           exit 1
+      - name: Seeded catalog
+        run: |
+          count="$(docker exec db psql -U card_checkout -d card_checkout -tAc 'SELECT count(*) FROM "Product"')"
+          echo "products: $count"
+          test "$count" = "20"
+      - name: Restart keeps data
+        run: |
+          docker restart api
+          for i in $(seq 1 20); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)"
+            [ "$code" = "200" ] && break
+            sleep 3
+          done
+          test "$code" = "200" || { docker logs api; exit 1; }
+          count="$(docker exec db psql -U card_checkout -d card_checkout -tAc 'SELECT count(*) FROM "Product"')"
+          echo "products: $count"
+          test "$count" = "20"
