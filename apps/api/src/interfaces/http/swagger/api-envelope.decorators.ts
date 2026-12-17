@@ -83,6 +83,7 @@ export function ApiEnvelopeOk(
 export function ApiEnvelopePaginated(
   dto: Type<unknown>,
   example?: unknown[],
+  emptyExample?: unknown[],
 ): MethodDecorator & ClassDecorator {
   return applyDecorators(
     ApiExtraModels(dto),
@@ -108,6 +109,21 @@ export function ApiEnvelopePaginated(
                       },
                     }),
                   },
+                  ...(emptyExample === undefined
+                    ? {}
+                    : {
+                        emptyPage: {
+                          value: success(200, EXAMPLE_TRACE_ID, emptyExample, {
+                            pagination: {
+                              page: 3,
+                              limit: 10,
+                              total: 20,
+                              totalPages: 2,
+                              hasNext: false,
+                            },
+                          }),
+                        },
+                      }),
                 },
               }),
         },

@@ -22,6 +22,9 @@ export function setupSwagger(app: INestApplication): void {
     .setTitle('Card Checkout API')
     .setVersion('1.0.0')
     .setDescription(DESCRIPTION)
+    .addTag('Health', 'Estado del servicio.')
+    .addTag('Products', 'Catálogo de productos (paginado).')
+    .addTag('Stock', 'Unidades disponibles de un producto.')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs-json' });

@@ -120,6 +120,17 @@ Catálogo de códigos y reglas completas: [convenciones de la API](docs/api/conv
 
 ## 🔌 Endpoints
 
+El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`, tags `Products` y `Stock`):
+
+| Método | Ruta                      | Descripción                                           |
+| ------ | ------------------------- | ----------------------------------------------------- |
+| `GET`  | `/api/products`           | Lista paginada del catálogo, ordenada por nombre.     |
+| `GET`  | `/api/products/:id`       | Un producto (`id` UUID; inválido → 400 `VALIDATION`). |
+| `GET`  | `/api/products/:id/stock` | Unidades disponibles (`productId`, `available`).      |
+
+- **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
+- Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
+
 <!-- gen:endpoints -->
 
 🚧 Próximamente · Etapa S1
@@ -266,10 +277,10 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
-| --------- | ---------: | ---------: | ---------: | ---------: |
-| API       | 98.82 % ✅ | 87.05 % ✅ | 98.71 % ✅ | 98.12 % ✅ |
-| Web       |   100 % ✅ | 95.27 % ✅ |   100 % ✅ | 99.38 % ✅ |
+| Workspace |     Líneas |      Ramas | Funciones | Sentencias |
+| --------- | ---------: | ---------: | --------: | ---------: |
+| API       | 99.24 % ✅ |  85.2 % ✅ |  100 % ✅ |  98.6 % ✅ |
+| Web       |   100 % ✅ | 95.27 % ✅ |  100 % ✅ | 99.38 % ✅ |
 
 Umbral mínimo: 85 %.
 
