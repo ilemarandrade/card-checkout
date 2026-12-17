@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { ProductCard } from '@/catalog/components/ProductCard';
@@ -26,7 +26,9 @@ export function ProductScreen() {
   const hasMore = useAppSelector(selectHasMoreProducts);
   const checkout = useAppSelector(selectCheckout);
   // Set by the summary when the stock ran out: the list reloads and the reason is shown.
-  const notice = (useLocation().state as { notice?: string } | null)?.notice;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [notice] = useState(() => (location.state as { notice?: string } | null)?.notice);
   // Back from a refresh or from "Editar datos": the sheet reopens with the saved delivery.
   const [modalOpen, setModalOpen] = useState(
     () => checkout.step === 'PAYMENT_FORM' && checkout.delivery !== null,
@@ -41,6 +43,11 @@ export function ProductScreen() {
     setModalOpen(false);
     dispatch(goToStep('PRODUCT'));
   };
+
+  // The notice is read once: clear it from the history entry so a refresh or "back" does not repeat it.
+  useEffect(() => {
+    if (notice) void navigate('/', { replace: true, state: null });
+  }, [navigate, notice]);
 
   useEffect(() => {
     if (status === 'idle') void dispatch(fetchProducts());

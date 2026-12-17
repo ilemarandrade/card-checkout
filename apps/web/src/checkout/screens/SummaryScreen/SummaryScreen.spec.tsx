@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { AppRoutes } from '@/app/router';
+import { submitPayment } from '@/transaction';
 
 import { envelope, errorEnvelope } from '../../../../test/api-fixtures';
 import { checkoutConfig } from '../../../../test/checkout-fixtures';
-import { respond, useFakeAdapter } from '../../../../test/fake-adapter';
+import { networkError, respond, useFakeAdapter } from '../../../../test/fake-adapter';
 import { renderWithProviders } from '../../../../test/render-with-providers';
 import { product, readyState, transactionDto } from '../../../../test/transaction-fixtures';
 
@@ -48,15 +49,73 @@ describe('SummaryScreen', () => {
     expect(screen.getByText('•••• 4242')).toBeInTheDocument();
   });
 
-  it('calls createTransaction once on a double click and goes to the result on 201', async () => {
+  it('goes to the result on 201', async () => {
     renderSummary();
     fireEvent.click(payButton());
     expect(screen.getByRole('button', { name: /Procesando pago/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /Procesando pago/ }));
     expect(
       await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
     ).toBeVisible();
     expect(postCalls()).toHaveLength(1);
+  });
+
+  it('sends a single request when two payments fire before the re-render', async () => {
+    const { store } = renderSummary();
+    let outcomes: string[] = [];
+    await act(async () => {
+      const first = store.dispatch(submitPayment());
+      const second = store.dispatch(submitPayment());
+      outcomes = await Promise.all([first, second]);
+    });
+    expect(postCalls()).toHaveLength(1);
+    expect(outcomes).toEqual(['submitted', 'skipped']);
+  });
+
+  it.each([
+    ['network error', undefined],
+    ['400', 400],
+    ['429', 429],
+    ['409 IDEMPOTENCY_CONFLICT', 409],
+    ['502 without transactionId', 502],
+  ])('on %s shows the generic error and retries with the same key', async (_name, status) => {
+    let calls = 0;
+    handler.mockImplementation((config) => {
+      if (config.url === '/transactions' && calls++ === 0) {
+        if (status === undefined) throw networkError(config);
+        return respond(config, status, errorEnvelope(status, 'SOME_ERROR', 'Falló.'));
+      }
+      return respond(config, 201, envelope(transactionDto, { status: 201 }));
+    });
+    renderSummary();
+    fireEvent.click(payButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos procesar el pago. Intenta de nuevo.',
+    );
+    expect(payButton()).toBeEnabled();
+    fireEvent.click(payButton());
+    expect(
+      await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
+    ).toBeVisible();
+    const keys = postCalls().map(([config]) => config.headers.get('Idempotency-Key'));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('offers a retry when the config cannot be loaded', async () => {
+    const state = readyState();
+    handler.mockImplementationOnce((config) =>
+      respond(config, 500, errorEnvelope(500, 'INTERNAL_ERROR', 'Error.')),
+    );
+    renderSummary({
+      preloadedState: {
+        ...state,
+        checkout: { ...state.checkout, config: null, configStatus: 'idle' },
+      },
+    });
+    expect(await screen.findByText('No pudimos cargar el resumen')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Producto × 2')).toBeInTheDocument();
+    expect(payButton()).toHaveTextContent('Pagar $ 113.000');
   });
 
   it.each([

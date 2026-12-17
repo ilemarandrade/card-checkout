@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { shallowEqual, useStore } from 'react-redux';
+import { shallowEqual } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store';
-import type { AppStore } from '@/app/store';
 import { fetchProductById, fetchProducts, selectProductById } from '@/catalog';
 import { SummaryBackdrop } from '@/checkout/components/SummaryBackdrop';
 import { selectSummary } from '@/checkout/store/checkout.selectors';
@@ -27,7 +26,6 @@ export const OUT_OF_STOCK_NOTICE = 'No hay stock suficiente';
 export function SummaryScreen() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const store = useStore.withTypes<AppStore>()();
   const { productId, quantity, cardMeta, delivery, config, configStatus } =
     useAppSelector(selectCheckout);
   const product = useAppSelector((state) =>
@@ -53,11 +51,10 @@ export function SummaryScreen() {
   }, [dispatch, config, configStatus]);
 
   const handlePay = async () => {
-    await dispatch(submitPayment());
-    const { transaction } = store.getState();
-    if (transaction.error === null && transaction.status !== 'IDLE') {
+    const outcome = await dispatch(submitPayment());
+    if (outcome === 'submitted') {
       void navigate('/checkout/result');
-    } else if (transaction.error?.code === 'OUT_OF_STOCK') {
+    } else if (outcome === 'out-of-stock') {
       dispatch(clearIdempotencyKey());
       dispatch(resetTransaction());
       dispatch(goToStep('PRODUCT'));
