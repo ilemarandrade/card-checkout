@@ -24,6 +24,9 @@ export interface ReconciliationSummary {
  * Resolves PENDING transactions the user abandoned. Each transition goes through `applyFinalStatus`,
  * whose conditional update makes the job safe to run concurrently. A gateway failure on one
  * transaction never aborts the rest and never releases stock.
+ *
+ * Known limitation: `resolved` counts every `applyFinalStatus` that returns ok, including when a
+ * concurrent resolver won the transition first, so it can slightly overcount.
  */
 export class ReconcilePendingTransactions {
   constructor(private readonly deps: ReconcilePendingTransactionsDeps) {}
@@ -58,7 +61,10 @@ export class ReconcilePendingTransactions {
       const result = await applyFinalStatus(this.deps.uow, tx.id, 'ERROR', now);
       return result.ok;
     }
-    await this.deps.transactions.save(tx.attachProviderId(found.value.providerTransactionId));
+    const saved = await this.deps.transactions.save(
+      tx.attachProviderId(found.value.providerTransactionId),
+    );
+    if (!saved.ok) return false;
     return this.apply(tx.id, found.value, now);
   }
 

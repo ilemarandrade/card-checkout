@@ -9,7 +9,7 @@ import { InMemoryUnitOfWork } from '../../../test/fakes/in-memory-unit-of-work';
 import { makeProduct } from '../../../test/fakes/product-fixtures';
 import { SequentialIdGenerator } from '../../../test/fakes/sequential-id-generator';
 import { Delivery } from '../../delivery/domain/delivery';
-import { paymentProviderUnavailable } from '../../shared/domain/domain-error';
+import { idempotencyKeyTaken, paymentProviderUnavailable } from '../../shared/domain/domain-error';
 import { Transaction, calculateAmounts } from '../domain/transaction';
 
 const NOW = new Date('2026-12-17T12:00:00.000Z');
@@ -173,6 +173,24 @@ describe('ReconcilePendingTransactions', () => {
     const { useCase, repos, gateway, addPending, productId } = await setup();
     await addPending('orphan', 20, null);
     gateway.failNextWith(paymentProviderUnavailable());
+
+    const result = await useCase.execute(NOW);
+
+    expect(result).toEqual({ ok: true, value: { checked: 1, resolved: 0 } });
+    expect((await repos.transactions.findById('orphan'))?.status).toBe('PENDING');
+    expect(repos.products.peek(productId)?.stock).toBe(3);
+  });
+
+  it('does not apply the status when saving the provider id fails', async () => {
+    const { useCase, repos, gateway, addPending, productId } = await setup();
+    await addPending('orphan', 20, null);
+    gateway.findResponse = {
+      ok: true,
+      value: { providerTransactionId: 'prov-found', status: 'DECLINED' },
+    };
+    jest
+      .spyOn(repos.transactions, 'save')
+      .mockResolvedValue({ ok: false, error: idempotencyKeyTaken('key-orphan') });
 
     const result = await useCase.execute(NOW);
 
