@@ -69,16 +69,16 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `█░░░░░░░░░` 2/32 issues cerradas
+**Avance general:** `██░░░░░░░░` 12/52 issues cerradas
 
-| Etapa                               | Estado | Avance            |
-| ----------------------------------- | :----: | ----------------- |
-| S0 Fundación y despliegue esqueleto |   🔵   | `█░░░░░░░░░` 2/31 |
-| S1 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1  |
-| S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
-| S5 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0  |
+| Etapa                               | Estado | Avance             |
+| ----------------------------------- | :----: | ------------------ |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 12/38 |
+| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/13  |
+| S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1   |
+| S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
+| S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
+| S5 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
@@ -142,7 +142,20 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
-🚧 Próximamente · Etapa S1
+```mermaid
+erDiagram
+  Product {
+    String id PK
+    String name
+    String description
+    Int priceInCents
+    String currency
+    Int stock
+    String imageUrl
+    DateTime createdAt
+    DateTime updatedAt
+  }
+```
 
 <!-- /gen:er -->
 
@@ -202,6 +215,17 @@ La API acepta `DATABASE_URL` o, si no existe, `DB_HOST`, `DB_PORT`, `DB_NAME`, `
 pnpm install
 pnpm --filter web dev   # solo la web, en http://localhost:5173
 ```
+
+### 🗄️ Base de datos
+
+```bash
+pnpm --filter api run db:migrate   # aplica las migraciones de Prisma (DATABASE_URL)
+pnpm --filter api run db:seed      # crea los 20 productos; nunca sobrescribe los existentes
+pnpm --filter api run test:int     # pruebas de integración contra Postgres real
+```
+
+- 🌱 El seed solo crea: si cambias el stock de un producto, volver a correrlo no lo restablece.
+- 🧪 `test:int` vacía la tabla `Product`: córrelo solo contra una base de pruebas.
 
 ### ✅ Calidad
 

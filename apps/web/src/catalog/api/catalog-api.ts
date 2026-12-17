@@ -3,6 +3,7 @@ import { httpClient } from '@/shared/api/http-client';
 
 export const PAGE_SIZE = 10;
 
+/** Product as the API returns it (mirrors `ProductResponse`). */
 export interface ProductDto {
   id: string;
   name: string;

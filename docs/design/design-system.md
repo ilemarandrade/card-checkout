@@ -1,0 +1,75 @@
+# Sistema de diseño
+
+Sistema aprobado en #12 para el checkout móvil con tarjeta. Los valores viven en [`theme.css`](../../apps/web/src/shared/design-system/theme.css) (tokens de Tailwind v4); este documento no los repite: dice qué token usa cada pieza. Si falta un token o un átomo, se bloquea la issue.
+
+Fuente visual: [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) (`project/components/<Nombre>/preview.html` y `bundle.css`) y [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) (`project/<pantalla>/m375.dc.html`). Un componente se construye igual a lo que muestran, no solo a lo que dice este documento.
+
+## Principios
+
+- **Mobile-first**: se diseña a 375 px y se prueba a 320 px. Nada genera scroll horizontal.
+- **Accesible**: contraste AA, foco siempre visible, áreas táctiles de 44×44 px como mínimo, estados dichos con texto y no solo con color.
+- **Sobrio**: fondos blancos y grises claros; `accent-500` (lima) solo para la acción principal; `primary-500/600` para foco y enlaces.
+- **De confianza**: montos con cifras tabulares y estados del pago explícitos; ningún botón de pago se pulsa dos veces.
+
+## Tokens
+
+Ver `theme.css`: colores (`primary`, `accent`, `neutral`, `success`, `danger`, `warning`), escala tipográfica (`text-xs` … `text-2xl`), pesos (`regular`, `medium`, `bold`), radios (`sm`, `md`, `lg`, `pill`), sombras (`sm`, `md`, `lg`), breakpoints (`tablet`, `desktop`) y `--spacing` (4 px).
+
+Referencia de uso tipográfico:
+
+| Elemento                                | Token      | Peso    |
+| --------------------------------------- | ---------- | ------- |
+| Título de página y de resultado         | `text-2xl` | bold    |
+| Título de hoja modal, precio de tarjeta | `text-xl`  | bold    |
+| Nombre de producto, total               | `text-lg`  | bold    |
+| Cuerpo, inputs, botones                 | `text-md`  | regular |
+| Etiqueta, descripción, fila de resumen  | `text-sm`  | medium  |
+| Ayuda, error, badge                     | `text-xs`  | regular |
+
+Tarjetas y hojas usan `rounded-lg`; botones y badges, `rounded-pill`. Márgenes laterales de 16 px (`p-4`).
+
+## Átomos de la pantalla 1
+
+Todos viven en `apps/web/src/shared/ui/atoms/<Nombre>/` con story (`Atoms/<Nombre>`), spec y barrel. Un átomo no importa moléculas ni plantillas. `Input`, `Label`, `Icon` y `CardBrandLogo` llegan con S2.
+
+### Button
+
+`variant`: `primary` (fondo `accent-500`, texto y borde `neutral-900`; una vez por pantalla), `secondary` (fondo `neutral-900`, texto `accent-500`) y `ghost` (transparente con borde `neutral-900`). `size`: `lg` (48 px, por defecto) y `md` (44 px). `fullWidth` ocupa todo el ancho; en formularios y pies de modal se usa así a 320 px.
+
+Estados: reposo; hover (el primario sube 1 px con `shadow-md`, el secundario pasa a `neutral-700`, el fantasma a `neutral-100`); foco (anillo de 3 px `primary-500` con 2 px de separación); deshabilitado (`neutral-100` con texto `neutral-500`, sin sombra); cargando (`disabled`, `aria-busy="true"` y `Spinner`, para evitar doble clic). `type="button"` por defecto. Textos en gerundio mientras carga («Procesando pago…») y de máximo 24 caracteres.
+
+Tokens: `accent-500`, `neutral-{0,100,500,700,900}`, `primary-500`, `radius-pill`, `shadow-md`, `text-md`, `font-bold`, `duration-fast`.
+
+### Text
+
+`as`: `p` (por defecto), `span`, `h1`, `h2`, `h3`. `size`: `xs` … `2xl` (por defecto `md`). `weight`: `regular`, `medium`, `bold`. `tone`: `default` (`neutral-900`), `muted` (`neutral-500`) y `danger` (`danger-500`). El texto largo se parte (`overflow-wrap: anywhere` en `body`).
+
+### Price
+
+`cents` entero en centavos COP, formateado con `formatCOP` (`$ 113.000`, sin decimales). `size`: `md` (`text-md`), `lg` (`text-xl`, por defecto) y `xl` (`text-2xl`). Negrita, `leading-tight`, `tabular-nums` para que las cifras no salten, y no se parte en líneas.
+
+### Badge
+
+Etiqueta corta de estado. `tone`: `success` (`primary-50` / `primary-700`), `neutral` (`neutral-100` / `neutral-700`), `danger` y `warning` (fondo blanco con borde y texto del color de estado). Siempre lleva texto; `text-xs`, `rounded-pill`, sin salto de línea (el contenedor sí lo hace).
+
+### Spinner
+
+`label` obligatorio: se expone como nombre accesible de un `role="status"`. 20 px, hereda el color del texto (`currentColor`), gira con `animate-spin` y se detiene con `prefers-reduced-motion`.
+
+## Utilidad `formatCOP`
+
+`apps/web/src/shared/lib/format-cop/`. `formatCOP(cents)` divide entre 100 y formatea con `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`. Los montos viajan siempre en centavos.
+
+## Layout móvil
+
+- Una columna, barra superior de 56 px y contenido con padding de 16 px.
+- `tablet` (48 rem): productos en grid de 2 columnas.
+- `desktop` (64 rem): grid de 3 columnas y contenido centrado a 72 rem como máximo.
+- Grid para listas de tarjetas y filas de dos campos; flex para alinear dentro de un componente.
+
+## Accesibilidad
+
+- Contraste: 4,5:1 en texto normal; 3:1 en texto grande, íconos y bordes de controles.
+- Foco visible en todo control interactivo.
+- Esperas con `aria-busy` y `role="status"`.
+- El addon a11y de Storybook no debe marcar violaciones en las stories.
