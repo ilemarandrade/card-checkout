@@ -372,7 +372,7 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 **Archivos:**
 
 - Crear: `apps/api/railway.json` (`build.builder: "DOCKERFILE"`, `deploy.healthcheckPath: "/api/health"`)
-- Crear: `apps/web/functions/api/[[path]].ts`: Pages Function que reenvía la petición a `${env.QA_API_ORIGIN}/api/<path>?<query>` con el mismo método, los headers (sin `host`) y el cuerpo, y devuelve la respuesta tal cual. Si falta `QA_API_ORIGIN`, responde 500 `application/problem+json` con `code: 'PROXY_NOT_CONFIGURED'`.
+- Crear: `apps/web/functions/api/[[path]].ts`: Pages Function que reenvía la petición a `${env.QA_API_ORIGIN}/api/<path>?<query>` con el mismo método, los headers (sin `host`) y el cuerpo, y devuelve la respuesta tal cual. Si falta `QA_API_ORIGIN`, responde 500 con el sobre de `docs/api/conventions.md` y `code: 'PROXY_NOT_CONFIGURED'` (migrado al sobre en #81).
 - Crear: `apps/web/public/_headers` (`/*` con HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`, con los mismos valores de la tarea 22; el origen del proveedor en `connect-src` lo reemplaza el workflow con `sed` en el build)
 - Crear: `.github/workflows/deploy-qa.yml` (`push` a `qa`, `environment: qa`):
   - Job `web`: `npm ci` → `npm run build -w apps/web` → `npx wrangler@<estable> pages deploy apps/web/dist --project-name card-checkout-web --branch qa`.
@@ -384,8 +384,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - [ ] **Paso 1: tests que fallan.**
   - `GET /api/products?x=1` llama a `fetch` con `https://qa.example/api/products?x=1` y el método GET.
   - `POST` con cuerpo JSON lo reenvía con el mismo cuerpo y `content-type`.
-  - El status y el cuerpo de la respuesta de origen se devuelven sin cambios (por ejemplo, un 409 problem+json).
-  - Sin `QA_API_ORIGIN` responde 500 con `code: 'PROXY_NOT_CONFIGURED'`.
+  - El status y el cuerpo de la respuesta de origen se devuelven sin cambios (por ejemplo, un 409 con el sobre).
+  - Sin `QA_API_ORIGIN` responde 500 con el sobre y `code: 'PROXY_NOT_CONFIGURED'` (migrado al sobre en #81).
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
 - [ ] **Paso 5:** merge a `qa`, y luego `curl -s https://<proyecto>.pages.dev/api/health` → `{"status":"ok"}`. `curl -sI https://<proyecto>.pages.dev/` incluye `strict-transport-security` y `content-security-policy`. La issue queda en QA en el tablero.
 - [ ] **Paso 6:** commit `ci(infra): deploy qa environment to railway and cloudflare pages`.
@@ -612,16 +612,16 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 **Archivos:**
 
 - Crear: `apps/api/src/interfaces/http/controllers/{products,checkout,transactions,customers,deliveries}.controller.ts`
-- Crear: `apps/api/src/interfaces/http/dto/*.ts` (requests con `class-validator`; responses con `@ApiProperty` y ejemplos), `apps/api/src/interfaces/http/problem-details.ts`, `domain-error.filter.ts`, `result-to-http.ts`, `swagger.ts`, `swagger-examples.ts`
+- Crear: `apps/api/src/interfaces/http/dto/*.ts` (requests con `class-validator`; responses con `@ApiProperty` y ejemplos), `apps/api/src/interfaces/http/response/*` y `errors/*` (sobre de respuesta, ver #79), `domain-error.filter.ts`, `result-to-http.ts`, `swagger.ts`, `swagger-examples.ts`
 - Crear: `apps/api/src/app.module.ts` (wiring: use cases con `useFactory` y los puertos con tokens `Symbol`)
-- Modificar: `apps/api/src/main.ts` (`helmet()`, `enableCors({ origin: config.corsOrigin })`, `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` con un `exceptionFactory` que produce Problem Details 400 con `errors[]`, `ThrottlerGuard` global con 60 req/min y `@Throttle({ default: { limit: 10, ttl: 60000 } })` en `POST /transactions`, y `setupSwagger(app)`)
+- Modificar: `apps/api/src/main.ts` (`helmet()`, `enableCors({ origin: config.corsOrigin })`, `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` con un `exceptionFactory` que produce el sobre 400 `VALIDATION` con `data.errors[]` (`docs/api/conventions.md`), `ThrottlerGuard` global con 60 req/min y `@Throttle({ default: { limit: 10, ttl: 60000 } })` en `POST /transactions`, y `setupSwagger(app)`)
 - Prueba: `apps/api/src/interfaces/http/controllers/*.controller.spec.ts` (supertest con use cases sobre fakes)
 
 **Interfaces:**
 
 - Consume: todos los use cases (tareas 9–11).
 - Produce: los endpoints de §5.5 del spec. `POST /api/transactions` responde 201 (nueva) o 200 (`replayed`); exige el header `Idempotency-Key` UUID v4 (si falta o es inválido, 400 con `code: 'VALIDATION'`).
-- Produce: `toProblem(error: DomainError, instance: string): ProblemDetails` con `type: 'https://card-checkout.dev/problems/<code-kebab>'`. Mapa de códigos:
+- Produce: `toHttpError(error: DomainError): HttpError`, que responde con el sobre de `docs/api/conventions.md` (~~`toProblem` / Problem Details~~, reemplazado). Mapa de códigos:
 
 | code                                                                             | status                             |
 | -------------------------------------------------------------------------------- | ---------------------------------- |
@@ -633,14 +633,14 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 | errores no controlados                                                           | 500 (`detail` genérico, sin stack) |
 | throttler                                                                        | 429 (con `Retry-After`)            |
 
-`details.transactionId`, si existe, se expone como la extensión `transactionId` del problem.
+`details.transactionId`, si existe, se expone en `data.transactionId` del sobre.
 
 - Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` cumple `^\+?\d{7,15}$`; `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen `MaxLength(120)` y un trim.
 - Swagger: cada operación declara **todas** sus respuestas con `examples` con nombre según §5.6 del spec (los objetos de ejemplo viven en `swagger-examples.ts`); headers `Idempotency-Key`, `Retry-After` y `X-RateLimit-*`; tags; `operationId` = `<Tag>_<accion>`; la descripción general con el flujo y el diagrama de estados.
 
 - [ ] **Paso 1: tests que fallan (uno por fila de la tabla y por caso borde).**
   - `GET /api/products` → 200, un arreglo con `stock`.
-  - `GET /api/products/<uuid inexistente>` → 404, `content-type: application/problem+json` y `code: 'PRODUCT_NOT_FOUND'`.
+  - `GET /api/products/<uuid inexistente>` → 404, `content-type: application/json` y `code: 'PRODUCT_NOT_FOUND'` en el primer nivel del sobre.
   - `GET /api/products/not-a-uuid` → 400.
   - `POST /api/transactions` sin `Idempotency-Key` → 400.
   - Con un campo extra `cardNumber` → 400, y `errors[0].field === 'cardNumber'`. Esto prueba que el número de tarjeta se rechaza.
@@ -652,7 +652,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - La respuesta incluye `x-content-type-options: nosniff` (Helmet).
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `npm run test:cov -w apps/api` → PASS, ≥ 85.
 - [ ] **Paso 5:** prueba manual: `docker compose up -d && npm run start:dev -w apps/api`, y luego abrir `http://localhost:3000/api/docs`. Se ven las 7 tags y `POST /transactions` muestra los ejemplos 201, 200, 400, 404, 409, 422, 429, 502 y 500.
-- [ ] **Paso 6:** commit `feat(api): expose rest endpoints with problem details, security middleware and swagger`.
+- [ ] **Paso 6:** commit `feat(api): expose rest endpoints with the response envelope, security middleware and swagger`.
 
 ### Tarea 13: OpenAPI versionado y prueba de completitud
 
@@ -668,7 +668,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 1: test que falla.** Para cada `path` y método del documento generado:
   - Hay al menos un código 2xx y un 4xx.
   - Cada respuesta tiene `content[*].examples` o `example`.
-  - Toda respuesta 4xx o 5xx referencia el esquema `ProblemDetails`.
+  - Toda respuesta (2xx, 4xx y 5xx) referencia el esquema del sobre de `docs/api/conventions.md`.
   - `POST /api/transactions` declara el parámetro de header `Idempotency-Key` con `required: true`.
 - [ ] **Paso 2:** FAIL hasta que la tarea 12 esté completa; si algo falta, corregirlo en los DTO o decoradores. **Paso 3:** PASS.
 - [ ] **Paso 4:** `npm run openapi:export -w apps/api && npm run openapi:check -w apps/api` → código 0.
@@ -737,7 +737,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 ```ts
 // services
-class ApiError extends Error { problem: ProblemDetails }
+class ApiError extends Error { status; code; message; traceId; errors }   // sobre de docs/api/conventions.md (reemplaza a ProblemDetails)
 getProducts(): Promise<ProductDto[]>; getProduct(id): Promise<ProductDto>; getCheckoutConfig(): Promise<CheckoutConfigDto>
 createTransaction(body: CreateTransactionBody, idempotencyKey: string):
   Promise<{ kind: 'created' | 'replayed'; transaction: TransactionDto } | { kind: 'pending-unknown'; transactionId: string }>
@@ -756,7 +756,7 @@ actions: startCheckout({ productId, quantity }), saveCheckoutForm({ customer, de
   goToStep(step), resetCheckout()
 thunks: fetchProducts(), fetchCheckoutConfig(), tokenizeAndSave(formValues) /* llama a tokenizeCard; solo guarda cardMeta */,
   submitPayment() /* crea idempotencyKey si es null, la conserva ante reintentos */, pollTransaction(id) /* cada 2 s hasta un estado final o 60 s */
-TransactionState { id: string | null; status: TransactionStatus | 'IDLE'; error: ProblemDetails | null; pollingTimedOut: boolean }
+TransactionState { id: string | null; status: TransactionStatus | 'IDLE'; error: SerializedApiError | null; pollingTimedOut: boolean }
 selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCents, deliveryFeeInCents, totalInCents } */, selectCanPay
 ```
 
@@ -949,13 +949,13 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 Cada slice termina **desplegado** y con su flujo usable de punta a punta. Las tareas marcadas con _(parte)_ se dividen: cada slice implementa solo los endpoints, el estado y los componentes que su pantalla usa.
 
-| Slice                                   | Resultado visible                                                                                                            | Tareas                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **S0 Fundación y despliegue esqueleto** | Página vacía en QA (Cloudflare + Railway) y en producción (CloudFront + ECS) que llama a `/api/health`; tablero automatizado | 1 → 2 → 3 → 4 → 28 → 5 → 14 → 29 → 22 → 23 _(parte: `deploy.yml` de producción con OIDC; `project-status` pasa a `workflow_run` de `deploy-production`)_                                                                                                                                                      |
-| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                                                             | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, Problem Details, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
-| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh                                        | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                     |
-| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                                                                   | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                          |
-| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación                                                  | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                              |
-| **S5 Calidad y entrega**                | Todo verificado y documentado                                                                                                | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                   |
+| Slice                                   | Resultado visible                                                                                                            | Tareas                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S0 Fundación y despliegue esqueleto** | Página vacía en QA (Cloudflare + Railway) y en producción (CloudFront + ECS) que llama a `/api/health`; tablero automatizado | 1 → 2 → 3 → 4 → 28 → 5 → 14 → 29 → 22 → 23 _(parte: `deploy.yml` de producción con OIDC; `project-status` pasa a `workflow_run` de `deploy-production`)_                                                                                                                                                         |
+| **S1 Catálogo**                         | Pantalla 1: productos con stock reales desde RDS                                                                             | 6 → 7 → 9 _(parte: ListProducts, GetProduct, GetProductStock)_ → 12 _(parte: products, stock, sobre de respuesta, Swagger base)_ → 16 → 17 _(parte: QuantitySelector, StockIndicator)_ → 18 _(parte: catalog slice, getProducts)_ → 20 _(parte: ProductCard, MobileLayout)_ → 21 _(parte: ProductPage)_ → deploy |
+| **S2 Datos de pago y entrega**          | Pantalla 2: modal con tarjeta tokenizada, entrega y términos, persistido tras refresh                                        | 8 _(parte: getAcceptance)_ → 9 _(parte: GetCheckoutConfig)_ → 12 _(parte: checkout/config)_ → 15 → 17 _(parte: FormField, CardNumberField, ExpiryCvcRow)_ → 18 _(parte: checkout slice, tokenizeCard)_ → 19 → 20 _(parte: CardForm, DeliveryForm, PaymentModal)_ → deploy                                        |
+| **S3 Pago**                             | Pantalla 3: resumen en backdrop y cobro real en el sandbox                                                                   | 8 _(parte: createCardPayment)_ → 10 → 12 _(parte: POST /transactions)_ → 17 _(parte: SummaryRow)_ → 18 _(parte: submitPayment)_ → 20 _(parte: SummaryBackdrop, CheckoutLayout)_ → 21 _(parte: SummaryPage)_ → deploy                                                                                             |
+| **S4 Resultado y conciliación**         | Pantallas 4 y 5: resultado, regreso con el stock actualizado y conciliación                                                  | 8 _(parte: getPayment, findPaymentByReference)_ → 11 → 9 _(parte: GetCustomer, GetDelivery)_ → 12 _(parte: transactions/:id, customers, deliveries)_ → 18 _(parte: pollTransaction)_ → 20 _(parte: TransactionResult)_ → 21 _(parte: ResultPage, guards, recuperación)_ → deploy                                 |
+| **S5 Calidad y entrega**                | Todo verificado y documentado                                                                                                | 13 → 24 → 23 → 25 → 26 → (27 si hay tiempo)                                                                                                                                                                                                                                                                      |
 
 Cada parte: issue → rama desde `qa` → (preguntar por las herramientas no definidas) → TDD → `code-reviewer` → PR hacia `qa` → CI en verde → merge (desplegado en QA, status QA). Releases `qa` → `main` cuando un slice está validado en QA (desplegado en producción, status Done).
