@@ -6,6 +6,8 @@
     "build": "nest build",
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
+    "openapi:export": "ts-node scripts/export-openapi.ts",
+    "openapi:check": "ts-node scripts/export-openapi.ts --check",
     "test": "jest",
     "test:cov": "jest --coverage",
     "postinstall": "prisma generate",

@@ -130,6 +130,8 @@ Para probar la API directamente, usa Swagger (`/api/docs`); `POST /api/transacti
 
 La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
 
+El documento OpenAPI versionado está en [`docs/api/openapi.json`](docs/api/openapi.json); se regenera con `pnpm --filter api openapi:export` y el CI falla si está desfasado.
+
 ### 🧾 Sobre de respuesta
 
 Toda respuesta, de éxito o de error (incluidos `/api/health`, las rutas inexistentes, el 429 y el 500), es JSON con este cuerpo:
@@ -444,10 +446,10 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |     Líneas |      Ramas | Funciones | Sentencias |
-| --------- | ---------: | ---------: | --------: | ---------: |
-| API       | 99.15 % ✅ | 86.81 % ✅ | 97.8 % ✅ | 98.71 % ✅ |
-| Web       |   100 % ✅ | 97.18 % ✅ |  100 % ✅ | 99.48 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 99.15 % ✅ | 86.81 % ✅ | 97.81 % ✅ | 98.71 % ✅ |
+| Web       |   100 % ✅ | 97.18 % ✅ |   100 % ✅ | 99.48 % ✅ |
 
 Umbral mínimo: 85 %.
 

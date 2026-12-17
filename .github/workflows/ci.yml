@@ -52,6 +52,7 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run typecheck
+      - run: pnpm --filter api run openapi:check
       - run: pnpm run test:cov
         env:
           GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
