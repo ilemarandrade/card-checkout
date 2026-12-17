@@ -180,7 +180,7 @@ describe('SummaryScreen', () => {
     renderSummary({
       preloadedState: {
         ...state,
-        catalog: { items: [], pagination: null, status: 'idle', error: null },
+        catalog: { items: [], pagination: null, status: 'idle', error: null, purchaseToast: false },
         checkout: { ...state.checkout, config: null, configStatus: 'idle' },
       },
     });
@@ -199,7 +199,7 @@ describe('SummaryScreen', () => {
     renderSummary({
       preloadedState: {
         ...state,
-        catalog: { items: [], pagination: null, status: 'idle', error: null },
+        catalog: { items: [], pagination: null, status: 'idle', error: null, purchaseToast: false },
       },
     });
     expect(await screen.findByText('No pudimos cargar el resumen')).toBeInTheDocument();
