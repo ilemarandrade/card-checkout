@@ -181,6 +181,40 @@ describe('PaymentModal from the product screen', () => {
     expect(await screen.findByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
   });
 
+  it('does not show the previous failure when the modal is closed and opened again', async () => {
+    tokenize.mockRejectedValueOnce(new Error('rechazada'));
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await screen.findByText('No pudimos validar tu tarjeta.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    expect(screen.queryByText('No pudimos validar tu tarjeta.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar al resumen' })).toBeInTheDocument();
+  });
+
+  it('ignores Esc and disables "Cerrar" while the card is being tokenized', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    tokenize.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { store } = renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await screen.findByRole('button', { name: /Validando tarjeta/ });
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDisabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(store.getState().checkout.step).toBe('PAYMENT_FORM');
+    resolve({ token: 'tok_1', brand: 'VISA', last4: '4242' });
+    expect(await screen.findByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
+  });
+
   it('reopens with the saved delivery, an empty card and the recovery notice', async () => {
     renderScreen({
       step: 'PAYMENT_FORM',

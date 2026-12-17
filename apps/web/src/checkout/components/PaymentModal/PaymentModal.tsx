@@ -76,13 +76,18 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
     formState: { errors },
   } = methods;
 
-  useFocusTrap(sheetRef, { active: true, onEscape: onClose });
-
   useEffect(() => {
     if (configStatus === 'idle') void dispatch(fetchCheckoutConfig());
   }, [dispatch, configStatus]);
 
   const tokenizing = tokenizeStatus === 'loading';
+  // Closing mid-request would unmount the sheet and navigate from a dead component.
+  useFocusTrap(sheetRef, {
+    active: true,
+    onEscape: () => {
+      if (!tokenizing) onClose();
+    },
+  });
   const failed = tokenizeStatus === 'failed';
 
   const onSubmit = handleSubmit(async (values) => {
@@ -214,8 +219,9 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={onClose}
+                disabled={tokenizing}
                 aria-label="Cerrar"
-                className="focus-visible:outline-primary-500 focus-visible:outline-3 inline-flex size-11 flex-none items-center justify-center rounded-full bg-neutral-100 text-neutral-900 focus-visible:outline-offset-2"
+                className="focus-visible:outline-primary-500 focus-visible:outline-3 inline-flex size-11 flex-none items-center justify-center rounded-full bg-neutral-100 text-neutral-900 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Icon name="close" />
               </button>
