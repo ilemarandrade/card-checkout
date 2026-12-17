@@ -12,6 +12,11 @@ import { product, readyState, transactionDto } from '../../../../test/transactio
 const handler = jest.fn();
 const pagination = { page: 1, limit: 10, total: 1, totalPages: 1, hasNext: false };
 const payButton = () => screen.getByRole('button', { name: /^Pagar/ });
+// The real result screen follows: a pending payment confirms, a rejected one is an error.
+const resultHeading = () =>
+  screen.findByRole('heading', {
+    name: /Estamos confirmando tu pago|No pudimos procesar el pago/,
+  });
 const postCalls = () => handler.mock.calls.filter(([config]) => config.method === 'post');
 
 function renderSummary(preloadedState: Parameters<typeof renderWithProviders>[1] = {}) {
@@ -29,6 +34,9 @@ describe('SummaryScreen', () => {
     handler.mockImplementation((config) => {
       if (config.url === '/transactions') {
         return respond(config, 201, envelope(transactionDto, { status: 201 }));
+      }
+      if (config.url?.startsWith('/transactions/')) {
+        return respond(config, 200, envelope(transactionDto));
       }
       if (config.url === '/checkout/config') return respond(config, 200, envelope(checkoutConfig));
       if (config.url === '/products') {
@@ -53,9 +61,7 @@ describe('SummaryScreen', () => {
     renderSummary();
     fireEvent.click(payButton());
     expect(screen.getByRole('button', { name: /Procesando pago/ })).toBeDisabled();
-    expect(
-      await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
-    ).toBeVisible();
+    expect(await resultHeading()).toBeVisible();
     expect(postCalls()).toHaveLength(1);
   });
 
@@ -93,9 +99,7 @@ describe('SummaryScreen', () => {
     );
     expect(payButton()).toBeEnabled();
     fireEvent.click(payButton());
-    expect(
-      await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
-    ).toBeVisible();
+    expect(await resultHeading()).toBeVisible();
     const keys = postCalls().map(([config]) => config.headers.get('Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
@@ -131,12 +135,14 @@ describe('SummaryScreen', () => {
       { ...errorEnvelope(422, 'PAYMENT_REJECTED', 'x'), data: { transactionId: 't' } },
     ],
   ])('goes to the result on %s', async (_name, status, body) => {
-    handler.mockImplementation((config) => respond(config, status, body));
+    handler.mockImplementation((config) =>
+      config.method === 'post'
+        ? respond(config, status, body)
+        : respond(config, 200, envelope(transactionDto)),
+    );
     renderSummary();
     fireEvent.click(payButton());
-    expect(
-      await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
-    ).toBeVisible();
+    expect(await resultHeading()).toBeVisible();
   });
 
   it('on 409 OUT_OF_STOCK shows the notice, returns to the list and reloads it', async () => {
@@ -166,9 +172,7 @@ describe('SummaryScreen', () => {
     );
     expect(payButton()).toBeEnabled();
     fireEvent.click(payButton());
-    expect(
-      await screen.findByRole('heading', { name: 'Resultado de la transacción' }),
-    ).toBeVisible();
+    expect(await resultHeading()).toBeVisible();
     const keys = postCalls().map(([config]) => config.headers.get('Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();

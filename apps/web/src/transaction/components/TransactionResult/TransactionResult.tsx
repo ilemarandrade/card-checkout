@@ -13,11 +13,12 @@ export interface TransactionResultProps {
   status: TransactionStatus;
   /** Polling gave up while the transaction is still `PENDING`. */
   pollingTimedOut: boolean;
-  reference: string;
+  /** `null` when the API did not return it (for example a 502 without details). */
+  reference: string | null;
   /** Amount in COP cents. */
-  totalInCents: number;
+  totalInCents: number | null;
   /** ISO 8601 UTC. */
-  createdAt: string;
+  createdAt: string | null;
   onBack: () => void;
   onUseAnotherCard: () => void;
 }
@@ -159,17 +160,24 @@ export function TransactionResult({
           {variant.text}
         </Text>
       </section>
-      {variant.showDetails ? (
+      {variant.showDetails &&
+      (reference !== null || totalInCents !== null || createdAt !== null) ? (
         <dl className="m-0 flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4">
-          <div className="flex flex-col gap-1 py-2 text-sm">
-            <dt className="text-neutral-700">Referencia</dt>
-            <dd className="font-code m-0 font-medium">{reference}</dd>
-          </div>
-          <SummaryRow label="Monto" cents={totalInCents} />
-          <div className="flex justify-between gap-4 py-2 text-sm">
-            <dt className="text-neutral-700">Fecha</dt>
-            <dd className="m-0 text-right font-medium">{dateFormat.format(new Date(createdAt))}</dd>
-          </div>
+          {reference !== null ? (
+            <div className="flex flex-col gap-1 py-2 text-sm">
+              <dt className="text-neutral-700">Referencia</dt>
+              <dd className="font-code m-0 font-medium">{reference}</dd>
+            </div>
+          ) : null}
+          {totalInCents !== null ? <SummaryRow label="Monto" cents={totalInCents} /> : null}
+          {createdAt !== null ? (
+            <div className="flex justify-between gap-4 py-2 text-sm">
+              <dt className="text-neutral-700">Fecha</dt>
+              <dd className="m-0 text-right font-medium">
+                {dateFormat.format(new Date(createdAt))}
+              </dd>
+            </div>
+          ) : null}
         </dl>
       ) : null}
     </CheckoutLayout>

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 
 import type { ProductDto } from '@/catalog/api/catalog-api';
@@ -205,5 +205,48 @@ describe('ProductScreen', () => {
     );
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('null'));
     expect(screen.getByRole('alert')).toHaveTextContent('No hay stock suficiente');
+  });
+
+  it('shows the purchase toast and turns it off after 5 s', async () => {
+    handler.mockImplementation((config) =>
+      respond(config, 200, envelope(items(1, 1), { pagination: pagination(1, false) })),
+    );
+    jest.useFakeTimers();
+    const { store } = renderWithProviders(<ProductScreen />, {
+      preloadedState: {
+        catalog: {
+          items: items(1, 1),
+          pagination: pagination(1, false),
+          status: 'succeeded',
+          error: null,
+          purchaseToast: true,
+        },
+      },
+    });
+    try {
+      expect(screen.getByText('Compra confirmada. El stock ya se actualizó.')).toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(4999));
+      expect(screen.getByText(/Compra confirmada/)).toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(1));
+      expect(screen.queryByText(/Compra confirmada/)).not.toBeInTheDocument();
+      expect(store.getState().catalog.purchaseToast).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows no toast by default', () => {
+    renderWithProviders(<ProductScreen />, {
+      preloadedState: {
+        catalog: {
+          items: items(1, 1),
+          pagination: pagination(1, false),
+          status: 'succeeded',
+          error: null,
+          purchaseToast: false,
+        },
+      },
+    });
+    expect(screen.queryByText(/Compra confirmada/)).not.toBeInTheDocument();
   });
 });
