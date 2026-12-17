@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { CreateTransaction } from './application/create-transaction.use-case';
 import { GetTransactionStatus } from './application/get-transaction-status.use-case';
+import { ReconcilePendingTransactions } from './application/reconcile-pending-transactions.use-case';
 import { CustomerModule } from '../customer/customer.module';
 import {
   STOCK_REPOSITORY,
@@ -24,6 +25,7 @@ import {
   createPrismaTransactionRepository,
 } from './infrastructure/prisma-transaction.repository';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work';
+import { ReconciliationJob } from './interfaces/reconciliation.job';
 import { TransactionsController } from './interfaces/transactions.controller';
 import {
   CUSTOMER_REPOSITORY_FACTORY,
@@ -142,6 +144,18 @@ import { SystemClock } from '../shared/infrastructure/system-clock';
         clock: Clock,
       ) => new GetTransactionStatus({ uow, transactions, deliveries, gateway, clock }),
       inject: [UNIT_OF_WORK, TRANSACTION_REPOSITORY, DELIVERY_REPOSITORY, PAYMENT_GATEWAY, CLOCK],
+    },
+    {
+      provide: ReconcilePendingTransactions,
+      useFactory: (uow: UnitOfWork, transactions: TransactionRepository, gateway: PaymentGateway) =>
+        new ReconcilePendingTransactions({ uow, transactions, gateway }),
+      inject: [UNIT_OF_WORK, TRANSACTION_REPOSITORY, PAYMENT_GATEWAY],
+    },
+    {
+      provide: ReconciliationJob,
+      useFactory: (reconcile: ReconcilePendingTransactions, clock: Clock) =>
+        new ReconciliationJob(reconcile, clock),
+      inject: [ReconcilePendingTransactions, CLOCK],
     },
   ],
   exports: [
