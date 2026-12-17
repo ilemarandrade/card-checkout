@@ -98,10 +98,12 @@ jobs:
             -e POSTGRES_PASSWORD=card_checkout \
             -e POSTGRES_DB=card_checkout \
             postgres:16
+          ready=0
           for i in $(seq 1 20); do
-            docker exec db pg_isready -U card_checkout -d card_checkout && break
+            if docker exec db pg_isready -h 127.0.0.1 -U card_checkout -d card_checkout; then ready=1; break; fi
             sleep 2
           done
+          test "$ready" = "1" || { docker logs db; exit 1; }
           docker run -d --name api --network ci -p 3000:3000 \
             -e DATABASE_URL=postgresql://card_checkout:card_checkout@db:5432/card_checkout \
             -e CORS_ORIGIN=http://localhost:5173 \
