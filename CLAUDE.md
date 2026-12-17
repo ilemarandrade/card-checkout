@@ -21,14 +21,14 @@ Para issues encadenadas, una dependencia sin fusionar no frena el trabajo si es 
 
 - **Profundidad máxima 5** (la fija `max_stack_depth` en `claude-ops/nightly.yml`; si difieren, gana el menor). Profundidad de la hija = 1 + la mayor profundidad de sus padres sin fusionar; con todos los padres en `qa`, es 0 y no hay pila. La profundidad de un padre se lee de su PR: "(profundidad N)" en el cuerpo, o 0 si su base es `qa`. Si la hija pasaría de 5, espera como una dependencia sin fusionar (se informa, no se comenta).
 - **Rama:** `<type>/<n>-<slug>` desde la rama del padre más profundo (empate: el primero de `## Depende de`). Con varios padres, se hace `git merge` de las ramas de los demás.
-- **PR borrador** con base en la rama de ese padre. Su cuerpo lleva `Closes #n` y "Apila sobre #<PR>, #<PR> (profundidad N)".
-- **Al terminar,** la hija queda en borrador con `claude:stacked` (no `claude:pr-open`).
+- **PR** con base en la rama de ese padre (borrador mientras se trabaja). Su cuerpo lleva `Closes #n` y "Apila sobre #<PR>, #<PR> (profundidad N)".
+- **Al terminar,** la hija **pasa a lista para revisión** (no queda en borrador: GitHub no fusiona un Stack con borradores), con `claude:stacked` (no `claude:pr-open`), y se **enlaza en un Stack de GitHub** con la REST (sin `gh stack`, que no existe en el sandbox del worker): si el PR del padre ya tiene `stack.number` (`gh api repos/<o>/<r>/pulls/<padre> --jq .stack.number`), `POST /repos/<o>/<r>/stacks/<n>/add` con `{"pull_requests":[<hija>]}`; si no, `POST /repos/<o>/<r>/stacks` con `{"pull_requests":[<padre>,<hija>]}` (de abajo hacia arriba). Un Stack es una cadena lineal: la hija entra en la cadena del padre más profundo; los demás padres solo se traen con `git merge`. Si el enlace falla, no bloquea: el PR sigue siendo válido y se anota en el resumen.
 - **Mantenimiento** de las issues con `claude:stacked`: lo hace el worker nocturno al inicio de cada ejecución (y el owner o una sesión local cuando fusiona un padre), de menor a mayor profundidad, sin rebase ni force-push:
   - padre fusionado → base al padre sin fusionar más profundo, o a `qa` si no queda ninguno (`gh pr edit --base`), y `git merge origin/qa`;
   - padre con commits nuevos → `git merge` de su rama;
-  - sin padres pendientes y en verde → `gh pr ready`, quitar `claude:stacked` y poner `claude:pr-open`;
+  - sin padres pendientes y en verde → quitar `claude:stacked` y poner `claude:pr-open`;
   - padre cerrado sin fusionar o conflicto de merge → `claude:blocked` con un comentario.
-- **El owner fusiona de abajo hacia arriba:** menor profundidad primero.
+- **El owner fusiona el Stack entero** desde GitHub o con `gh stack merge` (atómico, de abajo hacia arriba, con merge commit). Si fusiona a mano, de menor a mayor profundidad.
 
 ## Reglas globales
 
