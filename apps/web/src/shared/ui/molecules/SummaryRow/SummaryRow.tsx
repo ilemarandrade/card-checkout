@@ -16,7 +16,7 @@ export function SummaryRow({ label, cents, emphasis = false }: SummaryRowProps) 
 
   return (
     <div className={`flex justify-between gap-4 leading-snug ${rowClasses}`}>
-      <dt className={`min-w-0 ${labelClasses}`}>{label}</dt>
+      <dt className={`min-w-0 break-words ${labelClasses}`}>{label}</dt>
       <dd className={`m-0 whitespace-nowrap text-right tabular-nums ${amountClasses}`}>
         {formatCOP(cents)}
       </dd>
