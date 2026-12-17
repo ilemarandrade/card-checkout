@@ -69,12 +69,12 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `██░░░░░░░░` 11/50 issues cerradas
+**Avance general:** `██░░░░░░░░` 13/54 issues cerradas
 
 | Etapa                               | Estado | Avance             |
 | ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 11/36 |
-| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/13  |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 13/39 |
+| S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/14  |
 | S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1   |
 | S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
 | S4 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
@@ -264,10 +264,10 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 <!-- gen:coverage -->
 
-| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
-| --------- | ---------: | ---------: | ---------: | ---------: |
-| API       | 98.76 % ✅ | 86.66 % ✅ | 98.61 % ✅ | 98.02 % ✅ |
-| Web       |   100 % ✅ |   100 % ✅ |   100 % ✅ |   100 % ✅ |
+| Workspace |   Líneas |      Ramas | Funciones | Sentencias |
+| --------- | -------: | ---------: | --------: | ---------: |
+| API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
+| Web       | 100 % ✅ | 91.66 % ✅ |  100 % ✅ |  99.2 % ✅ |
 
 Umbral mínimo: 85 %.
 

@@ -55,7 +55,7 @@ describe('Button', () => {
       </>,
     );
     const [medium, full, long] = screen.getAllByRole('button');
-    expect(medium).toHaveClass('h-11');
+    expect(medium).toHaveClass('min-h-11');
     expect(full).toHaveClass('w-full');
     expect(long).toHaveClass('w-full');
   });

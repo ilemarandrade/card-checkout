@@ -4,12 +4,13 @@ export interface ProxyEnv {
 
 type FetchImpl = (input: string, init: RequestInit) => Promise<Response>;
 
-const PROBLEM_JSON = 'application/problem+json';
+const UNAVAILABLE_MESSAGE = 'El servicio no está disponible en este momento.';
 
-function problem(status: number, title: string, code: string): Response {
-  return new Response(JSON.stringify({ type: 'about:blank', title, status, code }), {
+function envelopeError(status: number, code: string, traceId: string): Response {
+  const body = { status, meta: { traceId }, code, message: UNAVAILABLE_MESSAGE, data: null };
+  return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': PROBLEM_JSON },
+    headers: { 'content-type': 'application/json', 'x-trace-id': traceId },
   });
 }
 
@@ -19,9 +20,10 @@ export async function proxyRequest(
   env: ProxyEnv,
   fetchImpl: FetchImpl,
 ): Promise<Response> {
+  const traceId = request.headers.get('x-trace-id') ?? crypto.randomUUID();
   const origin = env.QA_API_ORIGIN?.replace(/\/+$/, '');
   if (!origin) {
-    return problem(500, 'Proxy is not configured', 'PROXY_NOT_CONFIGURED');
+    return envelopeError(500, 'PROXY_NOT_CONFIGURED', traceId);
   }
 
   const incoming = new URL(request.url);
@@ -29,6 +31,7 @@ export async function proxyRequest(
 
   const headers = new Headers(request.headers);
   headers.delete('host');
+  headers.set('x-trace-id', traceId);
   const clientIp = request.headers.get('cf-connecting-ip');
   if (clientIp) headers.set('x-forwarded-for', clientIp);
   headers.set('x-forwarded-proto', 'https');
@@ -42,6 +45,6 @@ export async function proxyRequest(
       redirect: 'manual',
     });
   } catch {
-    return problem(502, 'The upstream API is unavailable', 'UPSTREAM_UNAVAILABLE');
+    return envelopeError(502, 'UPSTREAM_UNAVAILABLE', traceId);
   }
 }

@@ -4,7 +4,7 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   as?: 'p' | 'span' | 'h1' | 'h2' | 'h3';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   weight?: 'regular' | 'medium' | 'bold';
-  tone?: 'default' | 'muted' | 'danger';
+  tone?: 'default' | 'soft' | 'muted' | 'danger';
 }
 
 const sizeClasses = {
@@ -24,6 +24,7 @@ const weightClasses = {
 
 const toneClasses = {
   default: 'text-neutral-900',
+  soft: 'text-neutral-700',
   muted: 'text-neutral-500',
   danger: 'text-danger-500',
 } as const;
