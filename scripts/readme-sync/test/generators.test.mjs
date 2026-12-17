@@ -1,42 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-  PLACEHOLDER,
-  renderCoverage,
-  renderEndpoints,
-  renderEr,
-  renderProgress,
-} from '../src/generators.mjs';
-
-const issue = (number, state, milestone, labels = []) => ({
-  number,
-  title: `t${number}`,
-  state,
-  milestone: milestone ? { title: milestone } : null,
-  labels: labels.map((name) => ({ name })),
-});
-
-test('renderProgress groups by milestone and counts closed issues', () => {
-  const out = renderProgress([
-    issue(1, 'CLOSED', 'S0 Fundación'),
-    issue(2, 'OPEN', 'S0 Fundación'),
-    issue(3, 'OPEN', 'S1 Catálogo', ['claude:pr-open']),
-    issue(4, 'OPEN', null),
-  ]);
-  assert.match(out, /1\/3 issues cerradas/);
-  assert.match(out, /\| S0 Fundación \| 🔵 \| `█████░░░░░` 1\/2 \|/);
-  assert.match(out, /\| S1 Catálogo \| 🔵 \| `░░░░░░░░░░` 0\/1 \|/);
-  assert.match(out, /\| S2 · por definir \| 🚧 \| `░░░░░░░░░░` 0\/0 \|/);
-});
-
-test('renderProgress marks a fully closed stage with ✅', () => {
-  assert.match(renderProgress([issue(1, 'CLOSED', 'S0 Fundación')]), /\| S0 Fundación \| ✅ \|/);
-});
-
-test('renderProgress shows 0/0 without issues', () => {
-  assert.match(renderProgress([]), /0\/0 issues cerradas/);
-});
+import { PLACEHOLDER, renderCoverage, renderEndpoints, renderEr } from '../src/generators.mjs';
 
 const summary = (pct) => ({
   total: Object.fromEntries(

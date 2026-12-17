@@ -36,7 +36,7 @@ Al traer `qa` o la rama de un padre (`git merge`), un conflicto en `README.md` d
 
 1. Si el único archivo en conflicto es `README.md`: `pnpm readme:resolve`. Si falla (hay conflictos fuera de los bloques), `git merge --abort` y se trata como cualquier conflicto (en el worker, `claude:blocked`).
 2. `pnpm test:cov`.
-3. `pnpm readme:sync` (en el worker: `node scripts/readme-sync/src/cli.mjs --write --only coverage,endpoints,er`, porque no tiene GraphQL).
+3. `pnpm readme:sync`.
 4. `pnpm readme:check` → exit 0.
 5. `git add README.md && git commit --no-edit` y push.
 

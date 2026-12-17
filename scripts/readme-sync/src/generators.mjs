@@ -1,43 +1,8 @@
 export const PLACEHOLDER = '🚧 Próximamente · Etapa S1';
 
-const STAGES = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5'];
-const IN_FLIGHT_LABELS = ['claude:in-progress', 'claude:pr-open'];
 const COVERAGE_MINIMUM = 85;
 
-const bar = (done, total, width = 10) => {
-  const filled = total === 0 ? 0 : Math.round((done / total) * width);
-  return `${'█'.repeat(filled)}${'░'.repeat(width - filled)}`;
-};
 const escapeCell = (text) => String(text ?? '').replace(/\|/g, '\\|');
-
-export function renderProgress(issues) {
-  const rows = STAGES.map((stage) => {
-    const own = issues.filter((issue) => issue.milestone?.title.startsWith(`${stage} `));
-    const done = own.filter((issue) => issue.state === 'CLOSED').length;
-    const inFlight = own.some(
-      (issue) =>
-        issue.state === 'OPEN' &&
-        issue.labels.some((label) => IN_FLIGHT_LABELS.includes(label.name)),
-    );
-    const icon = own.length > 0 && done === own.length ? '✅' : done > 0 || inFlight ? '🔵' : '🚧';
-    const name = own[0]?.milestone.title ?? `${stage} · por definir`;
-    return { icon, name, done, total: own.length };
-  });
-  const done = rows.reduce((sum, row) => sum + row.done, 0);
-  const total = rows.reduce((sum, row) => sum + row.total, 0);
-  return [
-    `**Avance general:** \`${bar(done, total)}\` ${done}/${total} issues cerradas`,
-    '',
-    '| Etapa | Estado | Avance |',
-    '| --- | :---: | --- |',
-    ...rows.map(
-      (row) =>
-        `| ${escapeCell(row.name)} | ${row.icon} | \`${bar(row.done, row.total)}\` ${row.done}/${row.total} |`,
-    ),
-    '',
-    '✅ completa · 🔵 en curso · 🚧 pendiente',
-  ].join('\n');
-}
 
 const METRICS = [
   ['lines', 'Líneas'],

@@ -21,7 +21,7 @@
 | 🖼️ [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi)             | Las 5 pantallas en 320, 375 y escritorio, diseñadas con Claude.                                            |
 | 🧭 [Cómo probar](#-cómo-probar)                                            | Pasos, tarjetas del sandbox y datos de ejemplo.                                                            |
 
-> ✅ **Estado:** las etapas S0 a S4 están entregadas y desplegadas; S5 (calidad y entrega) está en curso. El avance exacto está en [🗺️ Avance por etapa](#️-avance-por-etapa) (cuenta issues cerradas, y las issues se cierran al liberar a `main`, así que puede ir por detrás de lo desplegado) y este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
+> ✅ **Estado:** las etapas S0 a S4 están entregadas y desplegadas; S5 (calidad y entrega) está en curso. Este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
 
 ## 📑 Contenido
 
@@ -29,7 +29,6 @@
 - [📖 Descripción](#-descripción)
 - [🎯 Mapa de la rúbrica](#-mapa-de-la-rúbrica)
 - [🧰 Tecnologías](#-tecnologías)
-- [🗺️ Avance por etapa](#️-avance-por-etapa)
 - [🌐 URLs desplegadas](#-urls-desplegadas)
 - [🧭 Cómo probar](#-cómo-probar)
 - [📚 Swagger](#-swagger)
@@ -54,7 +53,7 @@
 | 🪜 **Historial legible**     | Una issue → una rama → un PR a `qa` con `Closes #n` y merge commit; `qa` se libera a `main`.                  |
 | 🛡️ **Guardián de contenido** | Hooks, CI y un workflow programado impiden que se filtren datos protegidos; falla cerrado y no los imprime.   |
 | 🤖 **Agentes con puertas**   | Agentes por área (api, web, infra), revisión de código antes de cada PR y flujo idéntico en local y nocturno. |
-| 📄 **Docs que no mienten**   | Cobertura, endpoints, modelo de datos y avance se generan; el CI falla si el README se desfasa.               |
+| 📄 **Docs que no mienten**   | Cobertura, endpoints y modelo de datos se generan; el CI falla si el README se desfasa.                       |
 
 ## 📖 Descripción
 
@@ -120,25 +119,6 @@ Dónde se ve cada requisito de la prueba:
 | ⭐ TypeScript, Node y pnpm              | 5.9.3 · 22 · 10 | Lenguaje y herramientas                                         |
 | ⭐ API del proveedor de pagos (sandbox) | —               | Tokenización y cobro de prueba                                  |
 | ⭐ Asistente de IA (Claude)             | —               | Implementación, revisión y diseño: ver [Uso de IA](#-uso-de-ia) |
-
-## 🗺️ Avance por etapa
-
-<!-- gen:progress -->
-
-**Avance general:** `████░░░░░░` 38/96 issues cerradas
-
-| Etapa                               | Estado | Avance             |
-| ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `███████░░░` 29/41 |
-| S1 Catálogo                         |   🔵   | `█░░░░░░░░░` 2/15  |
-| S2 Datos de pago y entrega          |   🔵   | `███░░░░░░░` 4/14  |
-| S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
-| S4 Resultado y conciliación         |   🔵   | `████░░░░░░` 3/7   |
-| S5 Calidad y entrega                |   🔵   | `░░░░░░░░░░` 0/10  |
-
-✅ completa · 🔵 en curso · 🚧 pendiente
-
-<!-- /gen:progress -->
 
 ## 🌐 URLs desplegadas
 
@@ -574,5 +554,5 @@ El desarrollo se hace con agentes de IA, pero con reglas que se pueden auditar:
 ### 🤖 Cómo se mantiene este README
 
 - ✍️ La **narrativa** la actualiza quien implementa cada issue cuando cambia algo visible.
-- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
-- 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria. Solo el avance por etapa queda fuera del chequeo, porque depende del estado de GitHub.
+- 🔢 Los **datos** (cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
+- 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria.
