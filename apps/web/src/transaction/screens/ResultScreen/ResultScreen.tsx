@@ -34,9 +34,9 @@ export function ResultScreen() {
     <TransactionResult
       status={status}
       pollingTimedOut={pollingTimedOut}
-      reference={reference ?? '—'}
-      totalInCents={totalInCents ?? 0}
-      createdAt={createdAt ?? new Date().toISOString()}
+      reference={reference}
+      totalInCents={totalInCents}
+      createdAt={createdAt}
       onBack={() => {
         void dispatch(backToProduct());
         void navigate('/', { replace: true });

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import * as stories from './TransactionResult.stories';
 
-const { Approved, Declined, Voided, Error, Pending, PendingTimedOut, LongContent } =
+const { Approved, Declined, Voided, Error, Pending, PendingTimedOut, LongContent, WithoutDetails } =
   composeStories(stories);
 
 describe('TransactionResult', () => {
@@ -101,5 +101,20 @@ describe('TransactionResult', () => {
     expect(icon(render(<Declined />).container)).toBe('close');
     expect(icon(render(<Error />).container)).toBe('alert');
     expect(icon(render(<PendingTimedOut />).container)).toBe('clock');
+  });
+
+  it('omits the whole detail when the API gave no reference, amount or date', () => {
+    render(<WithoutDetails />);
+    expect(screen.getByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
+    expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
+    expect(screen.queryByText('Monto')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fecha')).not.toBeInTheDocument();
+  });
+
+  it('omits only the rows whose value is missing', () => {
+    render(<Approved reference={null} createdAt={null} />);
+    expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fecha')).not.toBeInTheDocument();
+    expect(screen.getByText('Monto')).toBeInTheDocument();
   });
 });

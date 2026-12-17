@@ -131,6 +131,15 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 - **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
 - Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
 
+Lectura de cliente y entrega (tags `Customers` y `Deliveries`):
+
+| Método | Ruta                  | Descripción                                                                                   |
+| ------ | --------------------- | --------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/customers/:id`  | Cliente con el correo enmascarado (`a**@mail.com`) y `phoneLast4`; nunca el celular completo. |
+| `GET`  | `/api/deliveries/:id` | Entrega con `transactionId`, dirección, ciudad, departamento y `status`.                      |
+
+Un id inexistente responde 404 `CUSTOMER_NOT_FOUND` o `DELIVERY_NOT_FOUND`; un id que no es UUID, 400 `VALIDATION`.
+
 ### Configuración del pago
 
 `GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
@@ -343,10 +352,10 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
-| --------- | ---------: | ---------: | ---------: | ---------: |
-| API       | 99.03 % ✅ | 87.19 % ✅ | 97.59 % ✅ | 98.53 % ✅ |
-| Web       |   100 % ✅ | 97.15 % ✅ |   100 % ✅ | 99.48 % ✅ |
+| Workspace |    Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | --------: | ---------: | ---------: | ---------: |
+| API       | 99.1 % ✅ | 86.78 % ✅ | 97.71 % ✅ | 98.64 % ✅ |
+| Web       |  100 % ✅ | 97.18 % ✅ |   100 % ✅ | 99.48 % ✅ |
 
 Umbral mínimo: 85 %.
 

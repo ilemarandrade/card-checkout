@@ -48,3 +48,7 @@ export const LongContent: Story = {
     totalInCents: 228780000,
   },
 };
+
+export const WithoutDetails: Story = {
+  args: { status: 'DECLINED', reference: null, totalInCents: null, createdAt: null },
+};

@@ -104,6 +104,20 @@ describe('ResultScreen', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('shows no invented reference, amount or date when the API gave none (502)', () => {
+    renderResult({
+      status: 'PENDING',
+      pollingTimedOut: true,
+      reference: null,
+      totalInCents: null,
+      createdAt: null,
+    });
+    expect(screen.getByRole('heading', { name: 'Pago en verificación' })).toBeInTheDocument();
+    expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
+    expect(screen.queryByText('Monto')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fecha')).not.toBeInTheDocument();
+  });
+
   it('renders nothing once the transaction was cleared', () => {
     renderResult({ id: null, status: 'IDLE' });
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
