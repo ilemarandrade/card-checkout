@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { shallowEqual } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import { useAppDispatch, useAppSelector } from '@/app/store';
+import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import { fetchProductById, fetchProducts, selectProductById } from '@/catalog';
 import { SummaryBackdrop } from '@/checkout/components/SummaryBackdrop';
 import { selectSummary } from '@/checkout/store/checkout.selectors';
