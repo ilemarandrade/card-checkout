@@ -142,7 +142,7 @@ describe('ProductsController', () => {
         for (const response of Object.values<{ content: Record<string, { examples?: object }> }>(
           op.responses,
         )) {
-          const examples = response.content['application/json'].examples ?? {};
+          const examples = response.content['application/json']?.examples ?? {};
           expect(Object.keys(examples).length).toBeGreaterThan(0);
         }
       }
