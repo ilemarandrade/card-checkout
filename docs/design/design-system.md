@@ -72,10 +72,6 @@ Etiqueta corta de estado. `tone`: `success` (`primary-50` / `primary-700`), `neu
 
 `brand`: `VISA` (`aria-label="VISA"`), `MASTERCARD` (`aria-label="Mastercard"`) y `UNKNOWN` (no renderiza nada). SVG inline de 48×30 px, marcadores neutrales.
 
-## Utilidad `font-code`
-
-`apps/web/src/shared/design-system/utilities.css` (importada desde `theme.css`). Pila monoespaciada `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`, `text-sm` y `overflow-wrap: anywhere`. Se usa para la referencia de la transacción; el tema reinicia las familias de Tailwind, así que no existe `font-mono`.
-
 ## Utilidad `formatCOP`
 
 `apps/web/src/shared/lib/format-cop/`. `formatCOP(cents)` divide entre 100 y formatea con `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`. Los montos viajan siempre en centavos.
@@ -121,19 +117,3 @@ Viven en `apps/web/src/checkout/components/<Nombre>/` con story (`Organisms/<Nom
 ### DeliveryForm
 
 `fieldset` «Entrega y contacto» (`gap-3`): nombre completo, correo, celular, dirección y, en dos columnas también a 320 px, ciudad y departamento. Reglas y mensajes de `deliverySchema`.
-
-## Organismos de la pantalla 4
-
-Viven en `apps/web/src/transaction/components/<Nombre>/` con story (`Transaction/<Nombre>`), spec y barrel. Son presentacionales: la pantalla (#144) los conecta al store.
-
-### TransactionResult
-
-Dentro de `CheckoutLayout` (paso «Resultado»). Círculo de 72 px con icono por estado, título (`h2`, `text-2xl`, bold, con el foco al montar y al cambiar de variante), texto y, salvo en `ERROR` y `PENDING` sin timeout, el detalle: «Referencia» (`font-code`), «Monto» (`SummaryRow`) y «Fecha» (hora de Colombia). Pie con «Volver al producto» y, en `DECLINED`/`VOIDED`, «Usar otra tarjeta». En `DECLINED`/`VOIDED` el texto lleva «Motivo:» en negrita; en `PENDING` sin timeout el texto es `role="status"`.
-
-| Estado               | Círculo                               | Icono   |
-| -------------------- | ------------------------------------- | ------- |
-| `APPROVED`           | `accent-500`, texto `neutral-900`     | `check` |
-| `DECLINED`, `VOIDED` | blanco, `danger-500`, anillo de 3 px  | `close` |
-| `ERROR`              | `neutral-100`, `danger-500`           | `alert` |
-| `PENDING`            | `primary-50`                          | spinner |
-| `PENDING` + timeout  | blanco, `warning-500`, anillo de 3 px | `clock` |

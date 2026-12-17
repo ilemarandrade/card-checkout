@@ -19,10 +19,7 @@ describe('TransactionResult', () => {
     const onUseAnotherCard = jest.fn();
     render(<Declined onUseAnotherCard={onUseAnotherCard} />);
     expect(screen.getByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
-    const reason = screen.getByText('Motivo:', { selector: 'strong' });
-    expect(reason.parentElement).toHaveTextContent(
-      'Motivo: La entidad financiera rechazó el pago.',
-    );
+    expect(screen.getByText('Motivo: La entidad financiera rechazó el pago.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Usar otra tarjeta' }));
     expect(onUseAnotherCard).toHaveBeenCalledTimes(1);
   });
@@ -30,8 +27,7 @@ describe('TransactionResult', () => {
   it('shows the voided reason with the use-another-card button', () => {
     render(<Voided />);
     expect(screen.getByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
-    const reason = screen.getByText('Motivo:', { selector: 'strong' });
-    expect(reason.parentElement).toHaveTextContent('Motivo: El pago fue anulado.');
+    expect(screen.getByText('Motivo: El pago fue anulado.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Usar otra tarjeta' })).toBeInTheDocument();
   });
 
@@ -55,7 +51,7 @@ describe('TransactionResult', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText('Esto puede tardar unos segundos. No cierres esta ventana.'),
-    ).toHaveAttribute('role', 'status');
+    ).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Confirmando el pago' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('Referencia')).not.toBeInTheDocument();

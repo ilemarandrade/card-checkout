@@ -24,8 +24,6 @@ export interface TransactionResultProps {
 
 interface Variant {
   title: string;
-  /** Bold lead-in of the text, e.g. "Motivo:". */
-  lead?: string;
   text: string;
   icon: IconName | null;
   /** Circle background and glyph colour. */
@@ -52,8 +50,7 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
     case 'DECLINED':
       return {
         title: 'Pago rechazado',
-        lead: 'Motivo:',
-        text: 'La entidad financiera rechazó el pago.',
+        text: 'Motivo: La entidad financiera rechazó el pago.',
         icon: 'close',
         tone: declinedTone,
         ring: declinedRing,
@@ -62,8 +59,7 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
     case 'VOIDED':
       return {
         title: 'Pago rechazado',
-        lead: 'Motivo:',
-        text: 'El pago fue anulado.',
+        text: 'Motivo: El pago fue anulado.',
         icon: 'close',
         tone: declinedTone,
         ring: declinedRing,
@@ -159,9 +155,7 @@ export function TransactionResult({
         >
           {variant.title}
         </h2>
-        <Text tone="soft" className="m-0" role={waiting ? 'status' : undefined}>
-          {variant.lead ? <strong className="font-bold">{variant.lead}</strong> : null}
-          {variant.lead ? ' ' : null}
+        <Text tone="soft" className="m-0">
           {variant.text}
         </Text>
       </section>
