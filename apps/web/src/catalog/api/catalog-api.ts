@@ -1,5 +1,5 @@
-import type { Pagination } from '@/shared/api/api-response';
-import { getEnvelope } from '@/shared/api/get-envelope';
+import type { ApiResponse, Pagination } from '@/shared/api/api-response';
+import { httpClient } from '@/shared/api/http-client';
 
 export const PAGE_SIZE = 10;
 
@@ -17,9 +17,10 @@ export async function getProducts(
   page: number,
   limit = PAGE_SIZE,
 ): Promise<{ items: ProductDto[]; pagination: Pagination }> {
-  const { data, meta } = await getEnvelope<ProductDto[]>('/products', {
+  const { data: body } = await httpClient.get<ApiResponse<ProductDto[]>>('/products', {
     params: { page, limit },
   });
+  const { data, meta } = body;
   return {
     items: data,
     pagination: meta.pagination ?? {
