@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store';
 import { ProductCard } from '@/catalog/components/ProductCard';
@@ -12,6 +13,7 @@ import {
 } from '@/catalog/store/catalog.slice';
 import { PaymentModal, goToStep, selectCheckout, startCheckout } from '@/checkout';
 import { Button } from '@/shared/ui/atoms/Button';
+import { Icon } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
 import { MobileLayout } from '@/shared/ui/templates/MobileLayout';
@@ -23,6 +25,8 @@ export function ProductScreen() {
   const error = useAppSelector(selectCatalogError);
   const hasMore = useAppSelector(selectHasMoreProducts);
   const checkout = useAppSelector(selectCheckout);
+  // Set by the summary when the stock ran out: the list reloads and the reason is shown.
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   // Back from a refresh or from "Editar datos": the sheet reopens with the saved delivery.
   const [modalOpen, setModalOpen] = useState(
     () => checkout.step === 'PAYMENT_FORM' && checkout.delivery !== null,
@@ -103,6 +107,15 @@ export function ProductScreen() {
 
   return (
     <MobileLayout title="Productos">
+      {notice ? (
+        <div
+          role="alert"
+          className="bg-neutral-0 text-danger-500 ring-danger-500 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
+        >
+          <Icon name="alert" />
+          <span className="min-w-0 text-neutral-900">{notice}</span>
+        </div>
+      ) : null}
       {body}
       <PaymentModal open={modalOpen} onClose={handleClose} />
     </MobileLayout>

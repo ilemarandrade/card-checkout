@@ -33,6 +33,10 @@ export const Default: Story = {};
 
 export const Paying: Story = { args: { paying: true } };
 
+export const WithError: Story = {
+  args: { error: 'No pudimos procesar el pago. Intenta de nuevo.' },
+};
+
 export const ThreeInstallments: Story = {
   args: { card: { brand: 'MASTERCARD', last4: '5100', installments: 3 } },
 };

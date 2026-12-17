@@ -16,6 +16,8 @@ export interface SummaryBackdropProps {
   card: { brand: CardBrandLogoProps['brand']; last4: string; installments: number };
   delivery: { address: string; city: string; department: string };
   paying: boolean;
+  /** Payment error to show above the action; the button stays enabled to retry. */
+  error?: string | null;
   onPay: () => void;
   onEdit: () => void;
 }
@@ -50,6 +52,7 @@ export function SummaryBackdrop({
   card,
   delivery,
   paying,
+  error = null,
   onPay,
   onEdit,
 }: SummaryBackdropProps) {
@@ -93,6 +96,15 @@ export function SummaryBackdrop({
           titleId="summary-title"
           action={
             <>
+              {error ? (
+                <div
+                  role="alert"
+                  className="bg-neutral-0 text-danger-500 ring-danger-500 mb-3 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
+                >
+                  <Icon name="alert" />
+                  <span className="min-w-0 break-words text-neutral-900">{error}</span>
+                </div>
+              ) : null}
               <Button variant="primary" fullWidth loading={paying} onClick={onPay}>
                 {paying ? (
                   'Procesando pago…'
