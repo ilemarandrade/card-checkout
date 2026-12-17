@@ -105,6 +105,10 @@ describe('persistence', () => {
       reference: 'REF-1',
       error: null,
       submitting: false,
+      totalInCents: null,
+      createdAt: null,
+      polling: false,
+      pollingTimedOut: false,
     });
   });
 

@@ -3,6 +3,7 @@ import type { ProductDto } from '@/catalog/api/catalog-api';
 import type { Pagination } from '@/shared/api/api-response';
 
 import {
+  dismissPurchaseToast,
   fetchMoreProducts,
   fetchProductById,
   fetchProducts,
@@ -11,6 +12,8 @@ import {
   selectHasMoreProducts,
   selectProductById,
   selectProducts,
+  selectPurchaseToast,
+  showPurchaseToast,
 } from './catalog.slice';
 import { envelope, errorEnvelope } from '../../../test/api-fixtures';
 import { respond, useFakeAdapter } from '../../../test/fake-adapter';
@@ -182,5 +185,16 @@ describe('catalog slice', () => {
     expect(warn).not.toHaveBeenCalled();
     expect(JSON.parse(JSON.stringify(store.getState()))).toEqual(store.getState());
     warn.mockRestore();
+  });
+});
+
+describe('purchase toast', () => {
+  it('starts off, turns on with showPurchaseToast and off with dismissPurchaseToast', () => {
+    const store = createAppStore();
+    expect(selectPurchaseToast(store.getState())).toBe(false);
+    store.dispatch(showPurchaseToast());
+    expect(selectPurchaseToast(store.getState())).toBe(true);
+    store.dispatch(dismissPurchaseToast());
+    expect(selectPurchaseToast(store.getState())).toBe(false);
   });
 });

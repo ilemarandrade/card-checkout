@@ -13,9 +13,17 @@ export interface CatalogState {
   pagination: Pagination | null;
   status: CatalogStatus;
   error: SerializedApiError | null;
+  /** Set after an approved purchase so the product screen can thank the buyer. */
+  purchaseToast: boolean;
 }
 
-const initialState: CatalogState = { items: [], pagination: null, status: 'idle', error: null };
+const initialState: CatalogState = {
+  items: [],
+  pagination: null,
+  status: 'idle',
+  error: null,
+  purchaseToast: false,
+};
 
 const createThunk = createAsyncThunk.withTypes<{
   state: RootState;
@@ -73,7 +81,14 @@ export const fetchProductById = createThunk(
 const catalogSlice = createSlice({
   name: 'catalog',
   initialState,
-  reducers: {},
+  reducers: {
+    showPurchaseToast(state) {
+      state.purchaseToast = true;
+    },
+    dismissPurchaseToast(state) {
+      state.purchaseToast = false;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchProducts.pending, (state) => {
@@ -111,6 +126,7 @@ const catalogSlice = createSlice({
   },
 });
 
+export const { showPurchaseToast, dismissPurchaseToast } = catalogSlice.actions;
 export const catalogReducer = catalogSlice.reducer;
 
 export const selectProducts = (state: RootState): ProductDto[] => state.catalog.items;
@@ -121,3 +137,4 @@ export const selectHasMoreProducts = (state: RootState): boolean =>
   state.catalog.pagination?.hasNext === true;
 export const selectProductById = (state: RootState, id: string): ProductDto | undefined =>
   state.catalog.items.find((item) => item.id === id);
+export const selectPurchaseToast = (state: RootState): boolean => state.catalog.purchaseToast;
