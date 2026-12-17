@@ -44,18 +44,22 @@ async function itemsWithMerge({ board, github }, fromStatus) {
   return items;
 }
 
-/** Moves every In Progress issue whose merge is included in the sha deployed to qa. */
+/**
+ * Moves to QA every Todo or In Progress issue whose merge is included in the sha deployed to qa.
+ * Todo catches cards that never reached In Progress (e.g. a PR opened before the board rule).
+ */
 async function onQaDeployed(deps, sha) {
-  const fromStatus = 'In Progress';
-  const items = await itemsWithMerge(deps, fromStatus);
-  const deployed = selectDeployedIssues(items, {
-    fromStatus,
-    isAncestor: (mergeSha) => deps.isAncestor(mergeSha, sha),
-  });
   const status = statusFor({ type: 'qa_deployed' });
-  for (const number of deployed) {
-    const item = items.find((candidate) => candidate.issue === number);
-    await deps.board.setStatus(item.itemId, status);
+  for (const fromStatus of ['Todo', 'In Progress']) {
+    const items = await itemsWithMerge(deps, fromStatus);
+    const deployed = selectDeployedIssues(items, {
+      fromStatus,
+      isAncestor: (mergeSha) => deps.isAncestor(mergeSha, sha),
+    });
+    for (const number of deployed) {
+      const item = items.find((candidate) => candidate.issue === number);
+      await deps.board.setStatus(item.itemId, status);
+    }
   }
 }
 

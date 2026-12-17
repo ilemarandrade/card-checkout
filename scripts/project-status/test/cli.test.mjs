@@ -5,6 +5,7 @@ import { BoardError } from '../src/board.mjs';
 import { run } from '../src/cli.mjs';
 
 function setup({
+  todoItems = [],
   qaItems = [],
   progressItems = [],
   pulls = {},
@@ -21,7 +22,7 @@ function setup({
       log.moved.push([item, status]);
     },
     listItems: async (status) =>
-      (status === 'QA' ? qaItems : progressItems).filter(
+      ({ Todo: todoItems, QA: qaItems }[status] ?? progressItems).filter(
         (item) => !log.moved.some(([id]) => id === item.itemId),
       ),
   };
@@ -82,6 +83,22 @@ test('--on-qa-deployed moves every deployed In Progress issue to QA, idempotentl
   ]);
   assert.equal(await run(['--on-qa-deployed', 'abcdef123456'], deps), 0);
   assert.equal(log.moved.length, 3);
+});
+
+test('--on-qa-deployed also moves deployed Todo issues to QA', async () => {
+  const { deps, log } = setup({
+    todoItems: [
+      { itemId: 't8', issue: 8, status: 'Todo' },
+      { itemId: 't9', issue: 9, status: 'Todo' },
+    ],
+    progressItems: [{ itemId: 'i3', issue: 3, status: 'In Progress' }],
+    ancestors: ['sha-8', 'sha-3'],
+  });
+  assert.equal(await run(['--on-qa-deployed', 'abcdef123456'], deps), 0);
+  assert.deepEqual(log.moved, [
+    ['t8', 'QA'],
+    ['i3', 'QA'],
+  ]);
 });
 
 test('--on-release closes only released issues and is idempotent', async () => {
