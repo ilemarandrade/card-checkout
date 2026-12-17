@@ -47,16 +47,21 @@ test('--on-issue-opened puts the issue in Todo', async () => {
   assert.deepEqual(log.moved, [['item-n7', 'Todo']]);
 });
 
-test('--on-pr-opened moves linked issues only when the base is qa', async () => {
+test('--on-pr-opened moves linked issues for any base except main', async () => {
   const { deps, log } = setup({
     pulls: {
       1: { base: { ref: 'qa' }, body: 'Closes #5' },
       2: { base: { ref: 'main' }, body: 'Closes #6' },
+      3: { base: { ref: 'feat/83-catalog-molecules' }, body: 'Closes #7' },
     },
   });
   await run(['--on-pr-opened', '1'], deps);
   await run(['--on-pr-opened', '2'], deps);
-  assert.deepEqual(log.moved, [['item-n5', 'In Progress']]);
+  await run(['--on-pr-opened', '3'], deps);
+  assert.deepEqual(log.moved, [
+    ['item-n5', 'In Progress'],
+    ['item-n7', 'In Progress'],
+  ]);
 });
 
 test('--on-qa-deployed moves every deployed In Progress issue to QA, idempotently', async () => {

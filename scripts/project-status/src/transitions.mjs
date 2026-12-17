@@ -4,7 +4,8 @@ export function statusFor({ type, baseRef }) {
     case 'issue_opened':
       return 'Todo';
     case 'pr_opened':
-      return baseRef === 'qa' ? 'In Progress' : null;
+      // Stacked PRs target their parent's branch; only a release PR targets main.
+      return baseRef === 'main' ? null : 'In Progress';
     case 'qa_deployed':
       return 'QA';
     case 'release':
