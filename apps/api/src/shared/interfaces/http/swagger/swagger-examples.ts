@@ -110,6 +110,8 @@ const transactionView = {
 export const transactionExamples = {
   created: transactionView,
   replayed: transactionView,
+  pending: transactionView,
+  approved: { ...transactionView, status: 'APPROVED' },
 };
 
 const VALIDATION_MESSAGE = 'La solicitud tiene datos inválidos.';
@@ -150,6 +152,16 @@ export const transactionErrorExamples = {
     },
   },
   productNotFound: { code: 'PRODUCT_NOT_FOUND', message: 'El producto no existe.' },
+  invalidId: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: { errors: [{ field: 'id', message: 'id debe ser un UUID' }] },
+  },
+  transactionNotFound: {
+    code: 'TRANSACTION_NOT_FOUND',
+    message: 'La transacción no existe.',
+    data: { transactionId: transactionView.id },
+  },
   outOfStock: {
     code: 'OUT_OF_STOCK',
     message: 'No hay stock suficiente para esta compra.',

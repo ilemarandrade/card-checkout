@@ -144,6 +144,12 @@ Recibe el producto, la cantidad, los datos del cliente y de la entrega, y los to
 - **Errores:** 404 `PRODUCT_NOT_FOUND`, 409 `OUT_OF_STOCK` (con `data.available`) o `IDEMPOTENCY_CONFLICT` (misma key, otro cuerpo), 422 `PAYMENT_REJECTED` y 502 `PAYMENT_PROVIDER_UNAVAILABLE` (ambos con `data.transactionId`).
 - **Límite:** 10 peticiones por minuto por IP; la 11.ª responde 429 con `Retry-After`.
 
+**Estado de una transacción: `GET /api/transactions/:id`**
+
+Es lo que consulta el polling de la web. Si la transacción sigue `PENDING`, la API consulta al proveedor de pagos y, si ya hay un estado final, lo aplica (entrega y stock) una sola vez aunque se consulte varias veces. Si el proveedor no responde, devuelve `PENDING` sin tocar el stock.
+
+- **200** `OK` con la transacción; **400** `VALIDATION` si el id no es un UUID; **404** `TRANSACTION_NOT_FOUND`.
+
 <!-- gen:endpoints -->
 
 🚧 Próximamente · Etapa S1
@@ -337,10 +343,10 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |     Líneas |      Ramas | Funciones | Sentencias |
-| --------- | ---------: | ---------: | --------: | ---------: |
-| API       |   100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 99.76 % ✅ | 96.79 % ✅ |  100 % ✅ | 99.34 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 99.03 % ✅ | 87.19 % ✅ | 97.59 % ✅ | 98.53 % ✅ |
+| Web       | 99.76 % ✅ | 96.79 % ✅ |   100 % ✅ | 99.34 % ✅ |
 
 Umbral mínimo: 85 %.
 
