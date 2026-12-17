@@ -177,6 +177,7 @@ test('--resolve without conflicts is a no-op', async () => {
   const { state, options } = setup(conflictDoc(false), {});
   assert.equal(await run({ ...options, argv: ['--resolve'] }), 0);
   assert.equal(state.writes, 0);
+  assert.deepEqual(state.logs, []);
 });
 
 test('rejects --resolve combined with --write', async () => {

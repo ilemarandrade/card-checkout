@@ -68,3 +68,44 @@ test('returns the text unchanged when there are no conflicts', () => {
   assert.deepEqual(result.resolved, []);
   assert.equal(result.unresolved, 0);
 });
+
+test('leaves an unterminated conflict untouched and still resolves a later complete one', () => {
+  const broken = ['<<<<<<< HEAD', 'a', '=======', 'b'].join('\n');
+  const input = `${block('coverage', `${broken}\n${conflict('c', 'd')}`)}\n`;
+  const result = resolveGeneratedConflicts(input);
+  assert.equal(result.unresolved, 1);
+  assert.deepEqual(result.resolved, ['coverage']);
+  assert.match(result.text, /<<<<<<< HEAD\na\n=======\nb\nd\n/);
+});
+
+test('leaves a conflict without a separator unresolved', () => {
+  const input = `${block('coverage', '<<<<<<< HEAD\na\n>>>>>>> origin/qa')}\n`;
+  const result = resolveGeneratedConflicts(input);
+  assert.equal(result.text, input);
+  assert.equal(result.unresolved, 1);
+});
+
+test('does not resolve conflicts after a block that was never closed', () => {
+  const input = `<!-- gen:coverage -->\ncov\n${conflict('ours', 'theirs')}\n`;
+  const result = resolveGeneratedConflicts(input);
+  assert.equal(result.text, input);
+  assert.equal(result.unresolved, 1);
+});
+
+test('does not resolve conflicts after nested or mismatched markers', () => {
+  const nested = `<!-- gen:a -->\n<!-- gen:b -->\n<!-- /gen:b -->\n${conflict('x', 'y')}\n`;
+  const mismatched = `<!-- gen:a -->\n<!-- /gen:b -->\n${conflict('x', 'y')}\n`;
+  for (const input of [nested, mismatched]) {
+    const result = resolveGeneratedConflicts(input);
+    assert.equal(result.text, input);
+    assert.equal(result.unresolved, 1);
+  }
+});
+
+test('keeps tracking blocks across an unresolved hunk that closes one', () => {
+  const hunk = conflict('ours', 'theirs\n<!-- /gen:coverage -->');
+  const input = `<!-- gen:coverage -->\n${hunk}\nnarrative\n${conflict('p', 'q')}\n`;
+  const result = resolveGeneratedConflicts(input);
+  assert.equal(result.unresolved, 2);
+  assert.equal(result.text, input);
+});
