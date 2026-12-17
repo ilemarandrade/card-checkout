@@ -83,7 +83,7 @@ export function idempotencyConflict(idempotencyKey: string): DomainError {
   };
 }
 
-/** The key was inserted by a concurrent request; the use case answers with a replay, so it never reaches HTTP. */
+/** The key was inserted by a concurrent request; the use case answers with a replay and only surfaces this (409) if the retry finds no row. */
 export function idempotencyKeyTaken(idempotencyKey: string): DomainError {
   return {
     code: 'IDEMPOTENCY_KEY_TAKEN',
