@@ -87,95 +87,119 @@ export function renderEndpoints(openapi) {
 }
 
 function parseModels(schema) {
-  return [...schema.matchAll(/^model\s+(\w+)\s*\{([^}]*)\}/gm)].map(([, name, body]) => ({
-    name,
-    fields: body
+  return [...schema.matchAll(/^model\s+(\w+)\s*\{([^}]*)\}/gm)].map(([, name, body]) => {
+    const lines = body
       .split('\n')
       .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('//') && !line.startsWith('@@'))
-      .map((line) => {
-        const match = line.match(/^(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$/);
-        if (!match) throw new Error(`modelo ${name}: no se entiende la línea "${line}"`);
-        const [, field, type, list, optional, rest] = match;
-        return { field, type, list: Boolean(list), optional: Boolean(optional), rest };
-      }),
+      .filter((line) => line && !line.startsWith('//'));
+    return {
+      name,
+      attributes: lines.filter((line) => line.startsWith('@@')),
+      fields: lines
+        .filter((line) => !line.startsWith('@@'))
+        .map((line) => {
+          const match = line.match(/^(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$/);
+          if (!match) throw new Error(`modelo ${name}: no se entiende la línea "${line}"`);
+          const [, field, type, list, optional, rest] = match;
+          return { field, type, list: Boolean(list), optional: Boolean(optional), rest };
+        }),
+    };
+  });
+}
+
+function parseEnums(schema) {
+  return [...schema.matchAll(/^enum\s+(\w+)\s*\{([^}]*)\}/gm)].map(([, name, body]) => ({
+    name,
+    values: body
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('//')),
   }));
 }
 
-/** FK column names of a model, read from its `@relation(fields: [...])` lines. */
-function foreignKeysOf(model, names) {
-  return new Set(
-    model.fields
-      .filter((field) => names.has(field.type) && field.rest.includes('fields:'))
-      .flatMap((field) => field.rest.match(/fields:\s*\[([^\]]*)\]/)[1].split(','))
-      .map((column) => column.trim()),
-  );
+const PRISMA_TO_POSTGRES = {
+  String: 'text',
+  Int: 'integer',
+  BigInt: 'bigint',
+  Float: 'double precision',
+  Boolean: 'boolean',
+  DateTime: 'timestamp(3)',
+  Json: 'jsonb',
+};
+
+/** The column type as PostgreSQL stores it: `@db.X(n)` wins, then the Prisma scalar mapping. */
+function postgresType(field) {
+  const native = field.rest.match(/@db\.(\w+)(?:\(([^)]*)\))?/);
+  if (native) {
+    const names = { Uuid: 'uuid', VarChar: 'varchar', Char: 'char' };
+    const name = names[native[1]] ?? native[1].toLowerCase();
+    return native[2] ? `${name}(${native[2]})` : name;
+  }
+  return PRISMA_TO_POSTGRES[field.type] ?? field.type;
 }
 
-function entityBlock(model, names, columnsOf) {
-  const foreign = foreignKeysOf(model, names);
-  const attributes = model.fields
+function defaultOf(field) {
+  const match = field.rest.match(/@default\(((?:[^()]|\([^()]*\))*)\)/);
+  return match ? `\`${match[1].replaceAll('"', '')}\`` : '';
+}
+
+/** `column → Target.pk` for every FK column of a model, read from its `@relation` lines. */
+function referencesOf(model, names) {
+  const references = new Map();
+  for (const field of model.fields) {
+    if (!names.has(field.type) || !field.rest.includes('fields:')) continue;
+    const fk = field.rest.match(/fields:\s*\[([^\]]*)\]/)[1].trim();
+    const pk = field.rest.match(/references:\s*\[([^\]]*)\]/)[1].trim();
+    references.set(fk, `${field.type}.${pk}`);
+  }
+  return references;
+}
+
+function modelTable(model, names, enums) {
+  const references = referencesOf(model, names);
+  const rows = model.fields
     .filter((field) => !names.has(field.type) && !field.list)
     .map((field) => {
       const keys = [
         field.rest.includes('@id') ? 'PK' : null,
-        foreign.has(field.field) ? 'FK' : null,
+        references.has(field.field) ? 'FK' : null,
         field.rest.includes('@unique') ? 'UK' : null,
       ].filter(Boolean);
-      return { field, keys };
-    })
-    .filter(({ keys }) => columnsOf === 'all' || keys.includes('PK') || keys.includes('FK'))
-    .map(
-      ({ field, keys }) =>
-        `    ${field.type} ${field.field}${keys.length ? ` ${keys.join(', ')}` : ''}`,
-    );
-  return `  ${model.name} {\n${attributes.join('\n')}\n  }`;
-}
-
-/** One line per FK: parent on the left, "one" side first, labelled `fk → pk`. */
-function relationLines(models, names) {
-  return models.flatMap((model) =>
-    model.fields
-      .filter((field) => names.has(field.type) && field.rest.includes('fields:'))
-      .map((field) => {
-        const fk = field.rest.match(/fields:\s*\[([^\]]*)\]/)[1].trim();
-        const pk = field.rest.match(/references:\s*\[([^\]]*)\]/)[1].trim();
-        const target = models.find((candidate) => candidate.name === field.type);
-        const unique = model.fields.some(
-          (column) => column.field === fk && column.rest.includes('@unique'),
-        );
-        const parent = field.optional ? '|o' : '||';
-        const child = unique ? 'o|' : 'o{';
-        return `  ${target.name} ${parent}--${child} ${model.name} : "${model.name}.${fk} → ${target.name}.${pk}"`;
-      }),
-  );
-}
-
-function erDiagram(models, names, columnsOf) {
-  const entities = models.map((model) => entityBlock(model, names, columnsOf));
-  return ['```mermaid', 'erDiagram', ...entities, ...relationLines(models, names), '```'].join(
-    '\n',
-  );
+      const type = enums.has(field.type) ? `enum ${field.type}` : postgresType(field);
+      const reference = references.has(field.field) ? `→ ${references.get(field.field)}` : '';
+      return `| \`${field.field}\` | ${type} | ${field.optional ? 'sí' : 'no'} | ${keys.join(', ')} | ${defaultOf(field)} | ${reference} |`;
+    });
+  const indexes = model.attributes.map((attribute) => `- \`${attribute}\``);
+  return [
+    `#### ${model.name}`,
+    '',
+    '| Columna | Tipo | Nulo | Clave | Por defecto | Referencia |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    ...(indexes.length ? ['', 'Índices:', '', ...indexes] : []),
+  ].join('\n');
 }
 
 /**
- * Two diagrams: the relations (only PK and FK columns, every line labelled `fk → pk`)
- * and, folded, the same entities with all their columns.
+ * One table per model (PostgreSQL type, nullability, PK/FK/UK, default, `→ Target.pk`),
+ * its indexes, and the enum values. `PK` primary key, `FK` foreign key, `UK` unique.
  */
 export function renderEr(schema) {
   if (!schema) return PLACEHOLDER;
   const models = parseModels(schema);
   const names = new Set(models.map((model) => model.name));
+  const enums = parseEnums(schema);
+  const enumNames = new Set(enums.map((definition) => definition.name));
+  const enumRows = enums.map(
+    (definition) =>
+      `| \`${definition.name}\` | ${definition.values.map((value) => `\`${value}\``).join(', ')} |`,
+  );
   return [
-    '**Relaciones** (`PK` llave primaria, `FK` llave foránea, `UK` única; cada línea dice `columna FK → columna PK`):',
+    '`PK` llave primaria · `FK` llave foránea (la columna **Referencia** dice a qué tabla y columna apunta) · `UK` única.',
     '',
-    erDiagram(models, names, 'keys'),
-    '',
-    '<details>',
-    '<summary>Ver todas las columnas</summary>',
-    '',
-    erDiagram(models, names, 'all'),
-    '',
-    '</details>',
+    ...models.flatMap((model) => [modelTable(model, names, enumNames), '']),
+    ...(enumRows.length
+      ? ['#### Enums', '', '| Enum | Valores |', '| --- | --- |', ...enumRows]
+      : []),
   ].join('\n');
 }
