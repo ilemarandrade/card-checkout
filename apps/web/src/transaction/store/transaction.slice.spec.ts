@@ -1,4 +1,5 @@
 import { createAppStore } from '@/app/store';
+import { editCheckoutData, resetCheckout } from '@/checkout';
 import { ApiError } from '@/shared/api/api-error';
 import { newUuid } from '@/shared/lib/uuid';
 
@@ -32,6 +33,34 @@ describe('submitPayment', () => {
     expect(store.getState().checkout.idempotencyKey).toBe('key-1');
     await store.dispatch(submitPayment());
     expect(create.mock.calls.map((call) => call[1])).toEqual(['key-1', 'key-1']);
+  });
+
+  it('uses a new key after the user edits the order following a retryable error', async () => {
+    create
+      .mockRejectedValueOnce(new ApiError(0, 'Sin conexión.', 'NETWORK', null))
+      .mockResolvedValueOnce({ kind: 'created', transaction: transactionDto });
+    const store = ready();
+    await store.dispatch(submitPayment());
+    expect(store.getState().checkout.idempotencyKey).toBe('key-1');
+    store.dispatch(editCheckoutData());
+    expect(store.getState().checkout.idempotencyKey).toBeNull();
+    await store.dispatch(submitPayment());
+    expect(create.mock.calls.map((call) => call[1])).toEqual(['key-1', 'key-other']);
+  });
+
+  it('resetCheckout also resets the transaction', async () => {
+    create.mockResolvedValue({ kind: 'created', transaction: transactionDto });
+    const store = ready();
+    await store.dispatch(submitPayment());
+    expect(store.getState().transaction.id).toBe('tx-1');
+    store.dispatch(resetCheckout());
+    expect(store.getState().transaction).toEqual({
+      id: null,
+      status: 'IDLE',
+      reference: null,
+      error: null,
+      submitting: false,
+    });
   });
 
   it('builds the body from checkout without the card number or the CVC', async () => {

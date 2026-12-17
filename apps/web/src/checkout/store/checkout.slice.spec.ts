@@ -253,3 +253,25 @@ describe('editCheckoutData', () => {
     expect(selectCheckout(store.getState()).idempotencyKey).toBeNull();
   });
 });
+
+describe('idempotency key invalidation', () => {
+  it('startCheckout, editCheckoutData and tokenizeSucceeded drop a kept key', async () => {
+    const store = createAppStore();
+    store.dispatch(setIdempotencyKey('k'));
+    store.dispatch(startCheckout({ productId: 'p1', quantity: 1 }));
+    expect(selectCheckout(store.getState()).idempotencyKey).toBeNull();
+    store.dispatch(setIdempotencyKey('k'));
+    store.dispatch(editCheckoutData());
+    expect(selectCheckout(store.getState()).idempotencyKey).toBeNull();
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: () => Promise.resolve({ data: { id: 'tok_1', brand: 'VISA', last_four: '4242' } }),
+    });
+    const withConfig = await storeWithConfig();
+    withConfig.dispatch(setIdempotencyKey('k'));
+    await withConfig.dispatch(tokenizeAndSave({ card, delivery }));
+    expect(selectCheckout(withConfig.getState()).idempotencyKey).toBeNull();
+  });
+});
