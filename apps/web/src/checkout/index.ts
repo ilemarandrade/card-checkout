@@ -21,3 +21,5 @@ export type {
 } from './store/checkout.slice';
 export type { AcceptanceDto, CheckoutConfigDto } from './api/checkout-api';
 export { TokenizationError } from './api/payment-provider-client';
+export { PaymentModal } from './components/PaymentModal';
+export type { PaymentModalProps } from './components/PaymentModal';

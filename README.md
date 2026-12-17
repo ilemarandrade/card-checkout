@@ -76,9 +76,14 @@ docs/         diseño, plan y ADRs
 | S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 14/41 |
 | S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/15  |
 | S2 Datos de pago y entrega          |   🔵   | `░░░░░░░░░░` 0/14  |
+| <<<<<<< HEAD                        |
+| S3 Pago                             |   🚧   | `░░░░░░░░░░` 0/9   |
+| =======                             |
 | S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
-| S4 Resultado y conciliación         |   🚧   | `░░░░░░░░░░` 0/7   |
-| S5 Calidad y entrega                |   🚧   | `░░░░░░░░░░` 0/1   |
+
+> > > > > > > b8197100b519e557fa72f200579a9555f79d5f5c
+> > > > > > > | S4 Resultado y conciliación | 🚧 | `░░░░░░░░░░` 0/7 |
+> > > > > > > | S5 Calidad y entrega | 🚧 | `░░░░░░░░░░` 0/1 |
 
 ✅ completa · 🔵 en curso · 🚧 pendiente
 
@@ -288,7 +293,7 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 | Workspace |   Líneas |      Ramas | Funciones | Sentencias |
 | --------- | -------: | ---------: | --------: | ---------: |
 | API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 95.83 % ✅ |  100 % ✅ | 99.38 % ✅ |
+| Web       | 100 % ✅ | 96.77 % ✅ |  100 % ✅ |  99.6 % ✅ |
 
 Umbral mínimo: 85 %.
 
