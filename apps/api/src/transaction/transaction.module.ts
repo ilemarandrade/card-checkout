@@ -23,6 +23,7 @@ import {
   createPrismaTransactionRepository,
 } from './infrastructure/prisma-transaction.repository';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work';
+import { TransactionsController } from './interfaces/transactions.controller';
 import {
   CUSTOMER_REPOSITORY_FACTORY,
   type CustomerRepositoryFactory,
@@ -61,6 +62,7 @@ import { SystemClock } from '../shared/infrastructure/system-clock';
     DeliveryModule,
     PaymentModule,
   ],
+  controllers: [TransactionsController],
   providers: [
     {
       provide: TRANSACTION_REPOSITORY,

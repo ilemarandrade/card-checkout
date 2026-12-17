@@ -1,5 +1,6 @@
 import { HttpError } from './http-error';
 import { DomainError, DomainErrorCode } from '../../../domain/domain-error';
+import type { ApiErrorDetails } from '../response/api-response';
 
 interface ErrorRow {
   status: number;
@@ -30,7 +31,19 @@ export function statusFor(code: DomainErrorCode): number {
   return ERROR_MAP[code].status;
 }
 
+/** The only `details` keys a client may see; everything else (card token, provider text, reason) stays in logs. */
+const PUBLIC_DETAIL_KEYS = ['transactionId', 'available'] as const;
+
+function publicDetails(error: DomainError): ApiErrorDetails | undefined {
+  const picked: ApiErrorDetails = {};
+  for (const key of PUBLIC_DETAIL_KEYS) {
+    const value = error.details?.[key];
+    if (value !== undefined) picked[key] = value;
+  }
+  return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
 export function toHttpError(error: DomainError): HttpError {
   const row = ERROR_MAP[error.code];
-  return new HttpError(row.status, error.code, row.message);
+  return new HttpError(row.status, error.code, row.message, publicDetails(error));
 }

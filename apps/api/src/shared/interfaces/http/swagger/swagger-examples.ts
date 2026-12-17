@@ -60,3 +60,93 @@ export const productErrorExamples = {
   },
   productNotFound: { code: 'PRODUCT_NOT_FOUND', message: 'El producto no existe.' },
 } satisfies Record<string, ErrorExample>;
+
+const transactionView = {
+  id: '5b0f7d2a-6c1e-4f3b-9a8d-2e4c6a8b0d1f',
+  reference: 'CC-5b0f7d2a-6c1e-4f3b-9a8d-2e4c6a8b0d1f',
+  status: 'PENDING',
+  productId: seedProduct.id,
+  quantity: 1,
+  installments: 1,
+  amounts: {
+    productInCents: 18990000,
+    baseFeeInCents: 300000,
+    deliveryFeeInCents: 1000000,
+    totalInCents: 20290000,
+  },
+  cardBrand: 'VISA',
+  cardLast4: '4242',
+  customerId: '7c1d9e3f-8a2b-4c5d-9e6f-1a3b5c7d9e0f',
+  deliveryId: '2d4f6a8c-0e1b-4d3f-8a5c-7e9b1d3f5a7c',
+  createdAt: '2026-12-17T10:00:00.000Z',
+};
+
+/** Data examples for `POST /transactions`. */
+export const transactionExamples = {
+  created: transactionView,
+  replayed: transactionView,
+};
+
+const VALIDATION_MESSAGE = 'La solicitud tiene datos inválidos.';
+
+export const transactionErrorExamples = {
+  invalidEmail: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: {
+      errors: [
+        {
+          field: 'customer.email',
+          message: 'customer.email debe ser un correo electrónico válido',
+        },
+      ],
+    },
+  },
+  invalidQuantity: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: { errors: [{ field: 'quantity', message: 'quantity debe estar entre 1 y 5' }] },
+  },
+  forbiddenField: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: { errors: [{ field: 'cardNumber', message: 'cardNumber no está permitido' }] },
+  },
+  invalidIdempotencyKey: {
+    code: 'VALIDATION',
+    message: VALIDATION_MESSAGE,
+    data: {
+      errors: [
+        {
+          field: 'Idempotency-Key',
+          message: 'Idempotency-Key es obligatorio y debe ser un UUID v4',
+        },
+      ],
+    },
+  },
+  productNotFound: { code: 'PRODUCT_NOT_FOUND', message: 'El producto no existe.' },
+  outOfStock: {
+    code: 'OUT_OF_STOCK',
+    message: 'No hay stock suficiente para esta compra.',
+    data: { available: 1 },
+  },
+  idempotencyConflict: {
+    code: 'IDEMPOTENCY_CONFLICT',
+    message: 'Esta solicitud ya se envió con otros datos.',
+  },
+  paymentRejected: {
+    code: 'PAYMENT_REJECTED',
+    message: 'El proveedor de pagos rechazó la tarjeta o los términos.',
+    data: { transactionId: transactionView.id },
+  },
+  providerUnavailable: {
+    code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+    message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+    data: { transactionId: transactionView.id },
+  },
+  providerMisconfigured: {
+    code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+    message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+    data: { transactionId: transactionView.id },
+  },
+} satisfies Record<string, ErrorExample>;

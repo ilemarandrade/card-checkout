@@ -33,7 +33,7 @@ describe('domain error to http', () => {
     expect(statusFor('PAYMENT_PROVIDER_UNAVAILABLE')).toBe(502);
     const rejected = toHttpError(paymentRejected({ transactionId: 't' }));
     expect(rejected.message).toBe('El proveedor de pagos rechazó la tarjeta o los términos.');
-    expect(rejected.details).toBeUndefined();
+    expect(rejected.details).toEqual({ transactionId: 't' });
     const unavailable = toHttpError(paymentProviderUnavailable());
     expect(unavailable.message).toBe(
       'El proveedor de pagos no respondió. Estamos verificando tu pago.',
@@ -59,6 +59,18 @@ describe('domain error to http', () => {
     expect(toHttpError(idempotencyConflict('k')).message).toBe(
       'Esta solicitud ya se envió con otros datos.',
     );
+  });
+
+  it('exposes only the public detail keys', () => {
+    const leaky = paymentRejected({
+      transactionId: 't',
+      cardToken: 'tok',
+      providerError: 'x',
+      reason: 'y',
+    });
+    expect(toHttpError(leaky).details).toEqual({ transactionId: 't' });
+    expect(toHttpError(outOfStock('p', 2, 1)).details).toEqual({ available: 1 });
+    expect(toHttpError(paymentProviderUnavailable({ reason: 'TIMEOUT' })).details).toBeUndefined();
   });
 
   it('exposes statusFor', () => {
