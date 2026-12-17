@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { SelectHTMLAttributes } from 'react';
 
-import { inputBaseClasses, inputInvalidClasses } from '@/shared/ui/atoms/Input';
+import { inputBaseClasses, inputStateClasses } from '@/shared/ui/atoms/Input';
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   invalid?: boolean;
@@ -14,7 +14,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const classes = [
     inputBaseClasses,
     'appearance-none pr-10',
-    invalid ? inputInvalidClasses : '',
+    inputStateClasses(invalid),
     className ?? '',
   ]
     .filter(Boolean)

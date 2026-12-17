@@ -58,4 +58,19 @@ describe('Input', () => {
     render(<LongContent />);
     expect(screen.getByRole('textbox')).toHaveClass('w-full');
   });
+
+  it('invalid keeps the danger border and halo on focus', () => {
+    render(<Invalid />);
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveClass('focus:border-danger-500', 'focus:ring-danger-500');
+    expect(field).not.toHaveClass('focus:border-primary-500', 'focus:ring-primary-100');
+  });
+
+  it('valid focus uses the primary border and halo', () => {
+    render(<Default />);
+    expect(screen.getByRole('textbox')).toHaveClass(
+      'focus:border-primary-500',
+      'focus:ring-primary-100',
+    );
+  });
 });

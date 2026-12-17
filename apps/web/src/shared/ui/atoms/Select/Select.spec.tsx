@@ -44,4 +44,19 @@ describe('Select', () => {
     render(<LongContent />);
     expect(screen.getByRole('combobox')).toHaveClass('w-full');
   });
+
+  it('invalid keeps the danger border and halo on focus', () => {
+    render(<Invalid />);
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveClass('focus:border-danger-500', 'focus:ring-danger-500');
+    expect(field).not.toHaveClass('focus:border-primary-500', 'focus:ring-primary-100');
+  });
+
+  it('valid focus uses the primary border and halo', () => {
+    render(<Default />);
+    expect(screen.getByRole('combobox')).toHaveClass(
+      'focus:border-primary-500',
+      'focus:ring-primary-100',
+    );
+  });
 });
