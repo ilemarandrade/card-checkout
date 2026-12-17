@@ -187,6 +187,49 @@ erDiagram
     DateTime createdAt
     DateTime updatedAt
   }
+  Customer {
+    String id PK
+    String fullName
+    String email UK
+    String phone
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction {
+    String id PK
+    String reference UK
+    String productId
+    String customerId
+    Int quantity
+    Int productAmountInCents
+    Int baseFeeInCents
+    Int deliveryFeeInCents
+    Int totalInCents
+    Int installments
+    TransactionStatus status
+    String providerTransactionId
+    CardBrand cardBrand
+    String cardLast4
+    String idempotencyKey UK
+    String requestHash
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Delivery {
+    String id PK
+    String transactionId UK
+    String customerId
+    String addressLine
+    String city
+    String region
+    DeliveryStatus status
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction }o--|| Product : "product"
+  Transaction }o--|| Customer : "customer"
+  Delivery }o--|| Transaction : "transaction"
+  Delivery }o--|| Customer : "customer"
 ```
 
 <!-- /gen:er -->
