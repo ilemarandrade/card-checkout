@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('submitPayment', () => {
   it('sends the same Idempotency-Key when retrying after a network error', async () => {
     create
-      .mockRejectedValueOnce(new ApiError(0, 'Sin conexi�n.', 'NETWORK', null))
+      .mockRejectedValueOnce(new ApiError(0, 'Sin conexión.', 'NETWORK', null))
       .mockResolvedValueOnce({ kind: 'created', transaction: transactionDto });
     const store = ready();
     await store.dispatch(submitPayment());
@@ -40,19 +40,17 @@ describe('submitPayment', () => {
     expect(create.mock.calls[0][0]).toEqual({
       productId: 'p1',
       quantity: 2,
-      fullName: 'Ana P�rez',
-      email: 'ana@example.com',
-      phone: '3001234567',
-      addressLine: 'Calle 1 # 2-3',
-      city: 'Bogot�',
-      region: 'Cundinamarca',
-      cardToken: 'tok_1',
-      cardBrand: 'VISA',
-      cardLast4: '4242',
-      cardHolder: 'Ana P�rez',
-      installments: 3,
-      acceptanceToken: 'acc',
-      personalDataAuthToken: 'pda',
+      customer: { fullName: 'Ana Pérez', email: 'ana@example.com', phone: '3001234567' },
+      delivery: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá', region: 'Cundinamarca' },
+      payment: {
+        cardToken: 'tok_1',
+        cardBrand: 'VISA',
+        cardLast4: '4242',
+        cardHolder: 'Ana Pérez',
+        installments: 3,
+        acceptanceToken: 'acc',
+        personalDataAuthToken: 'pda',
+      },
     });
   });
 

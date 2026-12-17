@@ -105,19 +105,25 @@ export function submitPayment(): ThunkAction<Promise<void>, RootState, unknown, 
     const body: CreateTransactionBody = {
       productId,
       quantity: checkout.quantity,
-      fullName: customer.fullName,
-      email: customer.email,
-      phone: customer.phone,
-      addressLine: delivery.addressLine,
-      city: delivery.city,
-      region: delivery.region,
-      cardToken: cardMeta.token,
-      cardBrand: cardMeta.brand,
-      cardLast4: cardMeta.last4,
-      cardHolder: cardMeta.holder,
-      installments: cardMeta.installments,
-      acceptanceToken: acceptance.acceptanceToken,
-      personalDataAuthToken: acceptance.personalDataAuthToken,
+      customer: {
+        fullName: customer.fullName,
+        email: customer.email,
+        phone: customer.phone,
+      },
+      delivery: {
+        addressLine: delivery.addressLine,
+        city: delivery.city,
+        region: delivery.region,
+      },
+      payment: {
+        cardToken: cardMeta.token,
+        cardBrand: cardMeta.brand,
+        cardLast4: cardMeta.last4,
+        cardHolder: cardMeta.holder,
+        installments: cardMeta.installments,
+        acceptanceToken: acceptance.acceptanceToken,
+        personalDataAuthToken: acceptance.personalDataAuthToken,
+      },
     };
     dispatch(submitStarted());
     try {

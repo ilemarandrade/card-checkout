@@ -21,27 +21,25 @@ export interface TransactionDto {
   cardBrand: 'VISA' | 'MASTERCARD';
   cardLast4: string;
   customerId: string;
-  deliveryId: string;
+  deliveryId: string | null;
   createdAt: string;
 }
 
-/** Body of `POST /transactions`: provider token and card metadata only, never the number or the CVC. */
+/** Body of `POST /transactions` (`CreateTransactionRequest`): provider token and card metadata only, never the number or the CVC. */
 export interface CreateTransactionBody {
   productId: string;
   quantity: number;
-  fullName: string;
-  email: string;
-  phone: string;
-  addressLine: string;
-  city: string;
-  region: string;
-  cardToken: string;
-  cardBrand: 'VISA' | 'MASTERCARD';
-  cardLast4: string;
-  cardHolder: string;
-  installments: number;
-  acceptanceToken: string;
-  personalDataAuthToken: string;
+  customer: { fullName: string; email: string; phone: string };
+  delivery: { addressLine: string; city: string; region: string };
+  payment: {
+    cardToken: string;
+    cardBrand: 'VISA' | 'MASTERCARD';
+    cardLast4: string;
+    cardHolder?: string;
+    installments: number;
+    acceptanceToken: string;
+    personalDataAuthToken: string;
+  };
 }
 
 export type CreateTransactionResult =
