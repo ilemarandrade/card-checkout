@@ -41,6 +41,14 @@ La UI se hace **igual** a los artifacts de #12. Los README y los tokens no basta
 
 Antes de escribir un componente, ábrelos y cópiale lo visible: tamaños, bordes, radios, estados, textos de ayuda. Las stories deben dejar compararlo a simple vista (con imágenes de relleno, no cajas vacías). Si lo que pide la issue choca con el artifact (un `aria-label`, un texto, una altura), gana la issue, pero la diferencia se escribe en el PR en una lista "Diferencias con el artifact".
 
+## Formularios y modal
+
+- `react-hook-form` 7.93.0 con `zodResolver` (`@hookform/resolvers` 5.9.2) y `zod` 4.6.7, versiones exactas. Esquemas en `checkout/schemas/`, que reutilizan las utilidades de `shared/lib` (Luhn, marca, vencimiento, celular).
+- Reglas y mensajes: spec §6.7 (los textos son los del artifact de Vistas). Cuotas 1, 3, 6 o 12.
+- Las moléculas no importan react-hook-form: el organismo las conecta con `Controller` o `register`.
+- El modal usa `useFocusTrap` de `shared/lib` (Tab cíclico, Esc, foco de vuelta al disparador). Sin librería de foco.
+- El número y el CVC viven solo en el estado del formulario; al tokenizar se descartan y al store llega `cardMeta`.
+
 ## Persistencia
 
 Lista blanca en `localStorage`: token del proveedor, marca, últimos 4, titular y datos de entrega. **Nunca** número de tarjeta, CVC ni fecha completa.

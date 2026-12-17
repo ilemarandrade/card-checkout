@@ -2,24 +2,36 @@
 
 > **Para agentes:** SUB-SKILL REQUERIDA: usar superpowers:subagent-driven-development o superpowers:executing-plans para implementar este plan tarea por tarea. Los pasos usan checkboxes (`- [ ]`).
 
-**Objetivo:** una SPA móvil (React + Redux) y una API (Nest, hexagonal + ROP) que cobran un producto con tarjeta en el sandbox de un proveedor de pagos, desplegadas en AWS con más de 80 % de cobertura.
+**Objetivo:** una SPA móvil (React + Redux) y una API (Nest, hexagonal + ROP) que cobran un producto con tarjeta en el sandbox de un proveedor de pagos, desplegadas en AWS con cobertura ≥ 85 % (el enunciado pide más de 80 %).
 
-**Arquitectura:** monorepo con npm workspaces (`apps/api`, `apps/web`, `infra`, `scripts/*`). En el backend, el núcleo `domain` es puro, `application` contiene casos de uso que devuelven `Result` y los adaptadores (Prisma, HTTP del proveedor y Nest) quedan en los bordes. El frontend usa diseño atómico sobre tokens CSS, con Redux Toolkit y persistencia segura en `localStorage`. CloudFront sirve el frontend desde S3 y enruta `/api/*` a un ALB que apunta a ECS Fargate, con RDS PostgreSQL detrás.
+**Arquitectura:** monorepo con pnpm 10 workspaces (`apps/api`, `apps/web`, `infra`, `scripts/*`). En el backend, cada funcionalidad tiene sus capas hexagonales (#108): el núcleo `domain` es puro, `application` contiene casos de uso que devuelven `Result` y los adaptadores (Prisma, HTTP del proveedor y Nest) quedan en los bordes. El frontend usa diseño atómico sobre tokens CSS, con Redux Toolkit y persistencia segura en `localStorage`. CloudFront sirve el frontend desde S3 y enruta `/api/*` a un ALB que apunta a ECS Fargate, con RDS PostgreSQL detrás.
 
 **Stack:** Node 22, TypeScript 5, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, React Router 6, Jest 29, Testing Library, Storybook 8, AWS CDK v2, Husky 9, commitlint, lint-staged, ESLint 9 (flat config), Prettier 3, gitleaks.
 
 **Spec:** `docs/superpowers/specs/2026-12-15-card-checkout-design.md` (léelo junto con este plan).
 
+## Vigencia (2026-12-17, #114)
+
+Este plan se escribió el 2026-12-15 y se alineó con lo construido y decidido hasta S1. **Lo que ya está en `qa` manda sobre el texto:** si una tarea no coincide con el código, se sigue el código y se corrige el plan en una issue.
+
+- **Hecho (S0 y S1, en `qa` o con PR abierto):** tareas 1–5, 14, 22, 28, 29 y 30. No se reimplementan.
+- **Parciales:** tareas 6, 7, 9, 12, 16, 17, 18, 20 y 21. Lo de S1 (producto, catálogo y pantalla 1) está hecho; lo de transacción, cliente, entrega, pago, formularios y pantallas 2–4 falta. La nota de cada tarea dice qué parte queda.
+- **Estructura de la API:** una carpeta por funcionalidad con las capas dentro, `apps/api/src/<funcionalidad>/{domain,application,infrastructure,interfaces}/` y `<funcionalidad>.module.ts`, más `apps/api/src/shared/` (spec §5.1 y `apps/api/CLAUDE.md`). Los archivos van directo en cada capa, sin subcarpetas `entities/` ni `ports/`. Los fakes en memoria viven en `apps/api/test/fakes/`.
+- **Estructura de la web:** `shared/ui/{atoms,molecules,templates}`, `shared/lib/<util>/`, `shared/api/` y, por dominio, `<dominio>/{api,store,components,screens}` (spec §6.2). No hay `src/components/` global.
+- **Comandos:** `pnpm <script>` en la raíz y `pnpm --filter <api|web|infra> <script>` por paquete.
+- **Decisiones nuevas:** formularios, modal, validación y cuotas en spec §6.7; transición atómica de `applyFinalStatus` en spec §5.4; fecha y prioridades en spec §12.
+
 ## Restricciones globales
 
-- **Herramientas no definidas en el spec → preguntar primero.** Antes de agregar cualquier librería o patrón que el spec no fije (manejo de formularios, validación en el front, mocks, utilidades de pruebas, etc.), el agente se detiene y presenta 2–4 opciones con trade-offs y una recomendación; el usuario elige. Lo que el spec ya fija (React, Redux Toolkit, Nest, Prisma o TypeORM a elegir, class-validator, zod para env, Jest, Storybook, CDK) no se pregunta.
+- **Herramientas no definidas en el spec → preguntar primero.** Antes de agregar cualquier librería o patrón que el spec no fije, el agente se detiene y presenta 2–4 opciones con trade-offs y una recomendación; el usuario elige. Lo que el spec ya fija (React, Redux Toolkit, axios, react-hook-form + zod, Nest, Prisma, class-validator, zod para env, `@nestjs/schedule`, Jest, Storybook, CDK; versiones en el spec y en el roadmap de cada etapa) no se pregunta.
 - **Slices verticales:** cada feature se entrega con su vista, su endpoint y su despliegue juntos; no quedan vistas ni endpoints huérfanos. Las issues se crean de a una, al empezar cada parte.
 - Ningún archivo, rama, commit, issue ni PR contiene los términos protegidos. Los términos se leen de `GUARD_TERMS` (env) → `.local/guard-terms.txt` → secreto `GUARD_TERMS` en Actions. Si no hay lista, el chequeo falla cerrado, y nunca se imprime el término encontrado.
 - El proveedor se nombra siempre "payment provider" (`PAYMENT_PROVIDER_*`). Sus URLs y llaves solo van en env o en Secrets Manager. `.env.example` lleva los nombres con valores vacíos.
 - El número de tarjeta y el CVC nunca llegan a la API ni a `localStorage`. Solo se guardan el token, la marca, los últimos 4 dígitos y el titular.
 - Montos en **centavos COP** (`number` entero).
+- `applyFinalStatus` y cualquier transición de estado se hacen con una actualización condicional (`WHERE status = 'PENDING'`), y el stock y la entrega solo cambian si afectó 1 fila.
 - Cobertura con Jest: `coverageThreshold.global` = 85 en lines, statements, functions y branches, en `apps/api` y `apps/web`. Se excluyen de la cobertura solo `main.ts`, `*.module.ts`, `*.stories.tsx`, `src/main.tsx` y la configuración; en `infra`, los `scripts/**/*.cli.ts` (solo conectan piezas ya probadas).
-- `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`. `application/` solo importa `domain/`.
+- `domain/` no importa `@nestjs/*`, `@prisma/*`, `infrastructure/` ni `interfaces/`. `application/` solo importa `domain/` (propio o de `shared/`). Una funcionalidad solo usa de otra su `domain/` o un puerto exportado por su módulo.
 - Casos de uso: `execute(...): Promise<Result<Out, DomainError>>`. No hay `throw` en `domain/` ni en `application/`.
 - Todas las respuestas HTTP siguen [`docs/api/conventions.md`](../../api/conventions.md): sobre `{ status, meta: { traceId, pagination? }, code, message, data }`, camelCase, mensajes en español, fechas ISO 8601 UTC, `null` en campos sin valor y logs JSON con `traceId`. **Donde este plan diga Problem Details, `ProblemDetails` o `toProblem`, aplica el sobre de ese documento** (decisión del owner, 2026-12-16).
 - Conventional Commits en inglés con scope (`api`, `web`, `infra`, `repo`, `ci`, `docs`). Una rama por issue (`<type>/<issue>-<slug>`) y un PR con `Closes #<issue>`, integrado con merge commit (sin squash).
@@ -66,12 +78,12 @@ Cada tarea indica **Agente**, **Etiquetas** y **Slice**.
 
 **Interfaces:**
 
-- Produce: scripts raíz `lint`, `format`, `typecheck`, `test` y `test:cov` que delegan a los workspaces con `npm run <x> --workspaces --if-present`.
+- Produce: scripts raíz `lint`, `format`, `typecheck`, `test` y `test:cov` que delegan a los workspaces (hoy `pnpm -r --if-present run <x>`).
 
 - [ ] **Paso 1:** `git add --renormalize .` después de crear `.gitattributes`, para normalizar los finales de línea.
-- [ ] **Paso 2:** verificar commitlint. `echo "bad message" | npx commitlint` → código ≠ 0; `echo "chore(repo): set up tooling" | npx commitlint` → código 0.
-- [ ] **Paso 3:** verificar Prettier. `npx prettier --check .` → sin diferencias.
-- [ ] **Paso 4:** commit `chore(repo): set up npm workspaces, lint, prettier, husky and commitlint`.
+- [ ] **Paso 2:** verificar commitlint. `echo "bad message" | pnpm exec commitlint` → código ≠ 0; `echo "chore(repo): set up tooling" | pnpm exec commitlint` → código 0.
+- [ ] **Paso 3:** verificar Prettier. `pnpm exec prettier --check .` → sin diferencias.
+- [ ] **Paso 4:** commit `chore(repo): set up workspaces, lint, prettier, husky and commitlint` (luego migrado a pnpm, #37).
 
 ### Tarea 2: Guardián de contenido (términos protegidos) y gitleaks
 
@@ -127,7 +139,7 @@ Partida en dos issues según urgencia (decisión del usuario).
 - Crear: `CLAUDE.md` (raíz). Contenido:
   - Propósito en 3 líneas y enlace al spec y al plan.
   - Restricciones globales de este plan.
-  - Mapa del monorepo y comandos (`npm run lint|typecheck|test:cov`, `npm run rubric`).
+  - Mapa del monorepo y comandos (`pnpm lint|typecheck|test:cov`, `pnpm rubric`).
   - Flujo issue → rama → PR.
   - Definición de terminado: tests, lint y typecheck en verde, cobertura ≥ 85, `content-guard --staged` limpio, sin regresiones en `rubric-check`.
   - Uso de graphify (`/graphify` después de cada hito; la salida no se versiona).
@@ -140,7 +152,7 @@ Partida en dos issues según urgencia (decisión del usuario).
   4. Correr lint, typecheck y `test:cov`.
   5. `superpowers:requesting-code-review` con el agente `code-reviewer`.
   6. `gh pr create --fill` con la plantilla y `Closes #<n>`.
-- Crear: `.claude/settings.json` (permite `npm run *`, `npx jest *`, `git *` y `gh issue|pr *`).
+- Crear: `.claude/settings.json` (permite `pnpm *`, `git *` y `gh issue|pr *`).
 - Crear: `.github/ISSUE_TEMPLATE/feature.yml` (contexto, criterios de aceptación, fuera de alcance, área), `.github/ISSUE_TEMPLATE/bug.yml`, `.github/pull_request_template.md` (Qué / Por qué / Cómo se probó / Checklist: tests, cobertura, lint, content-guard, story si aplica, Swagger si aplica, `Closes #`).
 
 - [ ] **Paso 1:** verificar el frontmatter. `node -e "for (const f of require('fs').readdirSync('.claude/agents')) { const t = require('fs').readFileSync('.claude/agents/'+f,'utf8'); if (!/^---\nname: .+\ndescription: .+/m.test(t)) throw f }"` termina sin error.
@@ -155,8 +167,8 @@ Partida en dos issues según urgencia (decisión del usuario).
 
 - Crear: `.github/workflows/ci.yml`: job `verify` en `pull_request` y en `push` a `main`.
   - Servicio `postgres:16` (para la tarea 7).
-  - Pasos: `setup-node` (`.nvmrc`, cache npm) → `npm ci` → `npm run lint` → `npm run typecheck` → `npm run test:cov` → `npm run build --workspaces --if-present` → `gitleaks/gitleaks-action@v2` → `node scripts/content-guard/src/cli.mjs --history` con `GUARD_TERMS: ${{ secrets.GUARD_TERMS }}`.
-  - La tarea 24 agrega el paso `npm run rubric -- --offline`.
+  - Pasos: `pnpm/action-setup` + `setup-node` (`.nvmrc`, cache pnpm) → `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm typecheck` → `pnpm test:cov` → `pnpm build` → `gitleaks/gitleaks-action@v2` → `node scripts/content-guard/src/cli.mjs --history` con `GUARD_TERMS: ${{ secrets.GUARD_TERMS }}`.
+  - La tarea 24 agrega el paso `pnpm rubric --offline`.
 - Crear: `.github/workflows/content-guard.yml`.
   - Disparadores: `schedule: cron '0 */6 * * *'`, `issues` (opened, edited), `issue_comment`, `pull_request` (opened, edited, synchronize) y `workflow_dispatch`.
   - Job `content-guard` corre `--history` y `--github` con `GH_TOKEN: ${{ github.token }}` y `GUARD_TERMS` desde el secreto.
@@ -204,7 +216,7 @@ Partida en dos issues según urgencia (decisión del usuario).
   - `statusFor({ type: 'pr_opened', baseRef: 'qa' })` → `'In Progress'`, y con `baseRef: 'main'` → `null`.
   - `statusFor({ type: 'release' })` → `'Done'`.
   - `selectReleasedIssues([{ issue: 3, status: 'QA', mergeSha: 'a' }, { issue: 4, status: 'QA', mergeSha: 'b' }, { issue: 5, status: 'In Progress', mergeSha: 'c' }], (s) => s !== 'b')` → `[3]`.
-- [ ] **Paso 3:** `npm test -w scripts/project-status` → FAIL. **Paso 4:** implementar. **Paso 5:** → PASS.
+- [ ] **Paso 3:** `pnpm --filter ./scripts/project-status test` → FAIL. **Paso 4:** implementar. **Paso 5:** → PASS.
 - [ ] **Paso 6:** verificación real. Crear una issue de prueba y verla en Todo. Abrir un PR hacia `qa` con `Closes #<n>` y verla en In Progress. Hacer merge a `qa` y verla en QA. Abrir el PR de release `qa` → `main` y hacer merge: la issue queda en Done y cerrada. Un PR de `feat/x` hacia `main` falla el check `branch-policy`.
 - [ ] **Paso 7 (coordinador):** proteger `qa` y `main` (PR obligatorio y los checks `ci / verify`, `ci / branch-policy` y `content-guard`).
 - [ ] **Paso 8:** commit `ci: add qa to main branch flow and project board automation`.
@@ -215,10 +227,10 @@ Partida en dos issues según urgencia (decisión del usuario).
 
 **Archivos:**
 
-- Crear: `apps/api/` (Nest CLI con `--strict`, sin la carpeta `test/` por defecto), `apps/api/jest.config.ts` (`ts-jest`, `coverageThreshold` 85, `collectCoverageFrom: ['src/**/*.ts','!src/main.ts','!src/**/*.module.ts']`), `apps/api/eslint.config.mjs` (extiende la raíz más `import/no-restricted-paths` con zonas `src/domain` ← `src/{application,infrastructure,interfaces}`, `src/application` ← `src/{infrastructure,interfaces}` y patrones prohibidos `@nestjs/*` y `@prisma/*` dentro de `src/domain` y `src/application`)
-- Crear: `apps/api/src/infrastructure/config/env.ts`, `apps/api/src/interfaces/http/health.controller.ts`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts` (prefijo global `api`)
+- Crear: `apps/api/` (Nest CLI con `--strict`, sin la carpeta `test/` por defecto), `apps/api/jest.config.ts` (`ts-jest`, `coverageThreshold` 85, `collectCoverageFrom: ['src/**/*.ts','!src/main.ts','!src/**/*.module.ts']`), `apps/api/eslint.config.mjs` (extiende la raíz más `import/no-restricted-paths` con zonas por funcionalidad `src/*/domain` ← `src/*/{application,infrastructure,interfaces}`, `src/*/application` ← `src/*/{infrastructure,interfaces}` y patrones prohibidos `@nestjs/*` y `@prisma/*` dentro de `src/*/domain` y `src/*/application`; ver #108)
+- Crear: `apps/api/src/shared/infrastructure/config/env.ts`, `apps/api/src/shared/interfaces/http/health.controller.ts`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts` (prefijo global `api`)
 - Crear: `docker-compose.yml` (raíz: `postgres:16`, puerto 5432, db `card_checkout`)
-- Prueba: `apps/api/src/infrastructure/config/env.spec.ts`, `apps/api/src/interfaces/http/health.controller.spec.ts`
+- Prueba: `apps/api/src/shared/infrastructure/config/env.spec.ts`, `apps/api/src/shared/interfaces/http/health.controller.spec.ts`
 
 **Interfaces:**
 
@@ -230,41 +242,43 @@ Partida en dos issues según urgencia (decisión del usuario).
   - `parseEnv({})` lanza un error cuyo mensaje contiene `DATABASE_URL` y `PAYMENT_PROVIDER_PRIVATE_KEY` y **no** contiene ningún valor.
   - Un env válido devuelve `baseFeeInCents === 300000`.
   - Con supertest, `GET /api/health` → 200 `{ status: 'ok' }`.
-- [ ] **Paso 2:** `npm test -w apps/api` → FAIL.
+- [ ] **Paso 2:** `pnpm --filter api test` → FAIL.
 - [ ] **Paso 3:** implementar.
-- [ ] **Paso 4:** `npm run test:cov -w apps/api` → PASS con un umbral ≥ 85.
+- [ ] **Paso 4:** `pnpm --filter api test:cov` → PASS con un umbral ≥ 85.
 - [ ] **Paso 5:** commit `feat(api): scaffold nest app with validated config and health endpoint`.
 
 ### Tarea 6: Núcleo del dominio: Result, Money, entidades, errores y puertos
 
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
-> Desviación del spec: `Result` vive en `domain/shared/result.ts`, y no en `application/shared`, porque las entidades también lo devuelven y `domain` no puede importar `application`.
+> Desviación del spec: `Result` vive en `shared/domain/result.ts`, y no en `application/shared`, porque las entidades también lo devuelven y `domain` no puede importar `application`.
+>
+> En S1 (#75) se hizo la parte de producto: `Result`, `Money`, `DomainError`, `Product` y `ProductRepository` (con `findPage`). Lo de transacción, cliente y entrega se crea en S3–S4, cada pieza en su funcionalidad.
 
 **Archivos:**
 
-- Crear: `apps/api/src/domain/shared/result.ts`, `domain/value-objects/money.ts`, `domain/value-objects/transaction-status.ts`, `domain/errors/domain-error.ts`
-- Crear: `domain/entities/product.ts`, `customer.ts`, `transaction.ts`, `delivery.ts`
-- Crear: `domain/ports/*.ts` (interfaces de abajo)
+- Crear (hecho en S1): `apps/api/src/shared/domain/{result,money,domain-error}.ts`, `apps/api/src/product/domain/{product,product-repository}.ts`
+- Crear (S3–S4): `apps/api/src/transaction/domain/{transaction,transaction-status,transaction-repository,stock-repository,unit-of-work}.ts`, `apps/api/src/customer/domain/{customer,customer-repository}.ts`, `apps/api/src/delivery/domain/{delivery,delivery-repository}.ts`, `apps/api/src/payment/domain/payment-gateway.ts` (puerto + token `PAYMENT_GATEWAY`), `apps/api/src/shared/domain/{clock,id-generator}.ts`
+- Cada puerto lleva su token `Symbol` junto a la interfaz (`apps/api/CLAUDE.md`).
 - Prueba: `*.spec.ts` junto a cada archivo
 
 **Interfaces (producidas):**
 
 ```ts
-// domain/shared/result.ts
+// shared/domain/result.ts
 type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 ok<T>(value: T): Result<T, never>;  err<E>(error: E): Result<never, E>;
 map, mapErr, andThen(r, fn: (v) => Result), andThenAsync(r | Promise<r>, fn: (v) => Promise<Result>|Result): Promise<Result>,
 match(r, { ok: (v) => X, err: (e) => X }): X;  combine(results[]): Result<T[], E>
 
-// domain/errors/domain-error.ts
+// shared/domain/domain-error.ts
 type DomainErrorCode = 'VALIDATION' | 'PRODUCT_NOT_FOUND' | 'TRANSACTION_NOT_FOUND' | 'CUSTOMER_NOT_FOUND'
   | 'DELIVERY_NOT_FOUND' | 'OUT_OF_STOCK' | 'IDEMPOTENCY_CONFLICT' | 'INVALID_TRANSITION'
   | 'PAYMENT_REJECTED' | 'PAYMENT_PROVIDER_UNAVAILABLE';
 interface DomainError { code: DomainErrorCode; message: string; details?: Record<string, unknown> }
 // fábricas: productNotFound(id), outOfStock(productId, requested, available), ...
 
-// domain/value-objects/money.ts — solo COP
+// shared/domain/money.ts — solo COP
 class Money { static ofCents(c: number): Result<Money, DomainError> /* entero ≥ 0 */; add(m): Money; times(q: number): Money; readonly cents: number }
 
 type TransactionStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR';
@@ -275,17 +289,18 @@ type CardBrand = 'VISA' | 'MASTERCARD';
 Product { id, name, description, priceInCents, currency: 'COP', stock, imageUrl }
 Customer { id, fullName, email, phone }
 Transaction { id, reference, productId, customerId, quantity, amounts: { productInCents, baseFeeInCents, deliveryFeeInCents, totalInCents },
-  status, providerTransactionId: string | null, cardBrand, cardLast4, idempotencyKey, requestHash, createdAt, updatedAt;
+  installments, status, providerTransactionId: string | null, cardBrand, cardLast4, idempotencyKey, requestHash, createdAt, updatedAt;
   resolve(status: FinalStatus, now: Date): Result<Transaction, DomainError>   // solo desde PENDING; si no, INVALID_TRANSITION
   attachProviderId(id: string): Transaction }
-Delivery { id, transactionId, customerId, addressLine, city, region, postalCode: string | null, status: 'PENDING'|'ASSIGNED'|'CANCELLED';
+Delivery { id, transactionId, customerId, addressLine, city, region, status: 'PENDING'|'ASSIGNED'|'CANCELLED';
   assign(): Result<Delivery, DomainError>; cancel(): Result<Delivery, DomainError> }   // solo desde PENDING
 calculateAmounts(priceInCents, quantity, baseFeeInCents, deliveryFeeInCents): Transaction['amounts']
 
-// domain/ports
-ProductRepository { findAll(): Promise<Product[]>; findById(id): Promise<Product | null> }
-TransactionRepository { findById(id); findByIdempotencyKey(key); findPendingOlderThan(date: Date): Promise<Transaction[]>; save(t): Promise<void> }
-CustomerRepository { findById(id); upsertByEmail(c: Omit<Customer,'id'>): Promise<Customer> }
+// puertos (cada uno en el domain/ de su funcionalidad)
+ProductRepository { findPage({ page, limit }): Promise<{ items: Product[]; total: number }>; findById(id): Promise<Product | null> }   // hecho en S1
+TransactionRepository { findById(id); findByIdempotencyKey(key); findPendingOlderThan(date: Date): Promise<Transaction[]>; save(t): Promise<void>;
+  resolveIfPending(id, status: FinalStatus, now: Date): Promise<boolean> }   // UPDATE ... WHERE status = 'PENDING'; true si afectó 1 fila
+CustomerRepository { findById(id); upsertByEmail(c: Omit<Customer,'id'>): Promise<Customer> }   // si el email existe, actualiza fullName y phone
 DeliveryRepository { findById(id); findByTransactionId(id); save(d): Promise<void> }
 StockRepository { reserve(productId, qty): Promise<boolean>; release(productId, qty): Promise<void> }
 UnitOfWork { run<T>(work: (r: { products: ProductRepository; stock: StockRepository; customers: CustomerRepository;
@@ -309,9 +324,9 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
   - `calculateAmounts(5000000, 2, 300000, 1000000)` → `{ productInCents: 10000000, baseFeeInCents: 300000, deliveryFeeInCents: 1000000, totalInCents: 11300000 }`.
   - Una transacción `PENDING` con `.resolve('APPROVED')` → `ok` con el status `APPROVED`; resolverla otra vez → `err` con code `INVALID_TRANSITION`.
   - `delivery.assign()` después de `cancel()` → `INVALID_TRANSITION`.
-- [ ] **Paso 2:** `npx jest src/domain` en `apps/api` → FAIL.
+- [ ] **Paso 2:** `pnpm --filter api exec jest src/shared/domain src/product/domain` → FAIL.
 - [ ] **Paso 3:** implementar. Las entidades son clases con constructor privado y `static create(props)`.
-- [ ] **Paso 4:** `npx jest src/domain` → PASS; `npm run lint -w apps/api` → sin violaciones de capa.
+- [ ] **Paso 4:** la misma prueba → PASS; `pnpm --filter api lint` → sin violaciones de capa.
 - [ ] **Paso 5:** commit `feat(api): add domain core with result type, money, entities and ports`.
 
 ### Tarea 14: Esqueleto web, tokens del sistema de diseño y Storybook
@@ -329,8 +344,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 **Tokens (nombres del tema de Tailwind v4; los valores salen del sistema de diseño aprobado):** `--color-primary-{50,100,500,600,700}`, `--color-accent-500`, `--color-neutral-{0,50,100,300,500,700,900}`, `--color-success-500`, `--color-danger-500`, `--color-warning-500`, `--font-base`, `--text-{xs,sm,md,lg,xl,2xl}` (con `--text-*--line-height`), `--font-weight-{regular,medium,bold}`, `--leading-{tight,base}`, `--spacing` (token base), `--radius-{sm,md,lg,pill}`, `--shadow-{sm,md,lg}`, `--breakpoint-{tablet,desktop}` (`48rem` y `64rem`), y en `:root` `--z-{backdrop,modal,toast}` y `--duration-{fast,base}`.
 
 - [ ] **Paso 1:** test que falla. Renderizar `<App />` dentro de `MemoryRouter` en `/` muestra el landmark `main`.
-- [ ] **Paso 2:** `npm test -w apps/web` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
-- [ ] **Paso 5:** `npm run build-storybook -w apps/web` → termina sin errores; la página Foundations muestra las muestras de los tokens.
+- [ ] **Paso 2:** `pnpm --filter web test` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
+- [ ] **Paso 5:** `pnpm --filter web build-storybook` → termina sin errores; la página Foundations muestra las muestras de los tokens.
 - [ ] **Paso 6 (coordinador):** publicar un artifact privado de vista previa (los tokens y los átomos más simples, con nombres neutrales) y **esperar la aprobación del usuario** antes de la tarea 16. Esto no bloquea las tareas 15, 18 y 19.
 - [ ] **Paso 7:** commit `feat(web): scaffold spa with design tokens, router and storybook`.
 
@@ -340,11 +355,11 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 
 **Archivos:**
 
-- Crear: `apps/web/src/shared/lib/card.ts`, `apps/web/src/shared/lib/format.ts`
-- Prueba: `apps/web/src/shared/lib/card.spec.ts`, `apps/web/src/shared/lib/format.spec.ts`
+- Crear: `apps/web/src/shared/lib/card/{card.ts,card.spec.ts,index.ts}` (`formatCOP` ya existe en `shared/lib/format-cop/`, hecho en S1)
+- Errores: las funciones devuelven booleanos; los textos de error son los del artifact de Vistas (spec §6.7) y viven en los esquemas zod de `checkout/`.
 
 **Interfaces (producidas):**
-`normalizeCardNumber(raw: string): string` (solo dígitos) · `isValidLuhn(digits: string): boolean` · `detectCardBrand(digits: string): 'VISA' | 'MASTERCARD' | 'UNKNOWN'` (VISA `^4`; MASTERCARD `^5[1-5]` o `^2(2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)`) · `formatCardNumber(raw: string): string` (grupos de 4, máximo 19 dígitos) · `isValidExpiry(month: number, year2: number, now: Date): boolean` (vigente hasta el último día del mes) · `isValidCvc(cvc: string): boolean` (3 o 4 dígitos) · `formatCOP(cents: number): string` (`Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` sobre `cents / 100`) · `maskEmail(email: string): string`.
+`normalizeCardNumber(raw: string): string` (solo dígitos) · `isValidLuhn(digits: string): boolean` · `detectCardBrand(digits: string): 'VISA' | 'MASTERCARD' | 'UNKNOWN'` (VISA `^4`; MASTERCARD `^5[1-5]` o `^2(2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)`) · `formatCardNumber(raw: string): string` (grupos de 4, máximo 19 dígitos) · `isValidExpiry(month: number, year2: number, now: Date): boolean` (vigente hasta el último día del mes) · `isValidCvc(cvc: string): boolean` (3 o 4 dígitos) · `isValidCoMobile(raw: string): boolean` (10 dígitos que empiezan por 3, ignorando espacios).
 
 - [ ] **Paso 1: tests que fallan.**
   - `normalizeCardNumber('4242-4242 4242 4242')` → `'4242424242424242'`.
@@ -352,8 +367,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
   - `detectCardBrand('5555555555554444')` → `'MASTERCARD'`; `('2223000048400011')` → `'MASTERCARD'`; `('378282246310005')` → `'UNKNOWN'`.
   - `formatCardNumber('42424242')` → `'4242 4242'`.
   - `isValidExpiry(12, 26, new Date('2026-12-31'))` es true y `isValidExpiry(11, 26, new Date('2026-12-01'))` es false.
-  - `formatCOP(11300000)` coincide con `/^\$\s?113\.000$/`.
-- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `npx jest src/lib` → PASS.
+  - `isValidCoMobile('300 123 4567')` es true; `isValidCoMobile('2001234567')` y `isValidCoMobile('30012345')` son false.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `pnpm --filter web exec jest src/shared/lib/card` → PASS.
 - [ ] **Paso 5:** commit `feat(web): add card validation and currency formatting utilities`.
 
 ---
@@ -375,8 +390,8 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 - Crear: `apps/web/functions/api/[[path]].ts`: Pages Function que reenvía la petición a `${env.QA_API_ORIGIN}/api/<path>?<query>` con el mismo método, los headers (sin `host`) y el cuerpo, y devuelve la respuesta tal cual. Si falta `QA_API_ORIGIN`, responde 500 con el sobre de `docs/api/conventions.md` y `code: 'PROXY_NOT_CONFIGURED'` (migrado al sobre en #81).
 - Crear: `apps/web/public/_headers` (`/*` con HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`, con los mismos valores de la tarea 22; el origen del proveedor en `connect-src` lo reemplaza el workflow con `sed` en el build)
 - Crear: `.github/workflows/deploy-qa.yml` (`push` a `qa`, `environment: qa`):
-  - Job `web`: `npm ci` → `npm run build -w apps/web` → `npx wrangler@<estable> pages deploy apps/web/dist --project-name card-checkout-web --branch qa`.
-  - Job `api`: `npx @railway/cli@<estable> up --service api --ci` desde `apps/api`.
+  - Job `web`: `pnpm install --frozen-lockfile` → `pnpm --filter web build` → `pnpm exec wrangler pages deploy dist --project-name card-checkout-web --branch qa`.
+  - Job `api`: `pnpm dlx @railway/cli@4.68.0 up --service api --ci` desde `apps/api`.
 - Modificar: `.github/workflows/project-status.yml` (el status QA pasa a dispararse con `workflow_run` de `deploy-qa`)
 - Crear: `docs/adr/0006-qa-environment-off-aws.md`
 - Prueba: `apps/web/functions/api/proxy.spec.ts` (con `@jest-environment node`)
@@ -407,11 +422,11 @@ Clock { now(): Date }   IdGenerator { uuid(): string }
 2. Alerta de presupuesto de USD 20.
 3. Usuario IAM o SSO para la CLI.
 4. Instalar AWS CLI v2 (`winget install Amazon.AWSCLI`) y `aws configure sso` (o con llaves).
-5. `npx cdk bootstrap aws://<cuenta>/us-east-2` (no `us-east-1`: la política de la organización niega allí los servicios de carga).
+5. `pnpm --filter infra exec cdk bootstrap aws://<cuenta>/us-east-2` (no `us-east-1`: la política de la organización niega allí los servicios de carga).
 
 **Archivos:**
 
-- Crear: `apps/api/Dockerfile` (multi-stage `node:22-alpine`; usuario no root; `CMD` = `npx prisma migrate deploy && node dist/prisma/seed.js && node dist/main.js`; mientras no exista la tarea 7, solo `node dist/main.js`), `apps/api/.dockerignore`
+- Crear: `apps/api/Dockerfile` (multi-stage `node:22-alpine`; usuario no root; `ENTRYPOINT ["/entrypoint.sh"]`, que corre `prisma migrate deploy`, el seed compilado y `node dist/main.js` (#77)), `apps/api/.dockerignore`
 - Crear: `infra/package.json`, `infra/cdk.json`, `infra/bin/app.ts`, `infra/lib/card-checkout-stack.ts`, `infra/lib/constructs/{network,database,api-service,web-distribution}.ts`
 - Crear: `infra/scripts/set-provider-secret.cli.ts` (con `ts-node`; lee `.env` y ejecuta `aws secretsmanager put-secret-value` sobre `card-checkout/payment-provider` con `{ publicKey, privateKey, integritySecret, apiUrl }`), `infra/scripts/deploy-web.cli.ts` (`pnpm --filter ./apps/web build` con `VITE_*` desde `.env` → `aws s3 sync dist s3://<bucket> --delete` → invalidación de CloudFront; lee los outputs del stack)
 - Prueba: `infra/test/card-checkout-stack.spec.ts` (`aws-cdk-lib/assertions`)
@@ -441,8 +456,8 @@ Recursos (según §7 del spec):
   - `AWS::CloudFront::ResponseHeadersPolicy` tiene `StrictTransportSecurity.Override: true`.
   - El ingress del SG del ALB solo usa `SourcePrefixListId`.
   - `JSON.stringify(template)` no contiene ningún término de `loadTerms` (importado de la tarea 2).
-- [ ] **Paso 2:** `npm test -w infra` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
-- [ ] **Paso 5:** `npx cdk deploy` (lo corre el usuario o el agente con sus credenciales) → `curl -s https://<DistributionDomainName>/api/health` responde `{"status":"ok"}`.
+- [ ] **Paso 2:** `pnpm --filter infra test` → FAIL. **Paso 3:** implementar. **Paso 4:** → PASS.
+- [ ] **Paso 5:** `pnpm --filter infra exec cdk deploy` (lo corre el usuario o el agente con sus credenciales) → `curl -s https://<DistributionDomainName>/api/health` responde `{"status":"ok"}`.
 - [ ] **Paso 6:** `pnpm --filter ./infra run secret:provider` y `pnpm --filter ./infra run deploy:web` → `curl -sI https://<dominio>/` devuelve `200`, con `strict-transport-security` y `content-security-policy` presentes.
 - [ ] **Paso 7:** commit `feat(infra): add cdk stack with cloudfront, alb, fargate and rds`.
 
@@ -452,9 +467,9 @@ Recursos (según §7 del spec):
 
 **Archivos:**
 
-- Crear: `apps/api/prisma/schema.prisma` (modelos de §5.3 del spec, más `Transaction.requestHash String`, `@@index([status, createdAt])`, `CHECK (stock >= 0)` en la migración SQL), `apps/api/prisma/migrations/*`, `apps/api/prisma/seed.ts` (3 productos con `upsert` por `id` fijo y `imageUrl` en `/images/products/*.webp`)
-- Crear: `apps/api/src/infrastructure/persistence/prisma/prisma.service.ts`, `mappers.ts`, `prisma-{product,stock,transaction,customer,delivery}.repository.ts`, `prisma-unit-of-work.ts`
-- Prueba: `apps/api/src/infrastructure/persistence/prisma/*.spec.ts` (unitarias con `jest-mock-extended` sobre `PrismaClient`), `apps/api/test/integration/stock.int-spec.ts` (Postgres real con `DATABASE_URL`; script `test:int`, que corre en el CI con el servicio de la tarea 4)
+- Crear: `apps/api/prisma/schema.prisma` (modelos de §5.3 del spec, más `Transaction.requestHash String`, `@@index([status, createdAt])`, `CHECK (stock >= 0)` en la migración SQL), `apps/api/prisma/migrations/*`, seed (hecho en S1: 20 productos con `upsert` por `id` fijo que solo crea, en `src/product/infrastructure/seed*.ts`, `imageUrl` en `/images/products/*.webp`). En S3: `Transaction.installments Int`, sin `Delivery.postalCode`
+- Crear: `apps/api/src/shared/infrastructure/persistence/prisma.service.ts` (hecho), `apps/api/src/product/infrastructure/prisma-product.repository.ts` (hecho), y en S3 `apps/api/src/transaction/infrastructure/{prisma-transaction.repository,prisma-stock.repository,prisma-unit-of-work,transaction.mapper}.ts`, `apps/api/src/customer/infrastructure/prisma-customer.repository.ts`, `apps/api/src/delivery/infrastructure/prisma-delivery.repository.ts`
+- Prueba: `*.spec.ts` junto a cada adaptador (unitarias con `jest-mock-extended` sobre `PrismaClient`), `apps/api/test/integration/stock.int-spec.ts` y `transaction-status.int-spec.ts` (Postgres real con `DATABASE_URL`; script `test:int`, que corre en el CI con el servicio de la tarea 4)
 
 **Interfaces:**
 
@@ -466,10 +481,11 @@ Recursos (según §7 del spec):
   - Los mappers convierten ida y vuelta un `Transaction` sin perder campos.
   - `run` devuelve el `err` y no hace commit (verificado porque `$transaction` rechazó).
   - (Integración) stock 1, dos `reserve(id, 1)` concurrentes con `Promise.all` → `[true, false]` en cualquier orden y stock final 0.
-  - (Integración) el seed corrido dos veces deja 3 productos.
-- [ ] **Paso 2:** `npx prisma migrate dev --name init` (con `docker compose up -d`); `npm test -w apps/api` → FAIL.
-- [ ] **Paso 3:** implementar. **Paso 4:** `npm run test:cov -w apps/api` y `npm run test:int -w apps/api` → PASS.
-- [ ] **Paso 5:** activar en el Dockerfile de la tarea 22 el `CMD` con migrate y seed.
+  - (Integración) el seed corrido dos veces deja 20 productos (hecho en S1).
+  - (Integración) `resolveIfPending(id, 'DECLINED')` dos veces concurrentes con `Promise.all` → `[true, false]` en cualquier orden.
+- [ ] **Paso 2:** `pnpm --filter api exec prisma migrate dev --name <cambio>` (con `docker compose up -d`); `pnpm --filter api test` → FAIL.
+- [ ] **Paso 3:** implementar. **Paso 4:** `pnpm --filter api test:cov` y `pnpm --filter api test:int` → PASS.
+- [x] **Paso 5:** migrate y seed al arrancar el contenedor (hecho en #77: `ENTRYPOINT ["/entrypoint.sh"]`).
 - [ ] **Paso 6:** commit `feat(api): add prisma schema, seed and repository adapters`.
 
 ### Tarea 8: Adaptador del proveedor de pagos
@@ -478,12 +494,13 @@ Recursos (según §7 del spec):
 
 **Archivos:**
 
-- Crear: `apps/api/src/infrastructure/payment-provider/http-payment-gateway.ts`, `integrity-signature.ts`, `provider-status.mapper.ts`
+- Crear: `apps/api/src/payment/infrastructure/{http-payment-gateway,integrity-signature,provider-status.mapper}.ts` y `apps/api/src/payment/payment.module.ts` (exporta `PAYMENT_GATEWAY`, nunca el adaptador)
 - Prueba: `*.spec.ts` (con `global.fetch` mockeado)
 
 **Interfaces:**
 
-- Consume: `AppConfig.paymentProvider` (tarea 5) y el puerto `PaymentGateway` (tarea 6).
+- Consume: `AppConfig.paymentProvider` (tarea 5) y el puerto `PaymentGateway` (`payment/domain/payment-gateway.ts`, tarea 6).
+- Antes de esta tarea, la verificación manual del sandbox confirma endpoints, campos, tokenización desde el navegador (CORS), cuotas 1, 3, 6 y 12 y tarjetas de prueba; si algo difiere, se corrige aquí y en el spec.
 - Produce: `integritySignature(reference: string, amountInCents: number, currency: 'COP', secret: string): string`, el hex de `sha256(reference + amountInCents + currency + secret)`.
 - Produce: `HttpPaymentGateway implements PaymentGateway`.
   - `getAcceptance`: `GET {apiUrl}/merchants/{publicKey}` → `data.presigned_acceptance.{acceptance_token, permalink}` y `data.presigned_personal_data_auth.{acceptance_token, permalink}`.
@@ -507,13 +524,14 @@ Recursos (según §7 del spec):
 
 **Archivos:**
 
-- Crear: `apps/api/src/application/use-cases/{list-products,get-product,get-product-stock,get-checkout-config,get-customer,get-delivery}.use-case.ts`
-- Crear: `apps/api/test/fakes/in-memory-*.ts` (fakes de todos los puertos, reutilizados en las tareas 10 y 11)
+- Hecho en S1: `apps/api/src/product/application/{list-products,get-product,get-product-stock}.use-case.ts` y `apps/api/test/fakes/in-memory-product.repository.ts`.
+- Crear: `apps/api/src/checkout/application/get-checkout-config.use-case.ts` (S2), `apps/api/src/customer/application/get-customer.use-case.ts` y `apps/api/src/delivery/application/get-delivery.use-case.ts` (S4)
+- Crear: `apps/api/test/fakes/in-memory-*.ts` (fakes de los puertos nuevos, reutilizados en las tareas 10 y 11)
 - Prueba: `*.use-case.spec.ts`
 
 **Interfaces (producidas):**
 
-- `ListProducts.execute(): Promise<Result<Product[], never>>`
+- `ListProducts.execute({ page, limit }): Promise<Result<{ items: Product[]; total: number }, never>>` (hecho en S1)
 - `GetProduct.execute(id)` → `PRODUCT_NOT_FOUND`
 - `GetProductStock.execute(id): Result<{ productId, available }>`
 - `GetCheckoutConfig.execute(): Result<{ baseFeeInCents, deliveryFeeInCents, currency: 'COP', acceptance: Acceptance }>` (propaga el error del gateway)
@@ -533,7 +551,7 @@ Recursos (según §7 del spec):
 
 **Archivos:**
 
-- Crear: `apps/api/src/application/use-cases/create-transaction.use-case.ts`, `apps/api/src/application/use-cases/apply-final-status.ts`, `apps/api/src/application/dto/create-transaction.input.ts`, `apps/api/src/application/dto/transaction.view.ts`, `apps/api/src/application/shared/request-hash.ts`
+- Crear: `apps/api/src/transaction/application/{create-transaction.use-case,apply-final-status,create-transaction.input,transaction.view,request-hash}.ts` y `apps/api/src/transaction/transaction.module.ts` (importa `ProductModule`, `CustomerModule`, `DeliveryModule` y `PaymentModule` y pide sus puertos)
 - Prueba: `create-transaction.use-case.spec.ts`
 
 **Interfaces:**
@@ -544,15 +562,16 @@ Recursos (según §7 del spec):
 ```ts
 CreateTransactionInput { idempotencyKey: string; productId: string; quantity: number;
   customer: { fullName: string; email: string; phone: string };
-  delivery: { addressLine: string; city: string; region: string; postalCode?: string };
+  delivery: { addressLine: string; city: string; region: string };
   payment: { cardToken: string; cardBrand: CardBrand; cardLast4: string; installments: number;
              acceptanceToken: string; personalDataAuthToken: string } }
-TransactionView { id, reference, status, productId, quantity, amounts, cardBrand, cardLast4, customerId, deliveryId, createdAt: string }
+TransactionView { id, reference, status, productId, quantity, installments, amounts, cardBrand, cardLast4, customerId, deliveryId, createdAt: string }
 CreateTransaction.execute(input): Promise<Result<{ transaction: TransactionView; replayed: boolean }, DomainError>>
 requestHash(input): string   // sha256 del JSON canónico de input sin idempotencyKey ni cardToken
 applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date): Promise<Result<TransactionView, DomainError>>
-  // idempotente: si ya no está PENDING devuelve la vista actual sin tocar stock.
-  // APPROVED → delivery.assign(); otro → delivery.cancel() + stock.release(productId, quantity)
+  // idempotente y atómica: dentro de uow.run llama a transactions.resolveIfPending(txId, status, now);
+  // si devuelve false (otro proceso ya la resolvió), devuelve la vista actual sin tocar stock ni entrega.
+  // si devuelve true: APPROVED → delivery.assign(); otro → delivery.cancel() + stock.release(productId, quantity)
 ```
 
 - Referencia: `CC-${idGenerator.uuid()}`.
@@ -566,6 +585,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 - [ ] **Paso 1: tests que fallan.**
   - `applyFinalStatus` llamado dos veces con `DECLINED` restaura el stock una sola vez.
+  - Dos `applyFinalStatus(DECLINED)` **concurrentes** (`Promise.all`, el fake de `resolveIfPending` es atómico) restauran el stock una sola vez y cancelan la entrega una sola vez.
+  - `installments` llega a la vista y al `CardPaymentInput`.
   - Camino feliz: precio 5000000 × 2 → `amounts.totalInCents === 11300000`; status `PENDING`; el stock del fake baja en 2; `replayed: false`.
   - La misma key con el mismo input → `replayed: true`, el gateway se llama una sola vez y el stock baja una sola vez.
   - La misma key con `quantity` distinto → `IDEMPOTENCY_CONFLICT`.
@@ -582,8 +603,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Archivos:**
 
-- Crear: `apps/api/src/application/use-cases/get-transaction-status.use-case.ts`, `reconcile-pending-transactions.use-case.ts`
-- Crear: `apps/api/src/interfaces/scheduling/reconciliation.job.ts` (`@nestjs/schedule`, `@Cron('*/5 * * * *')`)
+- Crear: `apps/api/src/transaction/application/{get-transaction-status,reconcile-pending-transactions}.use-case.ts`
+- Crear: `apps/api/src/transaction/interfaces/reconciliation.job.ts` (`@nestjs/schedule` 6.1.3, `@Cron('*/5 * * * *')`; `ScheduleModule.forRoot()` en `AppModule`)
 - Prueba: `*.spec.ts`
 
 **Interfaces (producidas):**
@@ -605,17 +626,17 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 ### Tarea 12: Capa HTTP: controladores, DTOs, sobre de respuesta, seguridad y Swagger
 
-> Actualizado: el formato de respuesta es el sobre de `docs/api/conventions.md`, no Problem Details. En S1 esta tarea se partió en #79 (base HTTP) y #80 (productos).
+> Actualizado: el formato de respuesta es el sobre de `docs/api/conventions.md`, no Problem Details. En S1 esta tarea se partió en #79 (base HTTP) y #80 (productos); con #108 la base vive en `shared/interfaces/http/` y cada controlador en la `interfaces/` de su funcionalidad. Lo pendiente: `checkout` (S2), `transactions` (S3) y `transactions/:id`, `customers`, `deliveries` (S4).
 
 **Agente:** api-builder · **Etiquetas:** area:api, type:feat · **Slice:** S1
 
 **Archivos:**
 
-- Crear: `apps/api/src/interfaces/http/controllers/{products,checkout,transactions,customers,deliveries}.controller.ts`
-- Crear: `apps/api/src/interfaces/http/dto/*.ts` (requests con `class-validator`; responses con `@ApiProperty` y ejemplos), `apps/api/src/interfaces/http/response/*` y `errors/*` (sobre de respuesta, ver #79), `domain-error.filter.ts`, `result-to-http.ts`, `swagger.ts`, `swagger-examples.ts`
-- Crear: `apps/api/src/app.module.ts` (wiring: use cases con `useFactory` y los puertos con tokens `Symbol`)
-- Modificar: `apps/api/src/main.ts` (`helmet()`, `enableCors({ origin: config.corsOrigin })`, `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` con un `exceptionFactory` que produce el sobre 400 `VALIDATION` con `data.errors[]` (`docs/api/conventions.md`), `ThrottlerGuard` global con 60 req/min y `@Throttle({ default: { limit: 10, ttl: 60000 } })` en `POST /transactions`, y `setupSwagger(app)`)
-- Prueba: `apps/api/src/interfaces/http/controllers/*.controller.spec.ts` (supertest con use cases sobre fakes)
+- Hecho: `apps/api/src/product/interfaces/products.controller.ts` y la base en `apps/api/src/shared/interfaces/http/` (sobre, errores, `result-to-http.ts`, Swagger, validación).
+- Crear: `apps/api/src/<funcionalidad>/interfaces/<recurso>.controller.ts` y `interfaces/dto/*.ts` para `checkout`, `transaction`, `customer` y `delivery` (requests con `class-validator`; responses con `@ApiProperty` y ejemplos en `shared/interfaces/http/swagger/swagger-examples.ts`)
+- Modificar: `<funcionalidad>.module.ts` de cada una (casos de uso con `useFactory`, puertos con tokens `Symbol`) y `app.module.ts` (solo importa los módulos)
+- Hecho en #79 (`shared/interfaces/http/configure-http-app.ts`): (`helmet()`, `enableCors({ origin: config.corsOrigin })`, `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` con un `exceptionFactory` que produce el sobre 400 `VALIDATION` con `data.errors[]` (`docs/api/conventions.md`), `ThrottlerGuard` global con 60 req/min y `@Throttle({ default: { limit: 10, ttl: 60000 } })` en `POST /transactions`, y `setupSwagger(app)`)
+- Prueba: `apps/api/src/<funcionalidad>/interfaces/*.controller.spec.ts` (supertest con `test/http/create-test-app.ts` y use cases sobre fakes)
 
 **Interfaces:**
 
@@ -635,11 +656,11 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 `details.transactionId`, si existe, se expone en `data.transactionId` del sobre.
 
-- Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` cumple `^\+?\d{7,15}$`; `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen `MaxLength(120)` y un trim.
+- Request DTO: `quantity` es un entero entre 1 y 5; `email` usa `IsEmail`; `phone` se normaliza quitando espacios y cumple `^3\d{9}$` (celular colombiano, spec §6.7); `cardLast4` cumple `^\d{4}$`; `cardBrand` es `IsIn(['VISA','MASTERCARD'])`; `installments` es un entero entre 1 y 36; los textos tienen trim, `MinLength(2)` y `MaxLength(120)` (`cardHolder`, si se envía, `MaxLength(60)`), igual que las reglas del front (spec §6.7).
 - Swagger: cada operación declara **todas** sus respuestas con `examples` con nombre según §5.6 del spec (los objetos de ejemplo viven en `swagger-examples.ts`); headers `Idempotency-Key`, `Retry-After` y `X-RateLimit-*`; tags; `operationId` = `<Tag>_<accion>`; la descripción general con el flujo y el diagrama de estados.
 
 - [ ] **Paso 1: tests que fallan (uno por fila de la tabla y por caso borde).**
-  - `GET /api/products` → 200, un arreglo con `stock`.
+  - `GET /api/products` → 200, página con `stock` y `meta.pagination` (hecho en S1).
   - `GET /api/products/<uuid inexistente>` → 404, `content-type: application/json` y `code: 'PRODUCT_NOT_FOUND'` en el primer nivel del sobre.
   - `GET /api/products/not-a-uuid` → 400.
   - `POST /api/transactions` sin `Idempotency-Key` → 400.
@@ -650,8 +671,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - 11 POST en 60 s → el último es 429.
   - `GET /api/customers/:id` devuelve el email enmascarado.
   - La respuesta incluye `x-content-type-options: nosniff` (Helmet).
-- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `npm run test:cov -w apps/api` → PASS, ≥ 85.
-- [ ] **Paso 5:** prueba manual: `docker compose up -d && npm run start:dev -w apps/api`, y luego abrir `http://localhost:3000/api/docs`. Se ven las 7 tags y `POST /transactions` muestra los ejemplos 201, 200, 400, 404, 409, 422, 429, 502 y 500.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `pnpm --filter api test:cov` → PASS, ≥ 85.
+- [ ] **Paso 5:** prueba manual: `docker compose up -d && pnpm --filter api start:dev`, y luego abrir `http://localhost:3000/api/docs`. Se ven las 7 tags y `POST /transactions` muestra los ejemplos 201, 200, 400, 404, 409, 422, 429, 502 y 500.
 - [ ] **Paso 6:** commit `feat(api): expose rest endpoints with the response envelope, security middleware and swagger`.
 
 ### Tarea 13: OpenAPI versionado y prueba de completitud
@@ -662,8 +683,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 - Crear: `apps/api/scripts/export-openapi.ts` (levanta la app con los puertos simulados, sin BD, y escribe `docs/api/openapi.json` ordenado y con indentación de 2 espacios), y el script `openapi:export` y `openapi:check` (`export` + `git diff --exit-code docs/api/openapi.json`)
 - Crear: `docs/api/openapi.json`
-- Prueba: `apps/api/src/interfaces/http/openapi-completeness.spec.ts`
-- Modificar: `.github/workflows/ci.yml` (paso `npm run openapi:check -w apps/api`)
+- Prueba: `apps/api/src/shared/interfaces/http/swagger/openapi-completeness.spec.ts`
+- Modificar: `.github/workflows/ci.yml` (paso `pnpm --filter api openapi:check`)
 
 - [ ] **Paso 1: test que falla.** Para cada `path` y método del documento generado:
   - Hay al menos un código 2xx y un 4xx.
@@ -671,7 +692,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - Toda respuesta (2xx, 4xx y 5xx) referencia el esquema del sobre de `docs/api/conventions.md`.
   - `POST /api/transactions` declara el parámetro de header `Idempotency-Key` con `required: true`.
 - [ ] **Paso 2:** FAIL hasta que la tarea 12 esté completa; si algo falta, corregirlo en los DTO o decoradores. **Paso 3:** PASS.
-- [ ] **Paso 4:** `npm run openapi:export -w apps/api && npm run openapi:check -w apps/api` → código 0.
+- [ ] **Paso 4:** `pnpm --filter api openapi:export && pnpm --filter api openapi:check` → código 0.
 - [ ] **Paso 5:** commit `test(api): version openapi document and enforce response documentation`.
 
 ### Tarea 16: Átomos
@@ -697,14 +718,17 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - `Price` con 11300000 muestra `113.000`.
   - `CardBrandLogo` VISA tiene el role `img` y el nombre `VISA`.
   - `Input` con `invalid` tiene `aria-invalid="true"`.
-- [ ] **Paso 2:** FAIL. **Paso 3:** implementar solo con tokens (stylelint limpio). **Paso 4:** `npx jest src/components/atoms` → PASS; `npx stylelint "src/**/*.css"` → 0 errores.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar solo con tokens de Tailwind (sin stylelint: las reglas de estilo son de ESLint). **Paso 4:** `pnpm --filter web exec jest src/shared/ui/atoms` → PASS.
+
+> En S1 (#82) se hicieron `Button`, `Text`, `Price`, `Badge` y `Spinner`. `Input`, `Label`, `Icon` y `CardBrandLogo` van en S2.
+
 - [ ] **Paso 5:** commit `feat(web): add atomic components with stories`.
 
 ### Tarea 17: Moléculas
 
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S2
 
-**Archivos:** misma estructura en `components/molecules/` para `FormField`, `CardNumberField`, `ExpiryCvcRow`, `QuantitySelector`, `SummaryRow` y `StockIndicator`.
+**Archivos:** misma estructura en `apps/web/src/shared/ui/molecules/` para `FormField`, `CardNumberField`, `ExpiryCvcRow`, `QuantitySelector`, `SummaryRow` y `StockIndicator` (`QuantitySelector` y `StockIndicator` hechos en S1, #83). `CardNumberField` y `ExpiryCvcRow` se conectan a react-hook-form desde el organismo (`Controller` o `register`), no lo importan.
 
 **Interfaces (producidas):**
 
@@ -729,8 +753,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 
 **Archivos:**
 
-- Crear: `apps/web/src/shared/api/api-client.ts`, `apps/web/src/shared/api/payment-provider-client.ts`, `apps/web/src/shared/api/types.ts`
-- Crear: `apps/web/src/catalog/catalog.slice.ts`, `checkout/checkout.slice.ts`, `transaction/transaction.slice.ts` (con sus thunks y selectors), `apps/web/src/app/store.ts`
+- Hecho en S1 (#81): `apps/web/src/shared/api/{http-client,interceptors,api-error,api-response}.ts`, `apps/web/src/catalog/{api,store}/`, `apps/web/src/app/store/`.
+- Crear: `apps/web/src/checkout/api/{checkout-api,payment-provider-client}.ts`, `apps/web/src/checkout/store/checkout.slice.ts`, `apps/web/src/transaction/api/transaction-api.ts`, `apps/web/src/transaction/store/transaction.slice.ts` (con sus thunks y selectors); registrar los slices en `apps/web/src/app/store/store.ts`
 - Prueba: `*.spec.ts` por archivo (con `fetch` mockeado y un store real)
 
 **Interfaces (producidas):**
@@ -738,14 +762,14 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 ```ts
 // services
 class ApiError extends Error { status; code; message; traceId; errors }   // sobre de docs/api/conventions.md (reemplaza a ProblemDetails)
-getProducts(): Promise<ProductDto[]>; getProduct(id): Promise<ProductDto>; getCheckoutConfig(): Promise<CheckoutConfigDto>
+getProducts({ page, limit }): Promise<Page<ProductDto>> /* hecho en S1 */; getProduct(id): Promise<ProductDto>; getCheckoutConfig(): Promise<CheckoutConfigDto>
 createTransaction(body: CreateTransactionBody, idempotencyKey: string):
   Promise<{ kind: 'created' | 'replayed'; transaction: TransactionDto } | { kind: 'pending-unknown'; transactionId: string }>
   // un 502 con transactionId se convierte en 'pending-unknown'; cualquier otro problema lanza ApiError
 getTransaction(id): Promise<TransactionDto>
 tokenizeCard(card: { number; cvc; expMonth; expYear; cardHolder }): Promise<{ token: string }>
   // POST `${import.meta.env.VITE_PAYMENT_PROVIDER_URL}/tokens/cards` con Bearer VITE_PAYMENT_PROVIDER_PUBLIC_KEY
-  // (acceso a import.meta.env aislado en services/env.ts, que se mockea en Jest)
+  // (acceso a import.meta.env aislado en shared/lib/env/, que se mockea en Jest; usa fetch o una instancia de axios aparte, nunca la de nuestra API)
 
 // store
 type CheckoutStep = 'PRODUCT' | 'PAYMENT_FORM' | 'SUMMARY' | 'RESULT';
@@ -776,7 +800,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:**
 
 - Crear: `apps/web/src/app/persistence.ts`
-- Modificar: `apps/web/src/app/store.ts` (`createListenerMiddleware` y `preloadedState`)
+- Modificar: `apps/web/src/app/store/store.ts` (`createListenerMiddleware` y `preloadedState`)
 - Prueba: `apps/web/src/app/persistence.spec.ts`
 
 **Interfaces (producidas):**
@@ -798,27 +822,35 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 **Agente:** web-builder · **Etiquetas:** area:web, type:feat · **Slice:** S1
 
-**Archivos:** estructura atómica en `components/organisms/` para `ProductCard`, `CardForm`, `DeliveryForm`, `PaymentModal`, `SummaryBackdrop` y `TransactionResult`, y en `components/templates/` para `MobileLayout` y `CheckoutLayout`.
+**Archivos:** organismos por dominio: `apps/web/src/catalog/components/ProductCard` (hecho en S1), `apps/web/src/checkout/components/{CardForm,DeliveryForm,PaymentModal,SummaryBackdrop}`, `apps/web/src/transaction/components/TransactionResult`; plantillas en `apps/web/src/shared/ui/templates/{MobileLayout,CheckoutLayout}` (`MobileLayout` hecho en S1). Esquemas zod en `apps/web/src/checkout/schemas/`. Hook `apps/web/src/shared/lib/use-focus-trap/`.
+
+**Herramientas (spec §6.7):** `react-hook-form` 7.93.0, `@hookform/resolvers` 5.9.2, `zod` 4.6.7. La issue que los usa primero los instala con versión exacta.
 
 **Interfaces (producidas):**
 
 - `ProductCard({ product, onPay(quantity) })`: imagen con `width`, `height`, `loading="lazy"`, `decoding="async"` y `srcSet`; el botón "Pagar con tarjeta de crédito" queda deshabilitado si el stock es 0.
-- `CardForm` y `DeliveryForm`: controlados, con `onSubmit(values)`. La validación usa las utilidades de la tarea 15 y muestra estos mensajes exactos:
-  - "Número de tarjeta inválido"
+- `CardForm` y `DeliveryForm`: `useForm` con `zodResolver` y `mode: 'onTouched'`, con `onSubmit(values)`. Los esquemas usan las utilidades de la tarea 15 y las reglas del spec §6.7, y muestran estos mensajes exactos (los del artifact de Vistas):
+  - "Revisa el número de la tarjeta."
   - "Solo aceptamos VISA y Mastercard"
-  - "Fecha de vencimiento inválida"
-  - "CVC inválido"
-  - "Campo obligatorio"
+  - "La tarjeta está vencida."
+  - "El CVC tiene 3 o 4 dígitos."
+  - "Campo obligatorio" (vacío o con menos caracteres que el mínimo)
   - "Email inválido"
-  - "Teléfono inválido"
-- `PaymentModal({ open, onClose, onSubmit })`: `role="dialog"`, `aria-modal`, foco atrapado, cierre con Esc; contiene `CardForm`, `DeliveryForm` y el checkbox de términos con los enlaces de `acceptance` (abren en otra pestaña con `rel="noopener noreferrer"`).
+  - "Celular inválido"
+  - Los tres últimos no están en el artifact: son textos decididos en spec §6.7.
+- Cuotas: `<select>` con 1, 3, 6 y 12; ayuda "Elige 1, 3, 6 o 12 cuotas.".
+- Si la tokenización falla: alerta "No pudimos validar tu tarjeta." y el botón pasa a "Reintentar". Mientras tokeniza, campos deshabilitados y botón "Validando tarjeta…".
+- `PaymentModal({ open, onClose, onSubmit })`: bottom sheet "Paso 1 de 2", `role="dialog"`, `aria-modal`, foco atrapado con `useFocusTrap` (Tab cíclico, Esc cierra, el foco vuelve al disparador); contiene `CardForm`, `DeliveryForm` y el checkbox de términos con los enlaces de `acceptance` (abren en otra pestaña con `rel="noopener noreferrer"`).
 - `SummaryBackdrop({ summary, onPay, paying, onBack })`: capa trasera con el producto y capa frontal deslizable con 4 `SummaryRow` y el botón "Pagar".
 - `TransactionResult({ status, reference, pollingTimedOut, onBack })`: APPROVED muestra "Pago aprobado"; DECLINED, VOIDED o ERROR muestran "Pago rechazado"; PENDING con timeout muestra "Pago en verificación"; el botón dice "Volver a la tienda".
 
 - [ ] **Paso 1: tests que fallan.**
   - `CardForm` con `378282246310005` muestra "Solo aceptamos VISA y Mastercard".
+  - `CardForm` con `4242424242424241` muestra "Revisa el número de la tarjeta.".
+  - `DeliveryForm` con celular `2001234567` muestra "Celular inválido".
+  - `useFocusTrap`: Tab desde el último elemento vuelve al primero; al cerrar, el foco vuelve al botón que abrió el modal.
   - Pegar `4242-4242-4242-4242` se acepta.
-  - Un vencimiento pasado muestra "Fecha de vencimiento inválida".
+  - Un vencimiento pasado muestra "La tarjeta está vencida.".
   - Esc en `PaymentModal` llama a `onClose`.
   - `SummaryBackdrop` con `paying` deja el botón deshabilitado (contra el doble clic).
   - `TransactionResult` PENDING con timeout muestra la referencia.
@@ -834,7 +866,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 
 - Crear: `apps/web/src/catalog/screens/ProductScreen/`, `checkout/screens/SummaryScreen/`, `transaction/screens/ResultScreen/` (cada pantalla en su carpeta con `.tsx`, `.spec.tsx` e `index.ts`; sin CSS Modules)
 - Modificar: `apps/web/src/app/router.tsx` (guards: `/checkout/summary` exige `cardMeta`; `/checkout/result` exige `transaction.id`; si falta, redirige a `/`), `App.tsx` (al montar, si `step === 'RESULT' && status === 'PENDING'`, despacha `pollTransaction`)
-- Crear: `apps/web/public/images/products/*.webp` (3 imágenes, cada una de menos de 200 KB, a 1x y 2x)
+- Hecho en S1 (#85): `ProductScreen` con datos reales, "Ver más productos" y `apps/web/public/images/products/*.webp` (20 imágenes, cada una de menos de 200 KB, a 1x y 2x)
 - Prueba: `apps/web/src/app/checkout-flow.spec.tsx`
 
 - [ ] **Paso 1: tests que fallan (store real y servicios mockeados).**
@@ -847,8 +879,8 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
   - Entrar directo a `/checkout/summary` sin `cardMeta` redirige a `/`.
   - Montar con el estado persistido `RESULT` + `PENDING` reanuda el polling (se llama a `getTransaction`).
   - Un 409 `OUT_OF_STOCK` en el pago muestra "No hay stock suficiente" y vuelve al producto.
-- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `npm run test:cov -w apps/web` → PASS, ≥ 85.
-- [ ] **Paso 5:** prueba manual. `npm run dev -w apps/web` con la API local; hacer un pago sandbox real con la tarjeta de prueba aprobada del proveedor y refrescar en cada paso para confirmar que el progreso se conserva.
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** `pnpm --filter web test:cov` → PASS, ≥ 85.
+- [ ] **Paso 5:** prueba manual. `pnpm --filter web dev` con la API local; hacer un pago sandbox real con la tarjeta de prueba aprobada del proveedor y refrescar en cada paso para confirmar que el progreso se conserva.
 - [ ] **Paso 6:** commit `feat(web): wire five-step checkout pages with guards and recovery`.
 
 ### Tarea 24: Verificador determinista de la rúbrica
@@ -858,8 +890,8 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:**
 
 - Crear: `scripts/rubric-check/package.json` (`"type": "module"`, `node --test`), `src/index.mjs`, `src/report.mjs`, `src/checks/*.mjs` (un archivo por fila de la tabla §10 del spec)
-- Crear: `.claude/skills/rubric-check/SKILL.md` (corre `npm run rubric`, lee `rubric-report.json` y por cada FAIL propone la issue o tarea que lo resuelve; nunca edita código), y el script raíz `"rubric": "node scripts/rubric-check/src/index.mjs"`
-- Modificar: `.github/workflows/ci.yml` (paso `npm run rubric -- --offline`)
+- Crear: `.claude/skills/rubric-check/SKILL.md` (corre `pnpm rubric`, lee `rubric-report.json` y por cada FAIL propone la issue o tarea que lo resuelve; nunca edita código), y el script raíz `"rubric": "node scripts/rubric-check/src/index.mjs"`
+- Modificar: `.github/workflows/ci.yml` (paso `pnpm rubric --offline`)
 - Prueba: `scripts/rubric-check/test/*.test.mjs` con directorios fixture
 
 **Interfaces (producidas):**
@@ -867,7 +899,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - `Check { id: string; title: string; points: number; kind: 'base'|'bonus'; online: boolean; run(ctx): Promise<{ status: 'PASS'|'FAIL'|'MANUAL'; evidence: string }> }`
 - `ctx = { root, git(args): string, fetch, deployUrl /* de README "URL de la app" o env DEPLOY_URL */, terms /* loadTerms de la tarea 2 */ }`
 - Salida: una tabla en stdout ordenada por `id`, `rubric-report.json` (ignorado por git) y código 1 si algún check `base` da FAIL. Con `--offline`, los checks `online` salen como `MANUAL`.
-- Chequeos de ROP: cada `apps/api/src/application/use-cases/*.use-case.ts` contiene `execute(` con un tipo de retorno `Promise<Result<`, y `domain/` y `application/` no tienen `throw `.
+- Chequeos de ROP: cada `apps/api/src/*/application/*.use-case.ts` contiene `execute(` con un tipo de retorno `Promise<Result<`, y ningún `src/*/domain/` ni `src/*/application/` tiene `throw `.
 - Chequeo de imágenes: en `apps/web/src/**/*.tsx`, cada `<img` tiene `width=`, `height=` y `loading=`; en `public/images/**`, todos los archivos son `.webp` y pesan menos de 200 KB.
 
 - [ ] **Paso 1: tests que fallan.**
@@ -876,7 +908,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
   - Fixture con `<img src>` sin `width` → `images` FAIL.
   - Dos ejecuciones sobre el mismo fixture producen un JSON idéntico (sin timestamps).
   - Un término encontrado → la evidencia no contiene el término.
-- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS. **Paso 5:** `npm run rubric -- --offline` en el repo → tabla impresa (los FAIL esperados en este punto son README y despliegue).
+- [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS. **Paso 5:** `pnpm rubric --offline` en el repo → tabla impresa (los FAIL esperados en este punto son README y despliegue).
 - [ ] **Paso 6:** commit `feat(repo): add deterministic rubric checker and skill`.
 
 ---
@@ -888,7 +920,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:**
 
 - Crear: `.github/workflows/storybook.yml` (en `push` a `main` con cambios en `apps/web/**`: `build-storybook` → `actions/upload-pages-artifact` → `actions/deploy-pages`)
-- Crear: `.github/workflows/deploy.yml` (en `workflow_run` de `ci` sobre `main`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `<sub_claim_prefix>:environment:production` (subject inmutable del repo) (el job usa `environment: production`, así que GitHub firma ese `sub`; "solo desde `main`" es una regla del environment); corre `cdk deploy --require-approval never` y luego `deploy-web.mjs`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
+- Crear: `.github/workflows/deploy.yml` (en `workflow_run` de `ci` sobre `main`; OIDC con `aws-actions/configure-aws-credentials` y el rol `GitHubDeployRole`, creado en el stack de la tarea 22 con una trust policy limitada a `<sub_claim_prefix>:environment:production` (subject inmutable del repo) (el job usa `environment: production`, así que GitHub firma ese `sub`; "solo desde `main`" es una regla del environment); corre `cdk deploy --require-approval never` y luego `deploy-web.cli.ts`; los `VITE_*` y `PAYMENT_PROVIDER_ORIGIN` vienen de `secrets`)
 - Modificar: `infra/lib/card-checkout-stack.ts` (proveedor OIDC y el rol)
 
 - [ ] **Paso 1:** `infra` test: el rol tiene la condición `token.actions.githubusercontent.com:sub` igual al `sub_claim_prefix` del repo (subject inmutable, `repo:<owner>@<id>/card-checkout@<id>`) más `:environment:production` → PASS.
@@ -900,6 +932,8 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Agente:** infra-builder (redacción) con revisión de `code-reviewer` · **Etiquetas:** area:repo, type:docs · **Slice:** S5
 
 **Archivos:**
+
+> El README ya se genera y se verifica con `readme-sync` (#47–#50): secciones obligatorias, bloques `gen:*` y `pnpm readme:check`. Esta tarea se reduce a ADRs, diagramas finales y la cobertura real.
 
 - Modificar: `README.md`, con estas secciones **exactas** (las verifica `rubric-check`):
   - `## Descripción`
@@ -915,15 +949,15 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 - Crear: `docs/adr/0001-stock-reservation.md`, `0002-cloudfront-in-front-of-alb.md`, `0003-card-tokenization-in-browser.md`, `0004-reconciliation-instead-of-webhook.md`, `0005-result-type-for-rop.md`
 - Crear: `scripts/coverage-table.mjs` (reemplaza el bloque entre `<!-- coverage:start -->` y `<!-- coverage:end -->`)
 
-- [ ] **Paso 1:** `npm run test:cov && node scripts/coverage-table.mjs` → la tabla del README coincide con los JSON.
-- [ ] **Paso 2:** `npm run rubric` → el ítem `readme` da PASS.
+- [ ] **Paso 1:** `pnpm test:cov && pnpm readme:sync && pnpm readme:check` → la tabla del README coincide con los JSON.
+- [ ] **Paso 2:** `pnpm rubric` → el ítem `readme` da PASS.
 - [ ] **Paso 3:** commit `docs: complete readme with architecture, data model, coverage and adrs`.
 
 ### Tarea 26: Verificación final en producción
 
 **Agente:** rubric-auditor (diagnóstico) y el agente dueño de cada hallazgo (corrección) · **Etiquetas:** area:repo, type:test · **Slice:** S5
 
-- [ ] **Paso 1:** `DEPLOY_URL=https://<dominio> npm run rubric` → todos los ítems base en PASS y "Flujo completo" en MANUAL.
+- [ ] **Paso 1:** `DEPLOY_URL=https://<dominio> pnpm rubric` → todos los ítems base en PASS y "Flujo completo" en MANUAL.
 - [ ] **Paso 2:** prueba manual en la URL desplegada.
   - Una compra aprobada y una rechazada, con las tarjetas de prueba del sandbox.
   - Un refresh en cada uno de los 5 pasos.
@@ -940,7 +974,7 @@ selectors: selectSelectedProduct, selectSummary /* { productInCents, baseFeeInCe
 **Archivos:** `apps/web/cypress.config.ts`, `apps/web/cypress/e2e/checkout.cy.ts` y el script `e2e` (`baseUrl` = `DEPLOY_URL`).
 
 - [ ] **Paso 1:** la prueba recorre las 5 pantallas en un viewport de 375×667 con la tarjeta aprobada del sandbox y verifica que el stock baje en 1.
-- [ ] **Paso 2:** `npm run e2e -w apps/web` → PASS. `rubric-check`: si existe `cypress/results/*.json` con 0 fallos, "Flujo completo" pasa a PASS.
+- [ ] **Paso 2:** `pnpm --filter web e2e` → PASS. `rubric-check`: si existe `cypress/results/*.json` con 0 fallos, "Flujo completo" pasa a PASS.
 - [ ] **Paso 3:** commit `test(web): add cypress happy path against deployed app`.
 
 ---
