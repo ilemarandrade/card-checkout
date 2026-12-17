@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import * as stories from './SummaryBackdrop.stories';
 
-const { Default, Paying, ThreeInstallments, LongContent } = composeStories(stories);
+const { Default, Paying, ThreeInstallments, LongContent, WithError } = composeStories(stories);
 
 describe('SummaryBackdrop', () => {
   it('shows the step, the breakdown and the pay button with the total', () => {
@@ -25,6 +25,14 @@ describe('SummaryBackdrop', () => {
     expect(screen.getByRole('img', { name: 'VISA' })).toBeInTheDocument();
     expect(screen.getByText('•••• 4242')).toBeInTheDocument();
     expect(screen.getByText('· 1 cuota')).toBeInTheDocument();
+  });
+
+  it('shows the payment error and keeps the pay button enabled', () => {
+    render(<WithError />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No pudimos procesar el pago. Intenta de nuevo.',
+    );
+    expect(screen.getByRole('button', { name: /^Pagar/ })).toBeEnabled();
   });
 
   it('uses the plural for more than one installment', () => {
