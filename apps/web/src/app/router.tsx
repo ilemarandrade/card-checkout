@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import { useAppSelector } from '@/app/store';
+import { useAppSelector } from '@/app/store/hooks';
 import { ProductScreen } from '@/catalog/screens/ProductScreen';
 import { SummaryScreen } from '@/checkout/screens/SummaryScreen';
 import { ResultScreen } from '@/transaction/screens/ResultScreen';

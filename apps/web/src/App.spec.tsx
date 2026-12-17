@@ -23,7 +23,7 @@ describe('App', () => {
 
   it('shows the summary screen on /checkout/summary with a saved card', () => {
     renderWithProviders(<App />, { route: '/checkout/summary', preloadedState: readyState() });
-    expect(screen.getByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Resumen de tu compra' })).toBeInTheDocument();
   });
 
   it('redirects /checkout/summary to / without cardMeta', async () => {
@@ -51,20 +51,19 @@ describe('App', () => {
           ...createAppStore().getState().transaction,
           id: 'tx-1',
           status: 'APPROVED',
+          reference: 'REF-1',
+          totalInCents: 11300000,
+          createdAt: '2026-12-17T10:00:00.000Z',
         },
       },
     });
-    expect(
-      screen.getByRole('heading', { name: 'Resultado de la transacción' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toBeInTheDocument();
   });
 
   it('redirects /checkout/result to / without a transaction id', async () => {
     renderAt('/checkout/result');
     expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: 'Resultado de la transacción' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '¡Pago aprobado!' })).not.toBeInTheDocument();
   });
 
   it('redirects unknown routes to the product screen', async () => {

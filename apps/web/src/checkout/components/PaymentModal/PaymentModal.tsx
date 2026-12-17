@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
-import { useAppDispatch, useAppSelector } from '@/app/store';
+import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
 import { CardForm } from '@/checkout/components/CardForm';
 import { DeliveryForm } from '@/checkout/components/DeliveryForm';
 import { cardSchema, deliverySchema } from '@/checkout/schemas';

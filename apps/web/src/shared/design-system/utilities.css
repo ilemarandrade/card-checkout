@@ -1,0 +1,6 @@
+/* Monospace stack for codes and references (the theme resets Tailwind's font families). */
+@utility font-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
