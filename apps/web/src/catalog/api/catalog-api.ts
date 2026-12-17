@@ -17,11 +17,17 @@ export async function getProducts(
   page: number,
   limit = PAGE_SIZE,
 ): Promise<{ items: ProductDto[]; pagination: Pagination }> {
-  const { data, pagination } = await getEnvelope<ProductDto[]>('/products', {
+  const { data, meta } = await getEnvelope<ProductDto[]>('/products', {
     params: { page, limit },
   });
   return {
     items: data,
-    pagination: pagination ?? { page, limit, total: data.length, totalPages: 1, hasNext: false },
+    pagination: meta.pagination ?? {
+      page,
+      limit,
+      total: data.length,
+      totalPages: 1,
+      hasNext: false,
+    },
   };
 }
