@@ -3,8 +3,13 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { createPersistenceMiddleware } from '@/app/persistence';
 import { catalogReducer } from '@/catalog/store/catalog.slice';
 import { checkoutReducer } from '@/checkout/store/checkout.slice';
+import { transactionReducer } from '@/transaction/store/transaction.slice';
 
-const rootReducer = combineReducers({ catalog: catalogReducer, checkout: checkoutReducer });
+const rootReducer = combineReducers({
+  catalog: catalogReducer,
+  checkout: checkoutReducer,
+  transaction: transactionReducer,
+});
 
 export type RootState = ReturnType<typeof rootReducer>;
 

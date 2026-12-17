@@ -5,6 +5,9 @@ import { ApiError } from '@/shared/api/api-error';
 
 import {
   checkoutReducer,
+  clearIdempotencyKey,
+  editCheckoutData,
+  setIdempotencyKey,
   fetchCheckoutConfig,
   resetCheckout,
   selectCheckout,
@@ -223,5 +226,30 @@ describe('tokenizeAndSave actions', () => {
       expect(text).not.toContain('4242 4242 4242 4242');
       expect(text).not.toContain('"123"');
     }
+  });
+});
+
+describe('editCheckoutData', () => {
+  it('goes back to PAYMENT_FORM and keeps the cardMeta', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: () => Promise.resolve({ data: { id: 'tok_1', brand: 'VISA', last_four: '4242' } }),
+    });
+    const store = await storeWithConfig();
+    await store.dispatch(tokenizeAndSave({ card, delivery }));
+    expect(selectCheckout(store.getState()).step).toBe('SUMMARY');
+    store.dispatch(editCheckoutData());
+    const state = selectCheckout(store.getState());
+    expect(state.step).toBe('PAYMENT_FORM');
+    expect(state.cardMeta).toMatchObject({ token: 'tok_1', last4: '4242' });
+  });
+
+  it('sets and clears the idempotency key', () => {
+    const store = createAppStore();
+    store.dispatch(setIdempotencyKey('k'));
+    expect(selectCheckout(store.getState()).idempotencyKey).toBe('k');
+    store.dispatch(clearIdempotencyKey());
+    expect(selectCheckout(store.getState()).idempotencyKey).toBeNull();
   });
 });

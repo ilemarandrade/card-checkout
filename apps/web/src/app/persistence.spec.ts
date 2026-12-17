@@ -2,10 +2,14 @@ import { createAppStore } from '@/app/store';
 import { goToStep, resetCheckout, startCheckout, tokenizeAndSave } from '@/checkout';
 import * as api from '@/checkout/api/checkout-api';
 import { fetchCheckoutConfig } from '@/checkout/store/checkout.slice';
+import { resetTransaction, submitPayment } from '@/transaction';
+import { createTransaction } from '@/transaction/api/transaction-api';
 
 import { loadPersistedState, selectPersistable, STORAGE_KEY } from './persistence';
 import { checkoutConfig as config } from '../../test/checkout-fixtures';
+import { readyState, transactionDto } from '../../test/transaction-fixtures';
 
+jest.mock('@/transaction/api/transaction-api', () => ({ createTransaction: jest.fn() }));
 jest.mock('@/checkout/api/checkout-api', () => ({ getCheckoutConfig: jest.fn() }));
 
 const card = {
@@ -76,6 +80,39 @@ describe('persistence', () => {
         'step',
       ].sort(),
     );
+  });
+
+  it('persists transaction id, status and reference but not submitting or error', async () => {
+    const store = createAppStore({
+      ...readyState(),
+    });
+    (createTransaction as jest.Mock).mockResolvedValue({
+      kind: 'created',
+      transaction: transactionDto,
+    });
+    await store.dispatch(submitPayment());
+    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+    expect(parsed.state.transaction).toEqual({ id: 'tx-1', status: 'PENDING', reference: 'REF-1' });
+    expect(Object.keys(selectPersistable(store.getState()).transaction).sort()).toEqual([
+      'id',
+      'reference',
+      'status',
+    ]);
+    const reloaded = createAppStore(loadPersistedState());
+    expect(reloaded.getState().transaction).toEqual({
+      id: 'tx-1',
+      status: 'PENDING',
+      reference: 'REF-1',
+      error: null,
+      submitting: false,
+    });
+  });
+
+  it('resetTransaction removes the key', () => {
+    const store = createAppStore();
+    store.dispatch(startCheckout({ productId: 'p1', quantity: 1 }));
+    store.dispatch(resetTransaction());
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it('returns undefined when nothing is stored', () => {

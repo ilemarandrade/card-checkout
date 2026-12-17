@@ -166,6 +166,16 @@ const checkoutSlice = createSlice({
       state.step = payload;
     },
     resetCheckout: () => initialState,
+    /** Back to the form; `cardMeta` stays until a new tokenization replaces it. */
+    editCheckoutData(state) {
+      state.step = 'PAYMENT_FORM';
+    },
+    setIdempotencyKey(state, { payload }: PayloadAction<string>) {
+      state.idempotencyKey = payload;
+    },
+    clearIdempotencyKey(state) {
+      state.idempotencyKey = null;
+    },
     tokenizeStarted(state) {
       state.tokenizeStatus = 'loading';
     },
@@ -199,7 +209,14 @@ const checkoutSlice = createSlice({
 });
 
 const { tokenizeStarted, tokenizeSucceeded, tokenizeFailed } = checkoutSlice.actions;
-export const { startCheckout, goToStep, resetCheckout } = checkoutSlice.actions;
+export const {
+  startCheckout,
+  goToStep,
+  resetCheckout,
+  editCheckoutData,
+  setIdempotencyKey,
+  clearIdempotencyKey,
+} = checkoutSlice.actions;
 export const checkoutReducer = checkoutSlice.reducer;
 
 export const selectCheckout = (state: RootState): CheckoutState => state.checkout;
