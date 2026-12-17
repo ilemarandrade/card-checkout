@@ -17,7 +17,13 @@ export const product: ProductDto = {
 /** A state ready to pay: product 5000000 x 2, config, tokenized card, no key yet. */
 export function readyState(): Pick<RootState, 'catalog' | 'checkout'> {
   return {
-    catalog: { items: [product], pagination: null, status: 'succeeded', error: null },
+    catalog: {
+      items: [product],
+      pagination: null,
+      status: 'succeeded',
+      error: null,
+      purchaseToast: false,
+    },
     checkout: {
       step: 'SUMMARY',
       productId: 'p1',

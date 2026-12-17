@@ -165,6 +165,7 @@ describe('ProductScreen', () => {
           pagination: pagination(1, false),
           status: 'succeeded',
           error: null,
+          purchaseToast: false,
         },
       },
     });
