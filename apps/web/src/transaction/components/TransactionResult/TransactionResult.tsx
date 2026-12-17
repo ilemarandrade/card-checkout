@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
@@ -24,6 +24,8 @@ export interface TransactionResultProps {
 
 interface Variant {
   title: string;
+  /** Bold lead-in of the text, e.g. "Motivo:". */
+  lead?: string;
   text: string;
   icon: IconName | null;
   /** Circle background and glyph colour. */
@@ -50,7 +52,8 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
     case 'DECLINED':
       return {
         title: 'Pago rechazado',
-        text: 'Motivo: La entidad financiera rechazó el pago.',
+        lead: 'Motivo:',
+        text: 'La entidad financiera rechazó el pago.',
         icon: 'close',
         tone: declinedTone,
         ring: declinedRing,
@@ -59,7 +62,8 @@ function variantFor(status: TransactionStatus, pollingTimedOut: boolean): Varian
     case 'VOIDED':
       return {
         title: 'Pago rechazado',
-        text: 'Motivo: El pago fue anulado.',
+        lead: 'Motivo:',
+        text: 'El pago fue anulado.',
         icon: 'close',
         tone: declinedTone,
         ring: declinedRing,
@@ -111,14 +115,14 @@ export function TransactionResult({
   onBack,
   onUseAnotherCard,
 }: TransactionResultProps) {
-  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const variant = variantFor(status, pollingTimedOut);
   const waiting = status === 'PENDING' && !pollingTimedOut;
   const canRetry = status === 'DECLINED' || status === 'VOIDED';
 
   useEffect(() => {
-    document.getElementById(titleId)?.focus();
-  }, [titleId, variant.title]);
+    titleRef.current?.focus();
+  }, [variant.title]);
 
   const action = waiting ? null : (
     <div className="flex flex-col gap-2">
@@ -148,17 +152,16 @@ export function TransactionResult({
             <Spinner label="Confirmando el pago" size="lg" />
           )}
         </div>
-        <Text
-          as="h2"
-          id={titleId}
+        <h2
+          ref={titleRef}
           tabIndex={-1}
-          size="2xl"
-          weight="bold"
-          className="m-0 leading-tight outline-none"
+          className="m-0 text-2xl font-bold leading-tight text-neutral-900 outline-none"
         >
           {variant.title}
-        </Text>
-        <Text tone="soft" className="m-0">
+        </h2>
+        <Text tone="soft" className="m-0" role={waiting ? 'status' : undefined}>
+          {variant.lead ? <strong className="font-bold">{variant.lead}</strong> : null}
+          {variant.lead ? ' ' : null}
           {variant.text}
         </Text>
       </section>

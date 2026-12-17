@@ -19,7 +19,10 @@ describe('TransactionResult', () => {
     const onUseAnotherCard = jest.fn();
     render(<Declined onUseAnotherCard={onUseAnotherCard} />);
     expect(screen.getByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
-    expect(screen.getByText('Motivo: La entidad financiera rechazó el pago.')).toBeInTheDocument();
+    const reason = screen.getByText('Motivo:', { selector: 'strong' });
+    expect(reason.parentElement).toHaveTextContent(
+      'Motivo: La entidad financiera rechazó el pago.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Usar otra tarjeta' }));
     expect(onUseAnotherCard).toHaveBeenCalledTimes(1);
   });
@@ -27,7 +30,8 @@ describe('TransactionResult', () => {
   it('shows the voided reason with the use-another-card button', () => {
     render(<Voided />);
     expect(screen.getByRole('heading', { name: 'Pago rechazado' })).toBeInTheDocument();
-    expect(screen.getByText('Motivo: El pago fue anulado.')).toBeInTheDocument();
+    const reason = screen.getByText('Motivo:', { selector: 'strong' });
+    expect(reason.parentElement).toHaveTextContent('Motivo: El pago fue anulado.');
     expect(screen.getByRole('button', { name: 'Usar otra tarjeta' })).toBeInTheDocument();
   });
 
@@ -51,7 +55,7 @@ describe('TransactionResult', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText('Esto puede tardar unos segundos. No cierres esta ventana.'),
-    ).toBeInTheDocument();
+    ).toHaveAttribute('role', 'status');
     expect(screen.getByRole('status', { name: 'Confirmando el pago' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('Referencia')).not.toBeInTheDocument();
@@ -84,6 +88,12 @@ describe('TransactionResult', () => {
 
   it('focuses the title on mount', () => {
     render(<Approved />);
+    expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toHaveFocus();
+  });
+
+  it('moves the focus to the new title when the variant changes', () => {
+    const { rerender } = render(<Pending />);
+    rerender(<Approved />);
     expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toHaveFocus();
   });
 
