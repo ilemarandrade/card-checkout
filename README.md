@@ -69,11 +69,11 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `██░░░░░░░░` 11/50 issues cerradas
+**Avance general:** `██░░░░░░░░` 12/52 issues cerradas
 
 | Etapa                               | Estado | Avance             |
 | ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 11/36 |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 12/38 |
 | S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/13  |
 | S2 Datos de pago y entrega          |   🚧   | `░░░░░░░░░░` 0/1   |
 | S3 · por definir                    |   🚧   | `░░░░░░░░░░` 0/0   |
