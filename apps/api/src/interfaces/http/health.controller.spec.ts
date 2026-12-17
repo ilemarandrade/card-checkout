@@ -1,25 +1,33 @@
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
 import { HealthController } from './health.controller';
+import { createTestApp } from '../../../test/http/create-test-app';
 
 describe('HealthController', () => {
-  let app: INestApplication;
-
-  beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ controllers: [HealthController] }).compile();
-    app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
-    await app.init();
+  it('returns the plain payload from the handler', () => {
+    expect(new HealthController().check()).toEqual({ status: 'ok' });
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  describe('over HTTP', () => {
+    let app: NestExpressApplication;
 
-  it('GET /api/health returns 200 { status: "ok" }', async () => {
-    const response = await request(app.getHttpServer()).get('/api/health').expect(200);
-    expect(response.body).toEqual({ status: 'ok' });
+    beforeAll(async () => {
+      app = await createTestApp();
+    });
+
+    afterAll(async () => {
+      await app.close();
+    });
+
+    it('GET /api/health returns the envelope with data { status: "ok" }', async () => {
+      const response = await request(app.getHttpServer()).get('/api/health').expect(200);
+      expect(response.body).toMatchObject({
+        status: 200,
+        code: 'OK',
+        message: 'Solicitud ejecutada correctamente.',
+        data: { status: 'ok' },
+      });
+    });
   });
 });

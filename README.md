@@ -95,7 +95,28 @@ QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/000
 
 ## 📚 Swagger
 
-🚧 Próximamente · Etapa S1
+La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
+
+### 🧾 Sobre de respuesta
+
+Toda respuesta, de éxito o de error (incluidos `/api/health`, las rutas inexistentes, el 429 y el 500), es JSON con este cuerpo:
+
+```json
+{
+  "status": 200,
+  "meta": { "traceId": "6f1c2a9e-3b7d-4e2a-9c1f-8a0b5d7e4c21" },
+  "code": "OK",
+  "message": "Solicitud ejecutada correctamente.",
+  "data": { "status": "ok" }
+}
+```
+
+- El cliente decide con `status` y `code`; `message` está en español y es solo para mostrar. Las listas paginadas agregan `meta.pagination`.
+- **`traceId`:** si la petición trae `X-Trace-Id` con un UUID válido se respeta; si no, la API genera uno. Viaja en el header `X-Trace-Id`, en `meta.traceId` y en cada línea de log de esa petición.
+- **Logs:** una línea JSON por evento (`level`, `time`, `traceId`, `message`) y una por petición (`method`, `path` sin query, `status`, `durationMs`). Nunca incluyen cuerpos, datos personales ni datos de tarjeta; el stack solo aparece en el log de un 500.
+- **Seguridad:** Helmet, CORS cerrado a `CORS_ORIGIN`, 60 peticiones por minuto por IP y `trust proxy` con `TRUST_PROXY_HOPS` saltos (1 por defecto).
+
+Catálogo de códigos y reglas completas: [convenciones de la API](docs/api/conventions.md).
 
 ## 🔌 Endpoints
 
@@ -142,7 +163,20 @@ Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE
 
 <!-- gen:er -->
 
-🚧 Próximamente · Etapa S1
+```mermaid
+erDiagram
+  Product {
+    String id PK
+    String name
+    String description
+    Int priceInCents
+    String currency
+    Int stock
+    String imageUrl
+    DateTime createdAt
+    DateTime updatedAt
+  }
+```
 
 <!-- /gen:er -->
 
@@ -189,7 +223,7 @@ cp .env.example .env   # completa los valores del proveedor de pagos
 pnpm dev:docker        # db (Postgres 16), api (3000) y web (5173)
 ```
 
-- 🔎 API: <http://localhost:3000/api/health> → `{"status":"ok"}`
+- 🔎 API: <http://localhost:3000/api/health> → sobre con `data: {"status":"ok"}`; Swagger en <http://localhost:3000/api/docs>
 - 🖥️ Web: <http://localhost:5173>
 - ⏹️ `pnpm dev:docker:down` detiene los servicios; `pnpm dev:docker:reset` además borra el volumen de la base.
 - 🐳 Imagen igual a la de producción: `docker compose --profile prod-like up --build api-prod` (puerto 3001).
@@ -202,6 +236,17 @@ La API acepta `DATABASE_URL` o, si no existe, `DB_HOST`, `DB_PORT`, `DB_NAME`, `
 pnpm install
 pnpm --filter web dev   # solo la web, en http://localhost:5173
 ```
+
+### 🗄️ Base de datos
+
+```bash
+pnpm --filter api run db:migrate   # aplica las migraciones de Prisma (DATABASE_URL)
+pnpm --filter api run db:seed      # crea los 20 productos; nunca sobrescribe los existentes
+pnpm --filter api run test:int     # pruebas de integración contra Postgres real
+```
+
+- 🌱 El seed solo crea: si cambias el stock de un producto, volver a correrlo no lo restablece.
+- 🧪 `test:int` vacía la tabla `Product`: córrelo solo contra una base de pruebas.
 
 ### ✅ Calidad
 
@@ -219,10 +264,10 @@ pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 
 <!-- gen:coverage -->
 
-| Workspace |   Líneas |    Ramas | Funciones | Sentencias |
-| --------- | -------: | -------: | --------: | ---------: |
-| API       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 100 % ✅ |  100 % ✅ |   100 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 98.76 % ✅ | 86.66 % ✅ | 98.61 % ✅ | 98.02 % ✅ |
+| Web       |   100 % ✅ |   100 % ✅ |   100 % ✅ |   100 % ✅ |
 
 Umbral mínimo: 85 %.
 

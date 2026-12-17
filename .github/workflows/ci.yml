@@ -55,6 +55,8 @@ jobs:
       - run: pnpm run test:cov
         env:
           GUARD_TERMS: ${{ secrets.GUARD_TERMS }}
+      - run: pnpm --filter api run db:migrate
+      - run: pnpm --filter api run test:int
       - run: pnpm run readme:check
       - run: pnpm run build
       - uses: gitleaks/gitleaks-action@v2

@@ -32,6 +32,15 @@ Screaming architecture: `app/`, `shared/`, `catalog/`, `checkout/`, `transaction
 - La lógica decide con `status` y `code`; `message` es para mostrar y no se compara.
 - Las fechas llegan en ISO 8601 UTC y se muestran en hora de Colombia; los montos llegan en centavos.
 
+## Fidelidad al diseño
+
+La UI se hace **igual** a los artifacts de #12. Los README y los tokens no bastan: dicen qué hace una pieza, no cómo se ve.
+
+- [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997): por componente, `project/components/<Nombre>/preview.html` (estados y variantes) y `project/components/bundle.css` (medidas, bordes, colores). `tokens.json` ya está en `theme.css`.
+- [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi): `project/<pantalla>/m375.dc.html` (también `m320` y `desktop`) con la pantalla armada y sus estados (cargando, error, agotado, contenido largo).
+
+Antes de escribir un componente, ábrelos y cópiale lo visible: tamaños, bordes, radios, estados, textos de ayuda. Las stories deben dejar compararlo a simple vista (con imágenes de relleno, no cajas vacías). Si lo que pide la issue choca con el artifact (un `aria-label`, un texto, una altura), gana la issue, pero la diferencia se escribe en el PR en una lista "Diferencias con el artifact".
+
 ## Persistencia
 
 Lista blanca en `localStorage`: token del proveedor, marca, últimos 4, titular y datos de entrega. **Nunca** número de tarjeta, CVC ni fecha completa.
