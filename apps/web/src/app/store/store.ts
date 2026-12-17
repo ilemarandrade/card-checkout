@@ -1,13 +1,20 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
+import { createPersistenceMiddleware } from '@/app/persistence';
 import { catalogReducer } from '@/catalog/store/catalog.slice';
+import { checkoutReducer } from '@/checkout/store/checkout.slice';
 
-const rootReducer = combineReducers({ catalog: catalogReducer });
+const rootReducer = combineReducers({ catalog: catalogReducer, checkout: checkoutReducer });
 
 export type RootState = ReturnType<typeof rootReducer>;
 
 export function createAppStore(preloadedState?: Partial<RootState>) {
-  return configureStore({ reducer: rootReducer, preloadedState });
+  return configureStore({
+    reducer: rootReducer,
+    preloadedState,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware().prepend(createPersistenceMiddleware()),
+  });
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
