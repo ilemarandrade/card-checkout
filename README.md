@@ -154,11 +154,7 @@ QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/000
 
 ## 🧭 Cómo probar
 
-1. En la pantalla de productos, elige la cantidad y pulsa **Pagar con tarjeta de crédito**.
-2. En el modal (**Paso 1 de 2**) llena la tarjeta y los datos de entrega, acepta los términos y pulsa **Continuar al resumen**.
-3. En el resumen (**Paso 2 de 2**) revisa tarifa base, envío y total. Pulsa **Pagar $ …** (o **Editar datos** para volver al modal).
-4. Espera el resultado: **¡Pago aprobado!**, **Pago rechazado** o **Pago en verificación**.
-5. Pulsa **Volver al producto**: el stock se recarga y, si el pago fue aprobado, aparece un aviso.
+Abre la [app en producción](https://d1suu2n3xh3ib4.cloudfront.net) o la de [QA](https://card-checkout-web.pages.dev) y recorre el flujo de cinco pantallas descrito en [💳 Flujo de pago](#-flujo-de-pago), desde "Pagar con tarjeta de crédito" hasta "Volver al producto". Con esto se prueba cada pantalla:
 
 **Tarjetas del sandbox**
 
