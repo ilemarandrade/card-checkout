@@ -13,6 +13,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const Large: Story = { args: { size: 'lg' } };
+
 export const LongContent: Story = {
   args: { label: 'Cargando el catálogo completo de productos disponibles para la compra' },
 };

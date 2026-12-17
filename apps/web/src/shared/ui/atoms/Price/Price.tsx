@@ -17,6 +17,9 @@ export function Price({ cents, size = 'lg' }: PriceProps) {
       className={`${sizeClasses[size]} whitespace-nowrap font-bold tabular-nums leading-tight text-neutral-900`}
     >
       {formatCOP(cents)}
+      {size === 'md' ? null : (
+        <small className="ml-0.5 text-xs font-medium text-neutral-500">COP</small>
+      )}
     </span>
   );
 }
