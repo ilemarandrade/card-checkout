@@ -500,19 +500,44 @@ Recursos (según §7 del spec):
 **Interfaces:**
 
 - Consume: `AppConfig.paymentProvider` (tarea 5) y el puerto `PaymentGateway` (`payment/domain/payment-gateway.ts`, tarea 6).
-- Antes de esta tarea, la verificación manual del sandbox confirma endpoints, campos, tokenización desde el navegador (CORS), cuotas 1, 3, 6 y 12 y tarjetas de prueba; si algo difiere, se corrige aquí y en el spec.
+- **Contrato confirmado en el sandbox el 2026-12-17** (#116). Lo que sigue manda sobre lo supuesto antes:
+  - Aceptación: `GET /merchants/{publicKey}` → `data.presigned_acceptance` y `data.presigned_personal_data_auth`, cada uno con `acceptance_token` y `permalink` `https`.
+  - Tokenización desde el navegador: `POST {VITE_PAYMENT_PROVIDER_URL}/tokens/cards` con la llave pública; CORS abierto (`Allow-Origin: *`, permite `Authorization` y `Content-Type`). Responde 201 `{ status: 'CREATED', data: { id, brand, last_four, bin, exp_month, exp_year, card_holder, validity_ends_at } }`; el token vale unos 2 días.
+  - Pago: `POST /transactions` responde 201 con `data.status: 'PENDING'` y `data.payment_method.installments`; a los pocos segundos `GET /transactions/{id}` da `APPROVED` o `DECLINED` (con `status_message`). La firma `sha256(reference + amountInCents + currency + integritySecret)` es la correcta.
+  - Cuotas 1, 3, 6 y 12 aceptadas. `installments_config.available_installments` y `accepted_payment_methods` del comercio no limitan el pago con tarjeta: no se usan.
+  - **Monto mínimo: 150000 centavos ($ 1.500 COP).** Por debajo, 422 en `valid_amount_in_cents`.
+  - `GET /transactions?reference={ref}` exige la **llave privada** (con la pública da 401) y responde `{ data: [tx], meta: {} }`; si no existe, `{ data: [] }` con 200.
+  - Tarjetas de prueba: aprobación `4242 4242 4242 4242`; rechazo `4111 1111 1111 1111`.
+  - Los montos de prueba del sandbox son de 500000 centavos o más.
 - Produce: `integritySignature(reference: string, amountInCents: number, currency: 'COP', secret: string): string`, el hex de `sha256(reference + amountInCents + currency + secret)`.
 - Produce: `HttpPaymentGateway implements PaymentGateway`.
   - `getAcceptance`: `GET {apiUrl}/merchants/{publicKey}` → `data.presigned_acceptance.{acceptance_token, permalink}` y `data.presigned_personal_data_auth.{acceptance_token, permalink}`.
   - `createCardPayment`: `POST {apiUrl}/transactions` con `Authorization: Bearer {privateKey}` y el cuerpo `{ amount_in_cents, currency, signature, customer_email, reference, acceptance_token, accept_personal_auth, payment_method: { type: 'CARD', token, installments } }`.
   - `getPayment`: `GET {apiUrl}/transactions/{id}`.
   - `findPaymentByReference`: `GET {apiUrl}/transactions?reference={ref}` con la llave privada; el primer resultado o `null`.
-  - Clasificación de fallos: cualquier respuesta 4xx → `PAYMENT_REJECTED`, con `details.providerError` tomado del cuerpo pero **sin tokens**. Respuesta 5xx, timeout (`AbortSignal.timeout(timeoutMs)`) o error de red → `PAYMENT_PROVIDER_UNAVAILABLE`.
+  - Clasificación de fallos por operación (spec §5.4), con `details.providerError` tomado del cuerpo pero **sin tokens ni llaves**. Cualquier otro status (3xx) o cuerpo que no sea JSON se trata como `PAYMENT_PROVIDER_UNAVAILABLE`.
+
+    | Operación                                               | Respuesta del proveedor                                             | Error del puerto                                                                                                        |
+    | ------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+    | `createCardPayment`                                     | 422 u otro 4xx que no sea 401, 403, 404 ni 429                      | `PAYMENT_REJECTED`                                                                                                      |
+    | `createCardPayment`                                     | 401, 403 o 404 (llave o URL mal configurada)                        | `PAYMENT_PROVIDER_UNAVAILABLE` con `details.reason: 'PROVIDER_CONFIG'`, log de nivel error y sin la llave en el mensaje |
+    | `createCardPayment`                                     | 429, 5xx, timeout (`AbortSignal.timeout(timeoutMs)`) o error de red | `PAYMENT_PROVIDER_UNAVAILABLE` (sin `reason`)                                                                           |
+    | `getAcceptance`, `getPayment`, `findPaymentByReference` | cualquier fallo, incluidos 401, 403 y 404                           | `PAYMENT_PROVIDER_UNAVAILABLE`; los 401, 403 y 404 además con `details.reason: 'PROVIDER_CONFIG'` y log de error        |
+
+    `details.reason: 'PROVIDER_CONFIG'` no agrega un `code` nuevo al catálogo de `docs/api/conventions.md`: solo permite a `CreateTransaction` distinguir la configuración de un fallo transitorio.
+
+  - `createCardPayment` nunca reintenta con la misma `reference`.
 
 - [ ] **Paso 1: tests que fallan.**
   - `integritySignature('ref-1', 11300000, 'COP', 'secret')` es igual a `createHash('sha256').update('ref-111300000COPsecret').digest('hex')`.
   - Un 201 con `data.status 'PENDING'` → `ok({ providerTransactionId, status: 'PENDING' })`.
   - Un 422 → `err` `PAYMENT_REJECTED`; un 503 → `PAYMENT_PROVIDER_UNAVAILABLE`; un `fetch` que rechaza con `TimeoutError` → `PAYMENT_PROVIDER_UNAVAILABLE`.
+  - Un 401 en `createCardPayment` → `PAYMENT_PROVIDER_UNAVAILABLE` con `details.reason === 'PROVIDER_CONFIG'` (no `PAYMENT_REJECTED`) y el mensaje del error no contiene la llave; un 503 → `PAYMENT_PROVIDER_UNAVAILABLE` **sin** `reason`.
+  - Un 429 → `PAYMENT_PROVIDER_UNAVAILABLE` sin `reason`; un 404 en `createCardPayment` → con `reason: 'PROVIDER_CONFIG'`; un 3xx o un cuerpo que no es JSON → `PAYMENT_PROVIDER_UNAVAILABLE`.
+  - Un 401 en `getPayment` y en `findPaymentByReference` → `PAYMENT_PROVIDER_UNAVAILABLE` con `reason: 'PROVIDER_CONFIG'`.
+  - Un 5xx o un timeout en `createCardPayment` llama a `fetch` una sola vez: no reintenta con la misma `reference`.
+  - Un 422 con `messages.reference: ['La referencia ya ha sido usada']` → `PAYMENT_REJECTED`.
+  - `findPaymentByReference` con `{ data: [] }` → `ok(null)`; con `{ data: [tx] }` → `ok` con el primer elemento.
   - Los headers enviados no contienen la llave privada en `getAcceptance`.
   - Ningún error devuelto incluye `cardToken` en `details`.
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
@@ -581,7 +606,8 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   3. `gateway.createCardPayment`:
      - `ok` → `attachProviderId` y guardar (y, si el status ya es final, aplicar `applyFinalStatus`).
      - `PAYMENT_REJECTED` → resolver `ERROR`, cancelar la entrega, `stock.release`, devolver `err(PAYMENT_REJECTED)` con `details.transactionId`.
-     - `PAYMENT_PROVIDER_UNAVAILABLE` → **dejar PENDING sin liberar** y devolver `err(PAYMENT_PROVIDER_UNAVAILABLE)` con `details.transactionId`.
+     - `PAYMENT_PROVIDER_UNAVAILABLE` con `details.reason === 'PROVIDER_CONFIG'` → el proveedor nunca creó el pago: resolver `ERROR`, cancelar la entrega, `stock.release` y devolver `err(PAYMENT_PROVIDER_UNAVAILABLE)` (502) con `details.transactionId`.
+     - `PAYMENT_PROVIDER_UNAVAILABLE` sin esa marca → **dejar PENDING sin liberar** y devolver `err(PAYMENT_PROVIDER_UNAVAILABLE)` con `details.transactionId`.
 
 - [ ] **Paso 1: tests que fallan.**
   - `applyFinalStatus` llamado dos veces con `DECLINED` restaura el stock una sola vez.
@@ -591,8 +617,10 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
   - La misma key con el mismo input → `replayed: true`, el gateway se llama una sola vez y el stock baja una sola vez.
   - La misma key con `quantity` distinto → `IDEMPOTENCY_CONFLICT`.
   - Stock 1 y quantity 2 → `OUT_OF_STOCK` con `details.available === 1`; no se crea ninguna transacción.
+  - Un total menor que 150000 centavos (mínimo del sandbox) → `VALIDATION` antes de reservar stock ni llamar al proveedor. El seed no tiene precios tan bajos (el menor es $ 29.900), así que es una guarda del caso borde.
   - Gateway `PAYMENT_REJECTED` → transacción `ERROR`, entrega `CANCELLED`, stock restaurado.
-  - Gateway `PAYMENT_PROVIDER_UNAVAILABLE` → transacción `PENDING`, stock **no** restaurado y `err.details.transactionId` definido.
+  - Gateway `PAYMENT_PROVIDER_UNAVAILABLE` con `details.reason: 'PROVIDER_CONFIG'` → transacción `ERROR`, entrega `CANCELLED`, stock restaurado y `err.details.transactionId` definido.
+  - Gateway `PAYMENT_PROVIDER_UNAVAILABLE` sin `reason` → transacción `PENDING`, stock **no** restaurado y `err.details.transactionId` definido.
   - El cliente existente (mismo email) se reutiliza.
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar con `andThenAsync` encadenado (sin `if` anidados de más de un nivel). **Paso 4:** PASS.
 - [ ] **Paso 5:** commit `feat(api): add create transaction use case with stock reservation and idempotency`.
@@ -610,7 +638,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 **Interfaces (producidas):**
 
 - Consume: `applyFinalStatus` (tarea 10).
-- `GetTransactionStatus.execute(id)`: `TRANSACTION_NOT_FOUND`. Si está `PENDING` y tiene `providerTransactionId`, hace `getPayment`; si el estado es final, aplica `applyFinalStatus`. Si el gateway falla, devuelve la vista `PENDING` (no es un error para el cliente).
+- `GetTransactionStatus.execute(id)`: `TRANSACTION_NOT_FOUND`. Si está `PENDING` y tiene `providerTransactionId`, hace `getPayment`; si el estado es final, aplica `applyFinalStatus`. Si el gateway falla, devuelve la vista `PENDING` (no es un error para el cliente), **incluso con `reason: 'PROVIDER_CONFIG'`**: el pago ya existe en el proveedor, así que nunca se libera stock por un fallo de consulta; el adaptador ya dejó el log de error.
 - `ReconcilePendingTransactions.execute(now): Promise<Result<{ checked: number; resolved: number }, never>>`:
   - Toma las transacciones con `findPendingOlderThan(now - 5 min)`.
   - Con `providerTransactionId` → `getPayment`.
@@ -619,7 +647,7 @@ applyFinalStatus(uow: UnitOfWork, txId: string, status: FinalStatus, now: Date):
 - [ ] **Paso 1: tests que fallan.**
   - `PENDING` + gateway `APPROVED` → la vista es `APPROVED`, la entrega `ASSIGNED` y el stock sin cambios.
   - `PENDING` + gateway `DECLINED` → el stock se restaura una sola vez aunque `GetTransactionStatus` se llame dos veces.
-  - Gateway `UNAVAILABLE` → `ok` con `PENDING`.
+  - Gateway `UNAVAILABLE` → `ok` con `PENDING`, también con `details.reason: 'PROVIDER_CONFIG'` (stock sin cambios).
   - Reconciliador: una de 3 min sin tocar; una de 6 min con id y `APPROVED` → resuelta; una de 20 min sin id con referencia inexistente → `ERROR` y stock liberado; resultado `{ checked: 2, resolved: 2 }`.
 - [ ] **Paso 2:** FAIL. **Paso 3:** implementar. **Paso 4:** PASS.
 - [ ] **Paso 5:** commit `feat(api): add transaction status sync and scheduled reconciliation`.

@@ -156,7 +156,7 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
    6. Guardar `providerTransactionId`.
    7. Responder `201`.
 
-   Si el proveedor falla: `ERROR` y se libera el stock. Si llega la misma `Idempotency-Key`, se devuelve la transacción existente sin cobrar de nuevo.
+   Si el proveedor rechaza el pago o nuestra llave no es válida: `ERROR` y se libera el stock (ver la clasificación abajo). Si llega la misma `Idempotency-Key`, se devuelve la transacción existente sin cobrar de nuevo, y **nunca se reintenta `POST /transactions` con la misma `reference`**: el proveedor responde 422 "La referencia ya ha sido usada" aunque el primer intento sí haya cobrado.
 
 5. **Front:** consulta cada ~2 s (máximo ~60 s) `GET /api/transactions/:id`.
 6. **`GetTransactionStatus`:** si la transacción sigue `PENDING`, consulta al proveedor y aplica el estado final de forma **idempotente** con `applyFinalStatus` (solo transiciona desde `PENDING`):
@@ -167,9 +167,17 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
 
 **Fallas inciertas y reservas abandonadas (decisión mía):**
 
-- Se distingue el **rechazo definitivo** del proveedor (respuesta 4xx, o estado final `DECLINED`/`ERROR`) del **resultado desconocido** (timeout, 5xx o red caída).
-  - Rechazo definitivo: `ERROR` y se libera el stock.
-  - Resultado desconocido: la transacción **sigue `PENDING`**. Nunca se libera stock sin saber si hubo cobro.
+- Se distingue el **rechazo definitivo** del proveedor del **resultado desconocido**, según su respuesta (contrato confirmado en el sandbox el 2026-12-17):
+
+  | Operación y respuesta del proveedor                                                                                                                                    | Error del puerto                                                                                         | Efecto                                                                            |
+  | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+  | `createCardPayment`: 422 (firma, token, monto, referencia repetida, aceptación) u otro 4xx que no sea 401, 403, 404 ni 429; o estado final `DECLINED`/`VOIDED`/`ERROR` | `PAYMENT_REJECTED`                                                                                       | `ERROR` y se libera el stock                                                      |
+  | `createCardPayment`: 401, 403 o 404 (nuestra llave o URL mal configurada)                                                                                              | `PAYMENT_PROVIDER_UNAVAILABLE` (502) con `details.reason: 'PROVIDER_CONFIG'` y log de error sin la llave | `ERROR` y se libera el stock: el proveedor nunca creó el pago                     |
+  | `createCardPayment`: 429, 5xx, timeout, red caída, 3xx o cuerpo no JSON                                                                                                | `PAYMENT_PROVIDER_UNAVAILABLE`                                                                           | la transacción **sigue `PENDING`**; nunca se libera stock sin saber si hubo cobro |
+  | `getPayment`, `findPaymentByReference`, `getAcceptance`: cualquier fallo (con log de error si es 401, 403 o 404)                                                       | `PAYMENT_PROVIDER_UNAVAILABLE`                                                                           | la transacción **sigue `PENDING`**: el pago ya existe en el proveedor             |
+
+  Un 401 no es un rechazo del pago: con una llave mal configurada el comprador no debe ver "tu tarjeta fue rechazada".
+
 - Un **reconciliador** en el backend (`@nestjs/schedule` 6.1.3, cada 5 min) toma las transacciones `PENDING` con más de 5 min. No usa locking distribuido: durante un deploy pueden correr dos tareas a la vez, y es seguro porque cada transición es la actualización condicional de arriba.
   - Si tienen `providerTransactionId`, consulta al proveedor y aplica el estado final con la misma lógica idempotente de `GetTransactionStatus`.
   - Si no lo tienen y tienen más de 15 min, busca por `reference` en el proveedor. Si no existe, pasa a `ERROR` y libera el stock.
@@ -205,9 +213,9 @@ Pedido explícito del usuario: documentación explícita, con casos borde y todo
   - 400: cuerpo inválido (un ejemplo por tipo: email mal formado, cantidad 0, campo extra no permitido, UUID inválido).
   - 404: producto inexistente.
   - 409: sin stock suficiente; misma `Idempotency-Key` con otro cuerpo.
-  - 422: token de tarjeta o de aceptación rechazado por el proveedor.
+  - 422: token de tarjeta (incluido uno con formato inválido) o de aceptación rechazado por el proveedor, firma inválida o referencia ya usada.
   - 429: límite de peticiones.
-  - 502: proveedor no disponible (la transacción queda `PENDING` y se reconcilia).
+  - 502: proveedor no disponible (la transacción queda `PENDING` y se reconcilia) o llave del proveedor mal configurada (la transacción pasa a `ERROR` y se libera el stock).
   - 500: error inesperado (sin detalles internos).
 - **Headers documentados:** `Idempotency-Key` (obligatorio, UUID v4), `X-RateLimit-*` y `Retry-After`.
 - **Descripción general de la API** (en `DocumentBuilder`): el flujo de pago paso a paso, el diagrama de estados de la transacción (`PENDING → APPROVED|DECLINED|VOIDED|ERROR`), qué datos nunca recibe la API (número de tarjeta, CVC), montos en centavos COP y cómo funciona la reconciliación.
@@ -500,6 +508,7 @@ Plan original (2026-12-15), como referencia:
 22. `applyFinalStatus` como actualización condicional `WHERE status = 'PENDING'`; el reconciliador no necesita locking (2026-12-17, #114).
 23. `Transaction.installments` en el modelo y sin `Delivery.postalCode`; el cliente se actualiza con los últimos datos de su email (2026-12-17, #114).
 24. Fargate Spot y pausa de RDS/ECS entre revisiones (owner, 2026-12-15).
+25. 401 y 403 del proveedor son errores de configuración, no rechazos de pago (owner, 2026-12-17, #116). Monto mínimo del sandbox: 150000 centavos; cuotas 1, 3, 6 y 12 confirmadas; tarjetas de prueba de aprobación y de rechazo en el plan, tarea 8.
 
 ## 14. Para el constructor
 
