@@ -39,6 +39,13 @@ jobs:
         run: pnpm --filter ./infra run deploy --require-approval never
         env:
           PAYMENT_PROVIDER_ORIGIN: ${{ secrets.PAYMENT_PROVIDER_ORIGIN }}
+      - name: Check the payment provider web variables
+        env:
+          VITE_PAYMENT_PROVIDER_URL: ${{ secrets.VITE_PAYMENT_PROVIDER_URL }}
+          VITE_PAYMENT_PROVIDER_PUBLIC_KEY: ${{ secrets.VITE_PAYMENT_PROVIDER_PUBLIC_KEY }}
+        run: |
+          test -n "$VITE_PAYMENT_PROVIDER_URL" || { echo "VITE_PAYMENT_PROVIDER_URL is not set"; exit 1; }
+          test -n "$VITE_PAYMENT_PROVIDER_PUBLIC_KEY" || { echo "VITE_PAYMENT_PROVIDER_PUBLIC_KEY is not set"; exit 1; }
       - name: Deploy the web app
         run: pnpm --filter ./infra run deploy:web
         env:
