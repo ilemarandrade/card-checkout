@@ -1,8 +1,14 @@
 import { statusFor, toHttpError } from './domain-error-to-http';
 import {
+  customerNotFound,
+  deliveryNotFound,
+  idempotencyConflict,
+  invalidTransition,
+  outOfStock,
   paymentProviderUnavailable,
   paymentRejected,
   productNotFound,
+  transactionNotFound,
   validationError,
 } from '../../../domain/domain-error';
 
@@ -31,6 +37,27 @@ describe('domain error to http', () => {
     const unavailable = toHttpError(paymentProviderUnavailable());
     expect(unavailable.message).toBe(
       'El proveedor de pagos no respondió. Estamos verificando tu pago.',
+    );
+  });
+
+  it('maps the transaction codes to the catalog', () => {
+    expect(statusFor('OUT_OF_STOCK')).toBe(409);
+    expect(statusFor('IDEMPOTENCY_CONFLICT')).toBe(409);
+    expect(statusFor('INVALID_TRANSITION')).toBe(409);
+    expect(statusFor('TRANSACTION_NOT_FOUND')).toBe(404);
+    expect(statusFor('CUSTOMER_NOT_FOUND')).toBe(404);
+    expect(statusFor('DELIVERY_NOT_FOUND')).toBe(404);
+    expect(toHttpError(outOfStock('p', 2, 1)).message).toBe(
+      'No hay stock suficiente para esta compra.',
+    );
+    expect(toHttpError(invalidTransition('Transaction', 'APPROVED', 'VOIDED')).message).toBe(
+      'La transacción ya no se puede modificar.',
+    );
+    expect(toHttpError(transactionNotFound('t')).message).toBe('La transacción no existe.');
+    expect(toHttpError(customerNotFound('c')).message).toBe('El cliente no existe.');
+    expect(toHttpError(deliveryNotFound('d')).message).toBe('La entrega no existe.');
+    expect(toHttpError(idempotencyConflict('k')).message).toBe(
+      'Esta solicitud ya se envió con otros datos.',
     );
   });
 

@@ -196,6 +196,49 @@ erDiagram
     DateTime createdAt
     DateTime updatedAt
   }
+  Customer {
+    String id PK
+    String fullName
+    String email UK
+    String phone
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction {
+    String id PK
+    String reference UK
+    String productId
+    String customerId
+    Int quantity
+    Int productAmountInCents
+    Int baseFeeInCents
+    Int deliveryFeeInCents
+    Int totalInCents
+    Int installments
+    TransactionStatus status
+    String providerTransactionId
+    CardBrand cardBrand
+    String cardLast4
+    String idempotencyKey UK
+    String requestHash
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Delivery {
+    String id PK
+    String transactionId UK
+    String customerId
+    String addressLine
+    String city
+    String region
+    DeliveryStatus status
+    DateTime createdAt
+    DateTime updatedAt
+  }
+  Transaction }o--|| Product : "product"
+  Transaction }o--|| Customer : "customer"
+  Delivery }o--|| Transaction : "transaction"
+  Delivery }o--|| Customer : "customer"
 ```
 
 <!-- /gen:er -->
@@ -290,10 +333,10 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |   Líneas |      Ramas | Funciones | Sentencias |
-| --------- | -------: | ---------: | --------: | ---------: |
-| API       | 100 % ✅ | 97.43 % ✅ |  100 % ✅ |   100 % ✅ |
-| Web       | 100 % ✅ | 96.77 % ✅ |  100 % ✅ |  99.6 % ✅ |
+| Workspace |     Líneas |      Ramas |  Funciones | Sentencias |
+| --------- | ---------: | ---------: | ---------: | ---------: |
+| API       | 97.04 % ✅ | 88.36 % ✅ | 96.89 % ✅ | 96.89 % ✅ |
+| Web       |   100 % ✅ | 95.27 % ✅ |   100 % ✅ | 99.38 % ✅ |
 
 Umbral mínimo: 85 %.
 
