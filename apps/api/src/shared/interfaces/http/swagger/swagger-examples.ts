@@ -79,7 +79,7 @@ export const checkoutExamples = {
     code: 'PAYMENT_PROVIDER_UNAVAILABLE',
     message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
   },
-  /** The provider rejected our keys or URL (misconfiguration); details stay in the logs. */
+  /** The provider rejected our keys or URL (misconfiguration). The client sees the same response as an outage; only the cause differs, and it stays in the logs. */
   providerConfig: {
     code: 'PAYMENT_PROVIDER_UNAVAILABLE',
     message: 'El proveedor de pagos no respondió. Estamos verificando tu pago.',
