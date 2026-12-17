@@ -54,4 +54,26 @@ describe('QuantitySelector', () => {
     render(<Default value={4} />);
     expect(screen.getByText('4')).toHaveAttribute('aria-live', 'polite');
   });
+
+  it('groups the controls as "Cantidad"', () => {
+    render(<Default />);
+    expect(screen.getByRole('group', { name: 'Cantidad' })).toBeInTheDocument();
+  });
+
+  it('explains the limit when stock is what caps it', () => {
+    render(<Default max={3} value={3} />);
+    expect(screen.getByText('Máximo 3 unidades: es el stock disponible.')).toBeInTheDocument();
+  });
+
+  it('uses the singular for a single unit', () => {
+    render(<Default max={1} value={1} />);
+    expect(screen.getByText('Máximo 1 unidad: es el stock disponible.')).toBeInTheDocument();
+  });
+
+  it('shows no stock hint at the rule cap or below it', () => {
+    const { rerender } = render(<AtMax />);
+    expect(screen.queryByText(/es el stock disponible/)).not.toBeInTheDocument();
+    rerender(<Default max={3} value={2} />);
+    expect(screen.queryByText(/es el stock disponible/)).not.toBeInTheDocument();
+  });
 });
