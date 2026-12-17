@@ -22,7 +22,7 @@ function setup({
       log.moved.push([item, status]);
     },
     listItems: async (status) =>
-      ({ Todo: todoItems, QA: qaItems }[status] ?? progressItems).filter(
+      (({ Todo: todoItems, QA: qaItems })[status] ?? progressItems).filter(
         (item) => !log.moved.some(([id]) => id === item.itemId),
       ),
   };

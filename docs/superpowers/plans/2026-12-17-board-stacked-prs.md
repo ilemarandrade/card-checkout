@@ -31,22 +31,30 @@
 ### Task 1: "In Progress" para PR con cualquier base menos `main`
 
 **Files:**
+
 - Modify: `scripts/project-status/src/transitions.mjs`
 - Modify: `.github/workflows/project-status.yml`
 - Test: `scripts/project-status/test/pure.test.mjs`, `scripts/project-status/test/cli.test.mjs`
 
 **Interfaces:**
+
 - Produces: `statusFor({ type: 'pr_opened', baseRef })` → `'In Progress'` si `baseRef !== 'main'`, `null` si es `'main'`.
 
 - [ ] **Step 1: Cambiar las pruebas**
 
 En `pure.test.mjs`, test `statusFor maps events to board columns`, añadir:
+
 ```js
 assert.equal(statusFor({ type: 'pr_opened', baseRef: 'feat/83-catalog-molecules' }), 'In Progress');
 ```
+
 En `cli.test.mjs`, renombrar `'--on-pr-opened moves linked issues only when the base is qa'` a `'--on-pr-opened moves linked issues for any base except main'`, añadir el PR `3: { base: { ref: 'feat/83-catalog-molecules' }, body: 'Closes #7' }`, ejecutarlo y esperar:
+
 ```js
-assert.deepEqual(log.moved, [['item-n5', 'In Progress'], ['item-n7', 'In Progress']]);
+assert.deepEqual(log.moved, [
+  ['item-n5', 'In Progress'],
+  ['item-n7', 'In Progress'],
+]);
 ```
 
 - [ ] **Step 2: Correr y ver que fallan**
@@ -77,19 +85,23 @@ git commit -m "fix(ci): mark stacked pull requests as in progress on the board (
 ### Task 2: Encontrar el PR fusionado de una issue sin filtrar por base
 
 **Files:**
+
 - Modify: `scripts/project-status/src/github.mjs`, `scripts/project-status/src/cli.mjs`
 - Test: `scripts/project-status/test/board.test.mjs`, `scripts/project-status/test/cli.test.mjs`
 
 **Interfaces:**
+
 - Produces: `github.mergedPrFor(issue: number): Promise<{ number: number, mergeSha: string } | null>` (reemplaza a `mergedQaPrFor`). Pide `GET /repos/<repo>/pulls?state=closed&per_page=100` (sin `base=`) y devuelve el primero con `merged_at` cuyo cuerpo cierra la issue.
 
 - [ ] **Step 1: Cambiar la prueba**
 
 En `board.test.mjs`, test `github helpers build the right requests`: usar `github.mergedPrFor` en lugar de `mergedQaPrFor` (mismas aserciones) y añadir:
+
 ```js
 const listCall = calls.find(([, path]) => path.includes('pulls?state=closed'));
 assert.equal(listCall[1], '/repos/o/r/pulls?state=closed&per_page=100');
 ```
+
 En `cli.test.mjs`, el doble `github` expone `mergedPrFor` en lugar de `mergedQaPrFor`.
 
 - [ ] **Step 2: Correr y ver que falla**
@@ -116,16 +128,19 @@ git commit -m "fix(ci): find an issue's merged pull request whatever its base (#
 ### Task 3: El despliegue a QA recupera tarjetas en "Todo"
 
 **Files:**
+
 - Modify: `scripts/project-status/src/cli.mjs`
 - Test: `scripts/project-status/test/cli.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `github.mergedPrFor` (Task 2), `board.listItems(status)`, `selectDeployedIssues(items, { fromStatus, isAncestor })` (sin cambios).
 - Produces: `--on-qa-deployed <sha>` mueve a "QA" las issues en "Todo" y en "In Progress" cuyo merge es ancestro de `<sha>`.
 
 - [ ] **Step 1: Prueba que falla**
 
 En `cli.test.mjs`, `setup` acepta `todoItems = []` y `listItems` devuelve `todoItems` para `'Todo'`, `qaItems` para `'QA'` y `progressItems` para el resto. Nueva prueba:
+
 ```js
 test('--on-qa-deployed also moves deployed Todo issues to QA', async () => {
   const { deps, log } = setup({
@@ -137,9 +152,13 @@ test('--on-qa-deployed also moves deployed Todo issues to QA', async () => {
     ancestors: ['sha-8', 'sha-3'],
   });
   assert.equal(await run(['--on-qa-deployed', 'abcdef123456'], deps), 0);
-  assert.deepEqual(log.moved, [['t8', 'QA'], ['i3', 'QA']]);
+  assert.deepEqual(log.moved, [
+    ['t8', 'QA'],
+    ['i3', 'QA'],
+  ]);
 });
 ```
+
 (`t9` no se mueve: su merge no está en lo desplegado.)
 
 - [ ] **Step 2: Correr y ver que falla**
@@ -166,6 +185,7 @@ git commit -m "fix(ci): catch up todo issues when their merge reaches qa (#109)"
 ### Task 4: Documentación y verificación final
 
 **Files:**
+
 - Modify: `CLAUDE.md` (sección "Estados del tablero")
 
 - [ ] **Step 1: Texto**
@@ -184,4 +204,5 @@ git add CLAUDE.md
 git commit -m "docs(repo): describe board moves for stacked pull requests (#109)"
 git push -u origin fix/109-board-stacked-prs
 ```
+
 PR hacia `qa` con `Closes #109`, qué cambió, cómo se probó (✅/❌/⏭️) y el límite de 100 PR cerrados. Revisión con `code-reviewer` antes de marcarlo listo.

@@ -84,4 +84,4 @@ Este repo lo atiende el trabajador nocturno de `ilemarandrade/claude-ops`.
 
 ## Estados del tablero
 
-Todo → In Progress (PR abierto hacia `qa`) → QA (merge en `qa`) → Done (release a `main`; la issue se cierra).
+Todo → In Progress (PR abierto hacia `qa` o apilado sobre otro PR) → QA (merge desplegado en QA; también recupera tarjetas que se quedaron en Todo) → Done (release a `main`; la issue se cierra).
