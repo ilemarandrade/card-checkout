@@ -25,9 +25,12 @@ export function createGithub({ rest, repo }) {
       return rest('GET', `/repos/${repo}/commits/${sha}/pulls`);
     },
 
-    /** The PR integrated into qa that closes `issue`, with its merge commit. */
-    async mergedQaPrFor(issue) {
-      const pulls = await rest('GET', `/repos/${repo}/pulls?state=closed&base=qa&per_page=100`);
+    /**
+     * The merged PR that closes `issue`, with its merge commit, whatever its base: a stacked PR
+     * may merge into its parent's branch. Callers check the merge reached the deployed commit.
+     */
+    async mergedPrFor(issue) {
+      const pulls = await rest('GET', `/repos/${repo}/pulls?state=closed&per_page=100`);
       const pull = pulls.find(
         (candidate) => candidate.merged_at && parseLinkedIssues(candidate.body).includes(issue),
       );

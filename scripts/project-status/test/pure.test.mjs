@@ -14,6 +14,10 @@ test('parseLinkedIssues finds keywords without duplicates, in order', () => {
 test('statusFor maps events to board columns', () => {
   assert.equal(statusFor({ type: 'issue_opened' }), 'Todo');
   assert.equal(statusFor({ type: 'pr_opened', baseRef: 'qa' }), 'In Progress');
+  assert.equal(
+    statusFor({ type: 'pr_opened', baseRef: 'feat/83-catalog-molecules' }),
+    'In Progress',
+  );
   assert.equal(statusFor({ type: 'pr_opened', baseRef: 'main' }), null);
   assert.equal(statusFor({ type: 'qa_deployed' }), 'QA');
   assert.equal(statusFor({ type: 'release' }), 'Done');

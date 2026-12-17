@@ -5,7 +5,7 @@ on:
     types: [opened]
   pull_request:
     types: [opened, reopened, ready_for_review]
-    branches: [qa]
+    branches-ignore: [main]
   workflow_run:
     workflows: [deploy-qa, deploy]
     types: [completed]
