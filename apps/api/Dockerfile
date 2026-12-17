@@ -24,7 +24,8 @@ CMD ["pnpm", "exec", "nest", "start", "--watch"]
 
 # ---- build: compile to dist ----
 FROM dev AS build
-RUN pnpm exec nest build
+# --ignore-scripts skips the postinstall, so the client is generated here
+RUN pnpm exec prisma generate && pnpm exec nest build
 
 # ---- prod: last stage on purpose (Railway builds the last one) ----
 FROM node:22-alpine AS prod
@@ -37,7 +38,10 @@ COPY apps/web/package.json apps/web/package.json
 COPY infra/package.json infra/package.json
 COPY scripts/content-guard/package.json scripts/content-guard/package.json
 COPY scripts/project-status/package.json scripts/project-status/package.json
+RUN apk add --no-cache openssl
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter ./apps/api
+COPY apps/api/prisma apps/api/prisma
+RUN pnpm --filter ./apps/api exec prisma generate
 COPY --from=build /repo/apps/api/dist apps/api/dist
 COPY apps/api/docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && chown -R node:node /repo
