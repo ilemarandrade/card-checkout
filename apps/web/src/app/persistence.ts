@@ -27,9 +27,13 @@ const WHITELIST = [
   'idempotencyKey',
 ] as const satisfies ReadonlyArray<keyof CheckoutState>;
 
-const TRANSACTION_WHITELIST = ['id', 'status', 'reference'] as const satisfies ReadonlyArray<
-  keyof TransactionState
->;
+const TRANSACTION_WHITELIST = [
+  'id',
+  'status',
+  'reference',
+  'totalInCents',
+  'createdAt',
+] as const satisfies ReadonlyArray<keyof TransactionState>;
 
 type PersistedCheckout = Pick<CheckoutState, (typeof WHITELIST)[number]>;
 type PersistedTransaction = Pick<TransactionState, (typeof TRANSACTION_WHITELIST)[number]>;
@@ -57,6 +61,8 @@ export function selectPersistable(state: RootState): PersistableState {
       id: transaction.id,
       status: transaction.status,
       reference: transaction.reference,
+      totalInCents: transaction.totalInCents,
+      createdAt: transaction.createdAt,
     },
   };
 }

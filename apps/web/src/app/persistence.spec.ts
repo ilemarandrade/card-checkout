@@ -82,7 +82,7 @@ describe('persistence', () => {
     );
   });
 
-  it('persists transaction id, status and reference but not submitting or error', async () => {
+  it('persists transaction id, status, reference, total and creation date but not submitting or error', async () => {
     const store = createAppStore({
       ...readyState(),
     });
@@ -92,11 +92,22 @@ describe('persistence', () => {
     });
     await store.dispatch(submitPayment());
     const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
-    expect(parsed.state.transaction).toEqual({ id: 'tx-1', status: 'PENDING', reference: 'REF-1' });
+    expect(parsed.state.transaction).toEqual({
+      id: 'tx-1',
+      status: 'PENDING',
+      reference: 'REF-1',
+      totalInCents: 11300000,
+      createdAt: '2026-12-17T10:00:00.000Z',
+    });
+    expect(window.localStorage.getItem(STORAGE_KEY)).not.toMatch(
+      /cvc|cardNumber|4242424242424242/i,
+    );
     expect(Object.keys(selectPersistable(store.getState()).transaction).sort()).toEqual([
+      'createdAt',
       'id',
       'reference',
       'status',
+      'totalInCents',
     ]);
     const reloaded = createAppStore(loadPersistedState());
     expect(reloaded.getState().transaction).toEqual({
@@ -105,8 +116,8 @@ describe('persistence', () => {
       reference: 'REF-1',
       error: null,
       submitting: false,
-      totalInCents: null,
-      createdAt: null,
+      totalInCents: 11300000,
+      createdAt: '2026-12-17T10:00:00.000Z',
       polling: false,
       pollingTimedOut: false,
     });
