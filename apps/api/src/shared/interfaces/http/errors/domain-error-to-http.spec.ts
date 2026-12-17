@@ -3,6 +3,7 @@ import {
   customerNotFound,
   deliveryNotFound,
   idempotencyConflict,
+  idempotencyKeyTaken,
   invalidTransition,
   outOfStock,
   paymentProviderUnavailable,
@@ -58,6 +59,9 @@ describe('domain error to http', () => {
     expect(toHttpError(deliveryNotFound('d')).message).toBe('La entrega no existe.');
     expect(toHttpError(idempotencyConflict('k')).message).toBe(
       'Esta solicitud ya se envió con otros datos.',
+    );
+    expect(toHttpError(idempotencyKeyTaken('k')).message).toBe(
+      'Esta solicitud ya se está procesando.',
     );
   });
 

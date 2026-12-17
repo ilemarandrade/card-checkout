@@ -6,6 +6,7 @@ export type DomainErrorCode =
   | 'DELIVERY_NOT_FOUND'
   | 'OUT_OF_STOCK'
   | 'IDEMPOTENCY_CONFLICT'
+  | 'IDEMPOTENCY_KEY_TAKEN'
   | 'INVALID_TRANSITION'
   | 'PAYMENT_REJECTED'
   | 'PAYMENT_PROVIDER_UNAVAILABLE';
@@ -78,6 +79,15 @@ export function idempotencyConflict(idempotencyKey: string): DomainError {
   return {
     code: 'IDEMPOTENCY_CONFLICT',
     message: `Idempotency key ${idempotencyKey} was already used with a different request`,
+    details: { idempotencyKey },
+  };
+}
+
+/** The key was inserted by a concurrent request; the use case answers with a replay, so it never reaches HTTP. */
+export function idempotencyKeyTaken(idempotencyKey: string): DomainError {
+  return {
+    code: 'IDEMPOTENCY_KEY_TAKEN',
+    message: `Idempotency key ${idempotencyKey} was taken by a concurrent request`,
     details: { idempotencyKey },
   };
 }

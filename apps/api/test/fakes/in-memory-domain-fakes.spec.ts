@@ -76,6 +76,15 @@ describe('InMemoryTransactionRepository', () => {
     expect(await repo.findByIdempotencyKey('x')).toBeNull();
   });
 
+  it('refuses a second transaction with a taken idempotency key', async () => {
+    const repo = new InMemoryTransactionRepository();
+    await repo.save(makeTransaction('t1', 'k1'));
+    const dup = await repo.save(makeTransaction('t2', 'k1'));
+    expect(!dup.ok && dup.error.code).toBe('IDEMPOTENCY_KEY_TAKEN');
+    expect(await repo.findById('t2')).toBeNull();
+    expect((await repo.save(makeTransaction('t1', 'k1'))).ok).toBe(true);
+  });
+
   it('resolves a pending transaction only once under concurrency', async () => {
     const repo = new InMemoryTransactionRepository();
     await repo.save(makeTransaction('t1', 'k1'));
