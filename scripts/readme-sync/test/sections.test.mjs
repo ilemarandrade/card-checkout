@@ -25,3 +25,7 @@ test('missingSections only counts level-2 headings', () => {
     'Seguridad',
   ]);
 });
+
+test('missingSections requires the "Cómo probar" section', () => {
+  assert.deepEqual(missingSections(full.replace('## Cómo probar\n', '')), ['Cómo probar']);
+});

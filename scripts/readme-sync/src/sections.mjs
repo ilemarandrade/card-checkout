@@ -1,6 +1,7 @@
 export const REQUIRED_SECTIONS = [
   'Descripción',
   'URLs desplegadas',
+  'Cómo probar',
   'Swagger',
   'Arquitectura',
   'Modelo de datos',
