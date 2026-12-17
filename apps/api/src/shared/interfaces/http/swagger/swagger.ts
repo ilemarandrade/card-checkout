@@ -25,6 +25,7 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Health', 'Estado del servicio.')
     .addTag('Products', 'Catálogo de productos (paginado).')
     .addTag('Stock', 'Unidades disponibles de un producto.')
+    .addTag('Checkout', 'Configuración del pago: tarifas y aceptación de términos.')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs-json' });

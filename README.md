@@ -69,11 +69,11 @@ docs/         diseño, plan y ADRs
 
 <!-- gen:progress -->
 
-**Avance general:** `██░░░░░░░░` 14/86 issues cerradas
+**Avance general:** `██░░░░░░░░` 14/87 issues cerradas
 
 | Etapa                               | Estado | Avance             |
 | ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `████░░░░░░` 14/40 |
+| S0 Fundación y despliegue esqueleto |   🔵   | `███░░░░░░░` 14/41 |
 | S1 Catálogo                         |   🔵   | `░░░░░░░░░░` 0/15  |
 | S2 Datos de pago y entrega          |   🔵   | `░░░░░░░░░░` 0/14  |
 | S3 Pago                             |   🔵   | `░░░░░░░░░░` 0/9   |
@@ -130,6 +130,10 @@ El catálogo se expone en tres endpoints de lectura (documentados en `/api/docs`
 
 - **Paginación:** `?page=` (≥ 1, por defecto 1) y `?limit=` (1 a 50, por defecto 10). La respuesta trae `meta.pagination` con `page`, `limit`, `total`, `totalPages` y `hasNext`. Una página más allá del final responde 200 con `data: []`.
 - Un producto inexistente responde 404 `PRODUCT_NOT_FOUND`.
+
+### Configuración del pago
+
+`GET /api/checkout/config` (tag `Checkout`) entrega lo que la pantalla 2 necesita antes de mostrar los términos: `baseFeeInCents` y `deliveryFeeInCents` (centavos COP), `currency: 'COP'` y `acceptance` con `acceptanceToken`, `acceptancePermalink`, `personalDataAuthToken` y `personalDataPermalink`, obtenidos del proveedor de pagos en cada petición (sin caché). Si el proveedor falla responde 502 `PAYMENT_PROVIDER_UNAVAILABLE` con `data: null`; los detalles internos solo van a los logs.
 
 <!-- gen:endpoints -->
 
@@ -213,6 +217,10 @@ sequenceDiagram
 ```
 
 > 💡 **Decisión:** el stock se **reserva** al crear la transacción y se libera si el pago falla, en vez de descontarse al final. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad.
+
+### 🛍️ Pantalla 1: productos
+
+La ruta `/` lista el catálogo real de la API en un grid (1 columna en móvil, 2 desde `tablet`). Muestra el stock de cada producto ("10 disponibles", "Últimas 2 unidades", "Agotado"), pagina con "Ver más productos" y trae estados de carga, error con "Reintentar" y lista vacía. El botón de pago aún no hace nada: llega con el modal de la etapa S2. Las 20 imágenes del seed viven en `apps/web/public/images/products/` (1x y 2x en WebP, menos de 200 KB cada una) y son de relleno; sus fuentes están en `SOURCES.md`.
 
 ## 🧭 Decisiones
 
