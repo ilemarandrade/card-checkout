@@ -169,11 +169,12 @@ Delivery    (id, transactionId FK unique, customerId FK, addressLine, city, regi
 
 - Se distingue el **rechazo definitivo** del proveedor del **resultado desconocido**, según su respuesta (contrato confirmado en el sandbox el 2026-12-17):
 
-  | Respuesta del proveedor                                                                                           | Error del puerto                                                    | Efecto                                                                            |
-  | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-  | 422 (firma, token, monto, referencia repetida, aceptación) u otro 4xx, o estado final `DECLINED`/`VOIDED`/`ERROR` | `PAYMENT_REJECTED`                                                  | `ERROR` y se libera el stock                                                      |
-  | 401 o 403 (nuestra llave incorrecta o ausente)                                                                    | `PAYMENT_PROVIDER_UNAVAILABLE` (502), con log de error sin la llave | `ERROR` y se libera el stock: el proveedor nunca creó el pago                     |
-  | 404 en `getPayment`, 429, 5xx, timeout o red caída                                                                | `PAYMENT_PROVIDER_UNAVAILABLE`                                      | la transacción **sigue `PENDING`**; nunca se libera stock sin saber si hubo cobro |
+  | Operación y respuesta del proveedor                                                                                                                                    | Error del puerto                                                                                         | Efecto                                                                            |
+  | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+  | `createCardPayment`: 422 (firma, token, monto, referencia repetida, aceptación) u otro 4xx que no sea 401, 403, 404 ni 429; o estado final `DECLINED`/`VOIDED`/`ERROR` | `PAYMENT_REJECTED`                                                                                       | `ERROR` y se libera el stock                                                      |
+  | `createCardPayment`: 401, 403 o 404 (nuestra llave o URL mal configurada)                                                                                              | `PAYMENT_PROVIDER_UNAVAILABLE` (502) con `details.reason: 'PROVIDER_CONFIG'` y log de error sin la llave | `ERROR` y se libera el stock: el proveedor nunca creó el pago                     |
+  | `createCardPayment`: 429, 5xx, timeout, red caída, 3xx o cuerpo no JSON                                                                                                | `PAYMENT_PROVIDER_UNAVAILABLE`                                                                           | la transacción **sigue `PENDING`**; nunca se libera stock sin saber si hubo cobro |
+  | `getPayment`, `findPaymentByReference`, `getAcceptance`: cualquier fallo (con log de error si es 401, 403 o 404)                                                       | `PAYMENT_PROVIDER_UNAVAILABLE`                                                                           | la transacción **sigue `PENDING`**: el pago ya existe en el proveedor             |
 
   Un 401 no es un rechazo del pago: con una llave mal configurada el comprador no debe ver "tu tarjeta fue rechazada".
 
@@ -212,7 +213,7 @@ Pedido explícito del usuario: documentación explícita, con casos borde y todo
   - 400: cuerpo inválido (un ejemplo por tipo: email mal formado, cantidad 0, campo extra no permitido, UUID inválido).
   - 404: producto inexistente.
   - 409: sin stock suficiente; misma `Idempotency-Key` con otro cuerpo.
-  - 422: token de tarjeta o de aceptación rechazado por el proveedor, firma inválida o referencia ya usada.
+  - 422: token de tarjeta (incluido uno con formato inválido) o de aceptación rechazado por el proveedor, firma inválida o referencia ya usada.
   - 429: límite de peticiones.
   - 502: proveedor no disponible (la transacción queda `PENDING` y se reconcilia) o llave del proveedor mal configurada (la transacción pasa a `ERROR` y se libera el stock).
   - 500: error inesperado (sin detalles internos).
