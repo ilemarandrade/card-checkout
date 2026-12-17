@@ -42,6 +42,8 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Stock', 'Unidades disponibles de un producto.')
     .addTag('Checkout', 'Configuración del pago: tarifas y aceptación de términos.')
     .addTag('Transactions', 'Cobro con tarjeta e idempotencia.')
+    .addTag('Customers', 'Lectura de clientes, con el correo enmascarado.')
+    .addTag('Deliveries', 'Lectura de entregas.')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs-json' });

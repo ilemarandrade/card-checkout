@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CreateTransaction } from './application/create-transaction.use-case';
+import { GetTransactionStatus } from './application/get-transaction-status.use-case';
 import { CustomerModule } from '../customer/customer.module';
 import {
   STOCK_REPOSITORY,
@@ -131,7 +132,24 @@ import { SystemClock } from '../shared/infrastructure/system-clock';
         APP_CONFIG,
       ],
     },
+    {
+      provide: GetTransactionStatus,
+      useFactory: (
+        uow: UnitOfWork,
+        transactions: TransactionRepository,
+        deliveries: DeliveryRepository,
+        gateway: PaymentGateway,
+        clock: Clock,
+      ) => new GetTransactionStatus({ uow, transactions, deliveries, gateway, clock }),
+      inject: [UNIT_OF_WORK, TRANSACTION_REPOSITORY, DELIVERY_REPOSITORY, PAYMENT_GATEWAY, CLOCK],
+    },
   ],
-  exports: [TRANSACTION_REPOSITORY, STOCK_REPOSITORY, UNIT_OF_WORK, CreateTransaction],
+  exports: [
+    TRANSACTION_REPOSITORY,
+    STOCK_REPOSITORY,
+    UNIT_OF_WORK,
+    CreateTransaction,
+    GetTransactionStatus,
+  ],
 })
 export class TransactionModule {}
