@@ -41,7 +41,10 @@ function isRecord(value: unknown): value is Json {
 
 function scrub(value: unknown, secrets: string[]): unknown {
   if (typeof value === 'string') {
-    return secrets.reduce((text, secret) => text.split(secret).join(REDACTED), value);
+    return secrets.reduce(
+      (text, secret) => (secret === '' ? text : text.split(secret).join(REDACTED)),
+      value,
+    );
   }
   if (Array.isArray(value)) return value.map((item) => scrub(item, secrets));
   if (isRecord(value)) {
