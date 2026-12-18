@@ -152,6 +152,7 @@ Vencimiento futuro (por ejemplo `12/30`) y cualquier CVC de 3 dígitos.
 - El stock baja tras una compra aprobada.
 - Refrescar en cualquier paso no pierde el progreso.
 - En DevTools → Application → `localStorage`, la clave `cc:checkout:v1` nunca guarda el número ni el CVC.
+- Para ver la entrega de una compra aprobada, toma el `deliveryId` de la transacción (`GET /api/transactions/:id`) y consúltalo en `GET /api/deliveries/:id` desde Swagger (tag `Deliveries`): devuelve dirección, ciudad, departamento y `status`. Ver [🔌 Endpoints](#-endpoints).
 
 Para probar la API directamente, usa Swagger (`/api/docs`); `POST /api/transactions` exige el header `Idempotency-Key` (un UUID v4 por intento).
 
