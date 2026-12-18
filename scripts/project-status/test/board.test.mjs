@@ -64,6 +64,25 @@ test('listItems returns only issues in the given status', async () => {
   assert.deepEqual(items, [{ itemId: 'I1', issue: 3, status: 'QA' }]);
 });
 
+test('listIssueNumbers follows the cursor across pages', async () => {
+  const pages = {
+    null: {
+      nodes: [{ id: 'I1', content: { number: 3 } }],
+      pageInfo: { hasNextPage: true, endCursor: 'C1' },
+    },
+    C1: {
+      nodes: [{ id: 'I2', content: { number: 4 } }],
+      pageInfo: { hasNextPage: false, endCursor: null },
+    },
+  };
+  const graphql = async (query, variables) => {
+    if (query.includes('projectV2(number'))
+      return { user: { projectV2: { id: 'P1', field: { id: 'F1', options: ALL } } } };
+    return { node: { items: pages[variables.after] } };
+  };
+  assert.deepEqual(await createBoard({ graphql }).listIssueNumbers(), [3, 4]);
+});
+
 test('github helpers build the right requests', async () => {
   const calls = [];
   const state = { state: 'open' };
