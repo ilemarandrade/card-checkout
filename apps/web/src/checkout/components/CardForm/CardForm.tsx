@@ -33,6 +33,7 @@ export function CardForm({ disabled = false }: CardFormProps) {
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
+            ref={field.ref}
             error={errors.number?.message}
             disabled={disabled}
           />
@@ -61,6 +62,8 @@ export function CardForm({ disabled = false }: CardFormProps) {
                 onCvcChange={cvc.onChange}
                 onExpiryBlur={expiry.onBlur}
                 onCvcBlur={cvc.onBlur}
+                expiryRef={expiry.ref}
+                cvcRef={cvc.ref}
                 errors={{ expiry: errors.expiry?.message, cvc: errors.cvc?.message }}
                 disabled={disabled}
               />

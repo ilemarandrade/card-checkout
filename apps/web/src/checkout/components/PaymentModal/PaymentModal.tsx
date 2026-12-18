@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
+import type { FieldErrors } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
@@ -28,6 +29,22 @@ export interface PaymentModalProps {
 type PaymentFormValues = CardFormValues & DeliveryFormValues;
 
 const resolver = zodResolver(cardSchema.and(deliverySchema));
+
+/** Top-to-bottom order on screen: react-hook-form would follow registration order, which puts the checkbox first. */
+const FIELD_ORDER: (keyof PaymentFormValues)[] = [
+  'number',
+  'holder',
+  'expiry',
+  'cvc',
+  'installments',
+  'fullName',
+  'email',
+  'phone',
+  'addressLine',
+  'city',
+  'region',
+  'acceptTerms',
+];
 
 function initialValues(
   customer: CheckoutState['customer'],
@@ -57,21 +74,24 @@ export function PaymentModal({ open, onClose }: PaymentModalProps) {
 function PaymentSheet({ onClose }: { onClose: () => void }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { config, configStatus, tokenizeStatus, customer, delivery } =
+  const { config, configStatus, tokenizeStatus, tokenizeError, customer, delivery } =
     useAppSelector(selectCheckout);
   const titleId = useId();
   const termsErrorId = useId();
+  const failureRef = useRef<HTMLDivElement>(null);
   // Delivery already saved when the sheet opens: back from a refresh or from "Editar datos".
   const [recovered] = useState(() => delivery !== null);
 
   const methods = useForm<PaymentFormValues>({
     resolver,
     mode: 'onTouched',
+    shouldFocusError: false,
     defaultValues: initialValues(customer, delivery),
   });
   const {
     register,
     handleSubmit,
+    setFocus,
     formState: { errors },
   } = methods;
 
@@ -81,11 +101,20 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
 
   const tokenizing = tokenizeStatus === 'loading';
   const failed = tokenizeStatus === 'failed';
+  // The alert sits above the fields: bring it into view so the person reads the reason.
+  useEffect(() => {
+    if (failed) failureRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [failed, tokenizeError]);
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onValid = async (values: PaymentFormValues) => {
     const ok = await dispatch(tokenizeAndSave({ card: values, delivery: values }));
     if (ok) void navigate('/checkout/summary');
-  });
+  };
+  const onInvalid = (invalid: FieldErrors<PaymentFormValues>) => {
+    const first = FIELD_ORDER.find((name) => invalid[name]);
+    if (first) setFocus(first);
+  };
+  const onSubmit = handleSubmit(onValid, onInvalid);
 
   let body;
   if (!config) {
@@ -124,13 +153,20 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
         ) : null}
         {failed ? (
           <div
+            ref={failureRef}
             role="alert"
             className="bg-neutral-0 text-danger-500 ring-danger-500 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
           >
             <Icon name="alert" />
             <div className="min-w-0 text-neutral-900">
-              <strong className="block">No pudimos validar tu tarjeta.</strong>
-              <span>Revisa los datos o intenta con otra tarjeta.</span>
+              {tokenizeError ? (
+                <span>{tokenizeError}</span>
+              ) : (
+                <>
+                  <strong className="block">No pudimos validar tu tarjeta.</strong>
+                  <span>Revisa los datos o intenta con otra tarjeta.</span>
+                </>
+              )}
             </div>
           </div>
         ) : null}

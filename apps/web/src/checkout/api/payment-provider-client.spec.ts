@@ -59,6 +59,40 @@ describe('tokenizeCard', () => {
     expect(error.message).not.toMatch(/4242|123/);
   });
 
+  it('keeps the first provider message and ignores the field names', async () => {
+    reply(422, {
+      error: {
+        type: 'INPUT_VALIDATION_ERROR',
+        messages: {
+          card_holder: ['no debe contener menos de 5 caracteres'],
+          number: ['el número no es válido'],
+        },
+      },
+    });
+    expect((await failure()).detail).toBe('no debe contener menos de 5 caracteres');
+  });
+
+  it('skips empty lists and messages that echo a card number', async () => {
+    reply(422, {
+      error: { messages: { number: [], cvc: ['4242424242424242'], exp_year: ['vencida'] } },
+    });
+    expect((await failure()).detail).toBe('vencida');
+  });
+
+  it.each([
+    ['no messages', { error: { type: 'X' } }],
+    ['messages that are not lists', { error: { messages: { number: 'mal' } } }],
+    ['an empty body', null],
+  ])('has no detail with %s', async (_name, body) => {
+    reply(422, body);
+    expect((await failure()).detail).toBeUndefined();
+  });
+
+  it('has no detail when the error body is not JSON', async () => {
+    fetchMock.mockResolvedValue({ status: 500, json: () => Promise.reject(new Error('x')) });
+    expect(await failure()).toMatchObject({ status: 500, detail: undefined });
+  });
+
   it('fails on a network error', async () => {
     fetchMock.mockRejectedValue(new TypeError('failed 4242424242424242'));
     const error = await failure();
