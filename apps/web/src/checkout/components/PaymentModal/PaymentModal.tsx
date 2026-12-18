@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
@@ -14,11 +14,11 @@ import {
   tokenizeAndSave,
 } from '@/checkout/store/checkout.slice';
 import type { CheckoutState } from '@/checkout/store/checkout.slice';
-import { useFocusTrap } from '@/shared/lib/use-focus-trap';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
+import { SheetDialog } from '@/shared/ui/templates/SheetDialog';
 
 export interface PaymentModalProps {
   open: boolean;
@@ -61,7 +61,6 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
     useAppSelector(selectCheckout);
   const titleId = useId();
   const termsErrorId = useId();
-  const sheetRef = useRef<HTMLDivElement>(null);
   // Delivery already saved when the sheet opens: back from a refresh or from "Editar datos".
   const [recovered] = useState(() => delivery !== null);
 
@@ -81,13 +80,6 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
   }, [dispatch, configStatus]);
 
   const tokenizing = tokenizeStatus === 'loading';
-  // Closing mid-request would unmount the sheet and navigate from a dead component.
-  useFocusTrap(sheetRef, {
-    active: true,
-    onEscape: () => {
-      if (!tokenizing) onClose();
-    },
-  });
   const failed = tokenizeStatus === 'failed';
 
   const onSubmit = handleSubmit(async (values) => {
@@ -192,57 +184,26 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="tablet:items-center fixed inset-0 z-50 flex items-end justify-center">
-      <div aria-hidden="true" className="absolute inset-0 z-40 bg-neutral-900/55" />
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="bg-neutral-0 tablet:h-auto tablet:max-h-11/12 tablet:max-w-lg tablet:rounded-lg h-11/12 relative z-50 flex w-full flex-col overflow-hidden rounded-t-lg shadow-lg"
+    <FormProvider {...methods}>
+      <SheetDialog
+        step="Paso 1 de 2 · Pago y entrega"
+        title="Paga con tarjeta"
+        titleId={titleId}
+        onClose={onClose}
+        // Closing mid-request would unmount the sheet and navigate from a dead component.
+        closeDisabled={tokenizing}
+        closeOnBackdrop={false}
+        onSubmit={(event) => void onSubmit(event)}
+        footer={
+          config ? (
+            <Button type="submit" variant="primary" fullWidth loading={tokenizing}>
+              {tokenizing ? 'Validando tarjeta…' : failed ? 'Reintentar' : 'Continuar al resumen'}
+            </Button>
+          ) : null
+        }
       >
-        <FormProvider {...methods}>
-          <form
-            noValidate
-            onSubmit={(event) => void onSubmit(event)}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-              <div className="min-w-0">
-                <span className="flex gap-2 text-xs font-medium text-neutral-500">
-                  <b className="font-bold text-neutral-900">Paso 1 de 2</b> · Pago y entrega
-                </span>
-                <Text as="h2" size="xl" id={titleId}>
-                  Paga con tarjeta
-                </Text>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={tokenizing}
-                aria-label="Cerrar"
-                className="focus-visible:outline-primary-500 focus-visible:outline-3 inline-flex size-11 flex-none items-center justify-center rounded-full bg-neutral-100 text-neutral-900 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-2">
-              {body}
-            </div>
-            {config ? (
-              <div className="bg-neutral-0 border-t border-neutral-100 px-4 pb-4 pt-3">
-                <Button type="submit" variant="primary" fullWidth loading={tokenizing}>
-                  {tokenizing
-                    ? 'Validando tarjeta…'
-                    : failed
-                      ? 'Reintentar'
-                      : 'Continuar al resumen'}
-                </Button>
-              </div>
-            ) : null}
-          </form>
-        </FormProvider>
-      </div>
-    </div>
+        {body}
+      </SheetDialog>
+    </FormProvider>
   );
 }
