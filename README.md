@@ -11,15 +11,16 @@
 
 </div>
 
-| Enlace                                                                     | Para qué sirve                                                                    |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 🛍️ [App en producción](https://d1suu2n3xh3ib4.cloudfront.net)              | La tienda real: compra un producto con una tarjeta del sandbox.                   |
-| 🧪 [App en QA](https://card-checkout-web.pages.dev)                        | El mismo flujo en el ambiente de pruebas.                                         |
-| 📚 [Swagger de producción](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) | La API documentada y probable (`POST /api/transactions` exige `Idempotency-Key`). |
-| 📘 [Storybook](https://ilemarandrade.github.io/card-checkout/)             | Los componentes de la interfaz, uno por uno.                                      |
-| 🎨 [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997)      | Tokens, átomos y estados, diseñados con Claude.                                   |
-| 🖼️ [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi)             | Las 5 pantallas en 320, 375 y escritorio, diseñadas con Claude.                   |
-| 🧭 [Cómo probar](#-cómo-probar)                                            | Pasos, tarjetas del sandbox y datos de ejemplo.                                   |
+| Enlace                                                                     | Para qué sirve                                                                                           |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 🛍️ [App en producción](https://d1suu2n3xh3ib4.cloudfront.net)              | La tienda real: compra un producto con una tarjeta del sandbox.                                          |
+| 🧪 [App en QA](https://card-checkout-web.pages.dev)                        | El mismo flujo en el ambiente de pruebas.                                                                |
+| 📚 [Swagger de producción](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) | La API documentada y probable (`POST /api/transactions` exige `Idempotency-Key`).                        |
+| 🔌 API (URL base)                                                          | Producción: `https://d1suu2n3xh3ib4.cloudfront.net/api` · QA: `https://card-checkout-web.pages.dev/api`. |
+| 📘 [Storybook](https://ilemarandrade.github.io/card-checkout/)             | Los componentes de la interfaz, uno por uno.                                                             |
+| 🎨 [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997)      | Tokens, átomos y estados, diseñados con Claude.                                                          |
+| 🖼️ [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi)             | Las 5 pantallas en 320, 375 y escritorio, diseñadas con Claude.                                          |
+| 🧭 [Cómo probar](#-cómo-probar)                                            | Pasos, tarjetas del sandbox y datos de ejemplo.                                                          |
 
 > ✅ **Estado:** las etapas S0 a S4 están entregadas y desplegadas; S5 (calidad y entrega) está en curso. Este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
 
@@ -128,6 +129,8 @@ Dónde se ve cada requisito de la prueba:
 | 🚀 Producción | `main` | [d1suu2n3xh3ib4.cloudfront.net](https://d1suu2n3xh3ib4.cloudfront.net)                  | [`/api/health`](https://d1suu2n3xh3ib4.cloudfront.net/api/health) | [`/api/docs`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) · [`/api/docs-json`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs-json) |
 | 📘 Storybook  | `main` | [ilemarandrade.github.io/card-checkout](https://ilemarandrade.github.io/card-checkout/) | —                                                                 | —                                                                                                                                       |
 
+La URL base de la API es `/api` sobre el mismo host de cada web: `https://d1suu2n3xh3ib4.cloudfront.net/api` en producción y `https://card-checkout-web.pages.dev/api` en QA.
+
 QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/0006-qa-environment-off-aws.md)); producción va en AWS (S3 + CloudFront, ECS Fargate, ALB y RDS PostgreSQL 16).
 
 > ⏱️ QA despierta en unos segundos en la primera visita: la API duerme sin tráfico y la primera petición tarda más.
@@ -163,6 +166,14 @@ La interfaz se diseñó con Claude y se implementó fiel a ese diseño: [Design 
 ## 📚 Swagger
 
 La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
+
+Para consultar los endpoints directamente: abre [`/api/docs`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) (o la de [QA](https://card-checkout-web.pages.dev/api/docs)), elige una operación y pulsa **Try it out**; la petición va al mismo host. También sirve `curl` contra la URL base:
+
+```bash
+curl "https://d1suu2n3xh3ib4.cloudfront.net/api/products?limit=1"
+```
+
+`POST /api/transactions` exige el header `Idempotency-Key` (un UUID v4 por intento) y un token de tarjeta del proveedor de pagos, así que se prueba mejor desde la app.
 
 El documento OpenAPI versionado está en [`docs/api/openapi.json`](docs/api/openapi.json); se regenera con `pnpm --filter api openapi:export` y el CI falla si está desfasado.
 
