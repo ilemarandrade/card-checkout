@@ -75,6 +75,31 @@ describe('TransactionResult', () => {
     expect(screen.getByRole('button', { name: 'Volver al catálogo' })).toBeInTheDocument();
   });
 
+  it('is a page with the "Resultado" brand bar, with no step, extra title or fixed foot', () => {
+    render(<Approved />);
+    expect(screen.getByText('Resultado')).toBeInTheDocument();
+    expect(screen.queryByText(/Paso/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Resultado del pago')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('¡Pago aprobado!');
+  });
+
+  it('puts the actions full width inside the content, the retry one secondary', () => {
+    render(<Declined />);
+    const back = screen.getByRole('button', { name: 'Volver al producto' });
+    const retry = screen.getByRole('button', { name: 'Usar otra tarjeta' });
+    expect(back).toHaveClass('w-full');
+    expect(retry).toHaveClass('w-full');
+    expect(back.parentElement).toBe(retry.parentElement);
+  });
+
+  it('marks the section busy only while waiting for the confirmation', () => {
+    const { container, rerender } = render(<Pending />);
+    expect(container.querySelector('section')).toHaveAttribute('aria-busy', 'true');
+    rerender(<PendingTimedOut />);
+    expect(container.querySelector('section')).not.toHaveAttribute('aria-busy');
+  });
+
   it('calls onBack', () => {
     const onBack = jest.fn();
     render(<Approved onBack={onBack} />);

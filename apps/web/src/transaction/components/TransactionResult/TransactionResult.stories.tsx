@@ -17,13 +17,6 @@ const meta = {
     onBack: noop,
     onUseAnotherCard: noop,
   },
-  decorators: [
-    (Story) => (
-      <div className="h-160 mx-auto max-w-sm border border-neutral-300">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof TransactionResult>;
 
 export default meta;
@@ -51,4 +44,13 @@ export const LongContent: Story = {
 
 export const WithoutDetails: Story = {
   args: { status: 'DECLINED', reference: null, totalInCents: null, createdAt: null },
+};
+
+export const Minimum320: Story = {
+  parameters: { viewport: { defaultViewport: 'minimo' } },
+  args: {
+    status: 'DECLINED',
+    reference: 'CC-REFERENCIA-MUY-LARGA-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789',
+    totalInCents: 228780000,
+  },
 };

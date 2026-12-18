@@ -3,7 +3,7 @@ import { shallowEqual } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
-import { fetchProductById, fetchProducts, selectProductById } from '@/catalog';
+import { ProductScreen, fetchProductById, fetchProducts, selectProductById } from '@/catalog';
 import { SummaryBackdrop } from '@/checkout/components/SummaryBackdrop';
 import { selectSummary } from '@/checkout/store/checkout.selectors';
 import {
@@ -26,7 +26,7 @@ export const OUT_OF_STOCK_NOTICE = 'No hay stock suficiente';
 export function SummaryScreen() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { productId, quantity, cardMeta, delivery, config, configStatus } =
+  const { productId, quantity, cardMeta, delivery, customer, config, configStatus } =
     useAppSelector(selectCheckout);
   const product = useAppSelector((state) =>
     productId === null ? undefined : selectProductById(state, productId),
@@ -65,6 +65,12 @@ export function SummaryScreen() {
 
   const handleEdit = () => {
     dispatch(editCheckoutData());
+    void navigate('/');
+  };
+
+  // Back to the product with the cart intact; the transaction is not touched.
+  const handleClose = () => {
+    dispatch(goToStep('PRODUCT'));
     void navigate('/');
   };
 
@@ -109,10 +115,17 @@ export function SummaryScreen() {
       }}
       card={{ brand: cardMeta.brand, last4: cardMeta.last4, installments: cardMeta.installments }}
       delivery={{ address: delivery.addressLine, city: delivery.city, department: delivery.region }}
+      customer={customer}
+      background={
+        <div className="pointer-events-none opacity-60">
+          <ProductScreen />
+        </div>
+      }
       paying={submitting}
       error={error && error.code !== 'OUT_OF_STOCK' ? PAYMENT_ERROR : null}
       onPay={() => void handlePay()}
       onEdit={handleEdit}
+      onClose={handleClose}
     />
   );
 }

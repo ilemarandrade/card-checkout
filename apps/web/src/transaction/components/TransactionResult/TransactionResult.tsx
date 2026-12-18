@@ -6,7 +6,7 @@ import type { IconName } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
 import { SummaryRow } from '@/shared/ui/molecules/SummaryRow';
-import { CheckoutLayout } from '@/shared/ui/templates/CheckoutLayout';
+import { MobileLayout } from '@/shared/ui/templates/MobileLayout';
 import type { TransactionStatus } from '@/transaction/api/transaction-api';
 
 export interface TransactionResultProps {
@@ -121,27 +121,14 @@ export function TransactionResult({
     titleRef.current?.focus();
   }, [variant.title]);
 
-  const action = waiting ? null : (
-    <div className="flex flex-col gap-2">
-      <Button variant="primary" fullWidth onClick={onBack}>
-        Volver al catálogo
-      </Button>
-      {canRetry ? (
-        <Button variant="ghost" fullWidth onClick={onUseAnotherCard}>
-          Usar otra tarjeta
-        </Button>
-      ) : null}
-    </div>
-  );
-
   return (
-    <CheckoutLayout step="Resultado" title="Resultado del pago" action={action}>
+    <MobileLayout brandLabel="Resultado" centered>
       <section
         aria-busy={waiting ? 'true' : undefined}
-        className="flex flex-col items-center gap-3 pt-4 text-center"
+        className="tablet:bg-neutral-0 tablet:rounded-lg tablet:p-8 tablet:shadow-md flex w-full max-w-md flex-col items-center gap-4 text-center"
       >
         <div
-          className={`rounded-pill size-18 flex items-center justify-center ${variant.tone} ${variant.ring}`}
+          className={`rounded-pill size-18 flex flex-none items-center justify-center ${variant.tone} ${variant.ring}`}
         >
           {variant.icon ? (
             <Icon name={variant.icon} size="lg" />
@@ -149,37 +136,49 @@ export function TransactionResult({
             <Spinner label="Confirmando el pago" size="lg" />
           )}
         </div>
-        <h2
+        <h1
           ref={titleRef}
           tabIndex={-1}
-          className="m-0 text-2xl font-bold leading-tight text-neutral-900 outline-none"
+          className="m-0 break-words text-2xl font-bold leading-tight text-neutral-900 outline-none"
         >
           {variant.title}
-        </h2>
-        <Text tone="soft" className="m-0">
+        </h1>
+        <Text tone="soft" className="m-0 break-words">
           {variant.text}
         </Text>
+        {variant.showDetails &&
+        (reference !== null || totalInCents !== null || createdAt !== null) ? (
+          <dl className="bg-neutral-0 m-0 flex w-full flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4 text-left">
+            {reference !== null ? (
+              <div className="flex flex-col gap-1 py-2 text-sm">
+                <dt className="text-neutral-700">Referencia</dt>
+                <dd className="font-code m-0 break-all font-medium">{reference}</dd>
+              </div>
+            ) : null}
+            {totalInCents !== null ? <SummaryRow label="Monto" cents={totalInCents} /> : null}
+            {createdAt !== null ? (
+              <div className="flex justify-between gap-4 py-2 text-sm">
+                <dt className="text-neutral-700">Fecha</dt>
+                <dd className="m-0 text-right font-medium">
+                  {dateFormat.format(new Date(createdAt))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        {waiting ? null : (
+          <div className="flex w-full flex-col gap-2">
+            <Button variant="primary" fullWidth onClick={onBack}>
+              Volver al catálogo
+            </Button>
+            {canRetry ? (
+              <Button variant="secondary" fullWidth onClick={onUseAnotherCard}>
+                Usar otra tarjeta
+              </Button>
+            ) : null}
+          </div>
+        )}
       </section>
-      {variant.showDetails &&
-      (reference !== null || totalInCents !== null || createdAt !== null) ? (
-        <dl className="m-0 flex flex-col divide-y divide-neutral-100 rounded-lg border border-neutral-300 px-4">
-          {reference !== null ? (
-            <div className="flex flex-col gap-1 py-2 text-sm">
-              <dt className="text-neutral-700">Referencia</dt>
-              <dd className="font-code m-0 font-medium">{reference}</dd>
-            </div>
-          ) : null}
-          {totalInCents !== null ? <SummaryRow label="Monto" cents={totalInCents} /> : null}
-          {createdAt !== null ? (
-            <div className="flex justify-between gap-4 py-2 text-sm">
-              <dt className="text-neutral-700">Fecha</dt>
-              <dd className="m-0 text-right font-medium">
-                {dateFormat.format(new Date(createdAt))}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-    </CheckoutLayout>
+    </MobileLayout>
   );
 }
