@@ -73,6 +73,14 @@ describe('SummaryBackdrop', () => {
     expect(screen.getByText('Fondo de prueba')).toBeInTheDocument();
   });
 
+  it('keeps the background inert and hidden so nothing behind can take focus', () => {
+    const { container } = render(<Default background={<button type="button">Detrás</button>} />);
+    const background = container.querySelector('[data-background]');
+    expect(background).toHaveAttribute('inert');
+    expect(background).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Detrás' })).not.toBeInTheDocument();
+  });
+
   it('while paying blocks close, Escape and the backdrop', () => {
     const onClose = jest.fn();
     const { container } = render(<Paying onClose={onClose} />);

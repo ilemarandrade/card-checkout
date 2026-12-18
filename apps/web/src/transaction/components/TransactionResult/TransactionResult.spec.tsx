@@ -81,6 +81,7 @@ describe('TransactionResult', () => {
     expect(screen.queryByText(/Paso/)).not.toBeInTheDocument();
     expect(screen.queryByText('Resultado del pago')).not.toBeInTheDocument();
     expect(screen.getAllByRole('heading')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('¡Pago aprobado!');
   });
 
   it('puts the actions full width inside the content, the retry one secondary', () => {

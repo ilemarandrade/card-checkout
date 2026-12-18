@@ -136,13 +136,13 @@ export function TransactionResult({
             <Spinner label="Confirmando el pago" size="lg" />
           )}
         </div>
-        <h2
+        <h1
           ref={titleRef}
           tabIndex={-1}
           className="m-0 break-words text-2xl font-bold leading-tight text-neutral-900 outline-none"
         >
           {variant.title}
-        </h2>
+        </h1>
         <Text tone="soft" className="m-0 break-words">
           {variant.text}
         </Text>

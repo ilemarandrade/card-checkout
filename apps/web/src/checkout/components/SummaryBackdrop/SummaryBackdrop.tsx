@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { formatCOP } from '@/shared/lib/format-cop';
@@ -65,6 +66,12 @@ export function SummaryBackdrop({
   onEdit,
   onClose,
 }: SummaryBackdropProps) {
+  const backgroundRef = useRef<HTMLDivElement>(null);
+  // React 18 does not know the boolean `inert`: set it on the node so the page behind is not focusable.
+  useEffect(() => {
+    backgroundRef.current?.setAttribute('inert', '');
+  }, []);
+
   const installmentsLabel = `${card.installments} ${card.installments === 1 ? 'cuota' : 'cuotas'}`;
 
   const editButton = (
@@ -107,7 +114,12 @@ export function SummaryBackdrop({
 
   return (
     <>
-      <div aria-hidden="true" className="fixed inset-0 overflow-hidden bg-neutral-50">
+      <div
+        ref={backgroundRef}
+        data-background=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden bg-neutral-50"
+      >
         {background ?? (
           <div className="flex flex-col opacity-60">
             <img

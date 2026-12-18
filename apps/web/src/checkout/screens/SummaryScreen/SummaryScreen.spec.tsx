@@ -234,6 +234,17 @@ describe('SummaryScreen', () => {
     expect(screen.getByRole('heading', { name: 'Productos', hidden: true })).toBeInTheDocument();
   });
 
+  it('does not duplicate alerts or toasts from the page behind', () => {
+    const state = readyState();
+    renderSummary({
+      preloadedState: { ...state, catalog: { ...state.catalog, purchaseToast: true } },
+    });
+    const background = document.querySelector('[data-background]');
+    expect(background).toHaveAttribute('inert');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('"Cerrar" returns to the product list keeping the cart and the transaction untouched', async () => {
     const { store } = renderSummary();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
