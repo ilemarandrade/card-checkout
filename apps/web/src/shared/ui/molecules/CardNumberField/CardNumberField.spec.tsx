@@ -1,6 +1,8 @@
 import { composeStories } from '@storybook/react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 
+import { CardNumberField } from './CardNumberField';
 import * as stories from './CardNumberField.stories';
 
 const { Empty, Visa, Mastercard, UnsupportedBrand, Disabled } = composeStories(stories);
@@ -8,6 +10,12 @@ const { Empty, Visa, Mastercard, UnsupportedBrand, Disabled } = composeStories(s
 const field = () => screen.getByLabelText('Número de tarjeta');
 
 describe('CardNumberField', () => {
+  it('hands the ref to the input', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<CardNumberField ref={ref} value="" onChange={() => undefined} />);
+    expect(ref.current).toBe(field());
+  });
+
   it('emits digits and shows the Mastercard logo while typing', () => {
     const onChange = jest.fn();
     render(<Empty onChange={onChange} />);

@@ -19,6 +19,8 @@ export class TokenizationError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** First validation message sent by the provider, when it sent one. */
+    readonly detail?: string,
   ) {
     super(message);
     this.name = 'TokenizationError';
@@ -29,6 +31,18 @@ const FAILURE = 'No pudimos validar la tarjeta. Revisa los datos e inténtalo de
 
 interface TokenResponse {
   data?: { id?: unknown; brand?: unknown; last_four?: unknown };
+}
+
+/** First text of `error.messages`, ignoring the field names: `{ card_holder: ['...'] }` gives `'...'`. */
+function firstProviderMessage(body: unknown): string | undefined {
+  const messages = (body as { error?: { messages?: unknown } } | null)?.error?.messages;
+  if (typeof messages !== 'object' || messages === null) return undefined;
+  for (const list of Object.values(messages)) {
+    const first: unknown = Array.isArray(list) ? list[0] : undefined;
+    // A message that echoes a card number must never reach the store or the screen.
+    if (typeof first === 'string' && first.trim() !== '' && !/\d{12,}/.test(first)) return first;
+  }
+  return undefined;
 }
 
 /** Tokenizes straight against the payment provider, never through our API client. */
@@ -52,7 +66,13 @@ export async function tokenizeCard(input: TokenizeCardInput): Promise<TokenizedC
   } catch {
     throw new TokenizationError(FAILURE, 0);
   }
-  if (response.status !== 201) throw new TokenizationError(FAILURE, response.status);
+  if (response.status !== 201) {
+    const detail = await response
+      .json()
+      .then(firstProviderMessage)
+      .catch(() => undefined);
+    throw new TokenizationError(FAILURE, response.status, detail);
+  }
 
   let body: TokenResponse;
   try {

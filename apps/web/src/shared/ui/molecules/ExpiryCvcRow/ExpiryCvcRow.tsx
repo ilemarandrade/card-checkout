@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, Ref } from 'react';
 
 import { normalizeCardNumber } from '@/shared/lib/card';
 import { Input } from '@/shared/ui/atoms/Input';
@@ -11,6 +11,9 @@ export interface ExpiryCvcRowProps {
   onCvcChange: (cvc: string) => void;
   onExpiryBlur?: () => void;
   onCvcBlur?: () => void;
+  /** Lets a form library focus the field that failed validation. */
+  expiryRef?: Ref<HTMLInputElement>;
+  cvcRef?: Ref<HTMLInputElement>;
   errors?: { expiry?: string; cvc?: string };
   disabled?: boolean;
 }
@@ -31,6 +34,8 @@ export function ExpiryCvcRow({
   onCvcChange,
   onExpiryBlur,
   onCvcBlur,
+  expiryRef,
+  cvcRef,
   errors,
   disabled = false,
 }: ExpiryCvcRowProps) {
@@ -45,6 +50,7 @@ export function ExpiryCvcRow({
     <div className="grid grid-cols-2 gap-3">
       <FormField label="Vence" hint="Mes/Año" error={errors?.expiry}>
         <Input
+          ref={expiryRef}
           value={maskExpiry(expiry)}
           onChange={handleExpiry}
           onBlur={onExpiryBlur}
@@ -57,6 +63,7 @@ export function ExpiryCvcRow({
       </FormField>
       <FormField label="CVC" hint="3 o 4 dígitos" error={errors?.cvc}>
         <Input
+          ref={cvcRef}
           value={cvc}
           onChange={handleCvc}
           onBlur={onCvcBlur}

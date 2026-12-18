@@ -155,6 +155,31 @@ describe('checkout slice', () => {
     expect(state.customer).toBeNull();
   });
 
+  it('stores the first provider message and clears it on the next attempt', async () => {
+    const store = await storeWithConfig();
+    fetchMock.mockResolvedValueOnce({
+      status: 422,
+      json: () =>
+        Promise.resolve({
+          error: { messages: { card_holder: ['no debe contener menos de 5 caracteres'] } },
+        }),
+    });
+    await store.dispatch(tokenizeAndSave({ card, delivery }));
+    expect(selectCheckout(store.getState()).tokenizeError).toBe(
+      'no debe contener menos de 5 caracteres',
+    );
+    let resolve: (value: unknown) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const retry = store.dispatch(tokenizeAndSave({ card, delivery }));
+    expect(selectCheckout(store.getState()).tokenizeError).toBeNull();
+    resolve({ status: 422, json: () => Promise.resolve({}) });
+    await retry;
+    expect(selectCheckout(store.getState())).toMatchObject({
+      tokenizeStatus: 'failed',
+      tokenizeError: null,
+    });
+  });
+
   it('fails without calling the provider when there is no config or the expiry is invalid', async () => {
     const store = createAppStore();
     await store.dispatch(tokenizeAndSave({ card, delivery }));
