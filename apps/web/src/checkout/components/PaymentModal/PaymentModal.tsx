@@ -31,6 +31,13 @@ type PaymentFormValues = CardFormValues & DeliveryFormValues;
 const resolver = zodResolver(cardSchema.and(deliverySchema));
 
 /** Top-to-bottom order on screen: react-hook-form would follow registration order, which puts the checkbox first. */
+const FIELD_LABEL = {
+  number: 'Número de tarjeta',
+  holder: 'Nombre en la tarjeta',
+  expiry: 'Vence',
+  cvc: 'CVC',
+} as const;
+
 const FIELD_ORDER: (keyof PaymentFormValues)[] = [
   'number',
   'holder',
@@ -92,6 +99,7 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
     register,
     handleSubmit,
     setFocus,
+    setError,
     formState: { errors },
   } = methods;
 
@@ -101,10 +109,15 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
 
   const tokenizing = tokenizeStatus === 'loading';
   const failed = tokenizeStatus === 'failed';
-  // The alert sits above the fields: bring it into view so the person reads the reason.
+  // The provider named a field: mark it, focus it, and bring the alert above the fields into view.
   useEffect(() => {
-    if (failed) failureRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [failed, tokenizeError]);
+    if (!failed) return;
+    if (tokenizeError) {
+      setError(tokenizeError.field, { type: 'server', message: tokenizeError.message });
+      setFocus(tokenizeError.field);
+    }
+    failureRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [failed, tokenizeError, setError, setFocus]);
 
   const onValid = async (values: PaymentFormValues) => {
     const ok = await dispatch(tokenizeAndSave({ card: values, delivery: values }));
@@ -160,7 +173,10 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
             <Icon name="alert" />
             <div className="min-w-0 text-neutral-900">
               {tokenizeError ? (
-                <span>{tokenizeError}</span>
+                <>
+                  <strong className="block">{FIELD_LABEL[tokenizeError.field]}</strong>
+                  <span>{tokenizeError.message}</span>
+                </>
               ) : (
                 <>
                   <strong className="block">No pudimos validar tu tarjeta.</strong>

@@ -17,10 +17,10 @@ jest.mock('../../api/checkout-api', () => ({ getCheckoutConfig: jest.fn() }));
 jest.mock('../../api/payment-provider-client', () => ({
   tokenizeCard: jest.fn(),
   TokenizationError: class TokenizationError extends Error {
-    detail?: string;
-    constructor(message: string, _status: number, detail?: string) {
+    issue?: { field: string; message: string };
+    constructor(message: string, _status: number, issue?: { field: string; message: string }) {
       super(message);
-      this.detail = detail;
+      this.issue = issue;
     }
   },
 }));
@@ -212,11 +212,14 @@ describe('PaymentModal from the product screen', () => {
     expect(await screen.findByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
   });
 
-  it('shows the first provider message in the alert and scrolls to it', async () => {
+  it('names the field in the alert, marks it, focuses it and scrolls to the alert', async () => {
     const scroll = Element.prototype.scrollIntoView as jest.Mock;
     scroll.mockClear();
     tokenize.mockRejectedValueOnce(
-      new providerClient.TokenizationError('x', 422, 'no debe contener menos de 5 caracteres'),
+      new providerClient.TokenizationError('x', 422, {
+        field: 'holder',
+        message: 'no debe contener menos de 5 caracteres',
+      }),
     );
     renderScreen();
     await openModal();
@@ -224,10 +227,32 @@ describe('PaymentModal from the product screen', () => {
     fillValidForm();
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
-    const alert = await screen.findByRole('alert');
+    const label = await screen.findByText('Nombre en la tarjeta', { selector: 'strong' });
+    const alert = label.closest('[role="alert"]') as HTMLElement;
     expect(within(alert).getByText('no debe contener menos de 5 caracteres')).toBeInTheDocument();
     expect(screen.queryByText('No pudimos validar tu tarjeta.')).not.toBeInTheDocument();
+    const field = screen.getByLabelText('Nombre en la tarjeta');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveFocus();
     expect(scroll).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Número de tarjeta', 'number'],
+    ['Vence', 'expiry'],
+    ['CVC', 'cvc'],
+  ] as const)('puts the provider error on %s', async (label, field) => {
+    tokenize.mockRejectedValueOnce(
+      new providerClient.TokenizationError('x', 422, { field, message: 'Mensaje del proveedor' }),
+    );
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('does not show the previous failure when the modal is closed and opened again', async () => {

@@ -155,7 +155,7 @@ describe('checkout slice', () => {
     expect(state.customer).toBeNull();
   });
 
-  it('stores the first provider message and clears it on the next attempt', async () => {
+  it('stores the provider issue with its field and clears it on the next attempt', async () => {
     const store = await storeWithConfig();
     fetchMock.mockResolvedValueOnce({
       status: 422,
@@ -165,9 +165,10 @@ describe('checkout slice', () => {
         }),
     });
     await store.dispatch(tokenizeAndSave({ card, delivery }));
-    expect(selectCheckout(store.getState()).tokenizeError).toBe(
-      'no debe contener menos de 5 caracteres',
-    );
+    expect(selectCheckout(store.getState()).tokenizeError).toEqual({
+      field: 'holder',
+      message: 'no debe contener menos de 5 caracteres',
+    });
     let resolve: (value: unknown) => void = () => undefined;
     fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     const retry = store.dispatch(tokenizeAndSave({ card, delivery }));
