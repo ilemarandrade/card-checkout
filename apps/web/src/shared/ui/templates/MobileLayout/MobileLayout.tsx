@@ -17,15 +17,6 @@ export function MobileLayout({ title, subtitle, children }: MobileLayoutProps) {
           <span aria-hidden="true" className="bg-accent-500 size-6 rounded-sm" />
           <span>Tienda</span>
           <span className="flex-1" />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-5 fill-none stroke-current stroke-2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0" />
-          </svg>
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">

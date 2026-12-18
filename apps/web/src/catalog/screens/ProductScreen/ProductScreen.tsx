@@ -82,7 +82,7 @@ export function ProductScreen() {
   } else {
     body = (
       <>
-        <ul className="tablet:grid-cols-2 grid grid-cols-1 gap-4">
+        <ul className="tablet:grid-cols-2 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {products.map((product, index) => (
             <li key={product.id} className="flex flex-col">
               <ProductCard
