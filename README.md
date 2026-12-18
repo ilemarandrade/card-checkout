@@ -11,20 +11,33 @@
 
 </div>
 
-> 🚧 **Estado:** el proyecto avanza por etapas (S0 → S5), una issue a la vez. Lo que todavía no existe aparece marcado como `🚧 Próximamente` y este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
+| Enlace                                                                     | Para qué sirve                                                                                             |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 🛍️ [App en producción](https://d1suu2n3xh3ib4.cloudfront.net)              | La tienda real: compra un producto con una tarjeta del sandbox.                                            |
+| 🧪 [App en QA](https://card-checkout-web.pages.dev)                        | El mismo flujo en el ambiente de pruebas.                                                                  |
+| 📚 [Swagger de producción](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) | La API documentada y probable (`POST /api/transactions` exige `Idempotency-Key`).                          |
+| 📘 [Storybook](https://ilemarandrade.github.io/card-checkout/)             | Los componentes de la interfaz, uno por uno (se activa con el primer despliegue del workflow `storybook`). |
+| 🎨 [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997)      | Tokens, átomos y estados, diseñados con Claude.                                                            |
+| 🖼️ [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi)             | Las 5 pantallas en 320, 375 y escritorio, diseñadas con Claude.                                            |
+| 🧭 [Cómo probar](#-cómo-probar)                                            | Pasos, tarjetas del sandbox y datos de ejemplo.                                                            |
+
+> ✅ **Estado:** las etapas S0 a S4 están entregadas y desplegadas; S5 (calidad y entrega) está en curso. Este README se mantiene al día con cada issue (ver [🤖 Cómo se mantiene este README](#-cómo-se-mantiene-este-readme)).
 
 ## 📑 Contenido
 
 - [✨ Qué destaca](#-qué-destaca)
 - [📖 Descripción](#-descripción)
-- [🗺️ Avance por etapa](#️-avance-por-etapa)
+- [🎯 Mapa de la rúbrica](#-mapa-de-la-rúbrica)
+- [🧰 Tecnologías](#-tecnologías)
 - [🌐 URLs desplegadas](#-urls-desplegadas)
+- [🧭 Cómo probar](#-cómo-probar)
 - [📚 Swagger](#-swagger)
 - [🔌 Endpoints](#-endpoints)
 - [🏗️ Arquitectura](#️-arquitectura)
 - [🗄️ Modelo de datos](#️-modelo-de-datos)
 - [💳 Flujo de pago](#-flujo-de-pago)
 - [🧭 Decisiones](#-decisiones)
+- [🔄 Flujo de trabajo](#-flujo-de-trabajo)
 - [🚀 Cómo correr en local](#-cómo-correr-en-local)
 - [🧪 Cobertura](#-cobertura)
 - [🔒 Seguridad](#-seguridad)
@@ -40,7 +53,7 @@
 | 🪜 **Historial legible**     | Una issue → una rama → un PR a `qa` con `Closes #n` y merge commit; `qa` se libera a `main`.                  |
 | 🛡️ **Guardián de contenido** | Hooks, CI y un workflow programado impiden que se filtren datos protegidos; falla cerrado y no los imprime.   |
 | 🤖 **Agentes con puertas**   | Agentes por área (api, web, infra), revisión de código antes de cada PR y flujo idéntico en local y nocturno. |
-| 📄 **Docs que no mienten**   | Cobertura, endpoints, modelo de datos y avance se generan; el CI falla si el README se desfasa.               |
+| 📄 **Docs que no mienten**   | Cobertura, endpoints y modelo de datos se generan; el CI falla si el README se desfasa.                       |
 
 ## 📖 Descripción
 
@@ -65,37 +78,93 @@ docs/         diseño, plan y ADRs
 .github/      plantillas y workflows
 ```
 
-## 🗺️ Avance por etapa
+## 🎯 Mapa de la rúbrica
 
-<!-- gen:progress -->
+Dónde se ve cada requisito de la prueba:
 
-**Avance general:** `███░░░░░░░` 29/87 issues cerradas
+| Requisito                                    | Cómo se cumple                                                                        | Dónde verlo                                                                                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flujo de 5 pantallas                         | Producto → tarjeta y entrega → resumen → resultado → producto con stock actualizado   | [Flujo de pago](#-flujo-de-pago) · [Cómo probar](#-cómo-probar)                                                                                                                         |
+| Tarjeta validada y marca (VISA y Mastercard) | Luhn, vencimiento, CVC y detección de marca en el modal                               | [Pantalla 2](#-pantalla-2-tarjeta-y-entrega)                                                                                                                                            |
+| Stock, transacciones, clientes y entregas    | Cuatro modelos y sus endpoints                                                        | [Modelo de datos](#️-modelo-de-datos) · [Endpoints](#-endpoints)                                                                                                                         |
+| Recuperar el progreso tras un refresh        | Estado en `localStorage` con lista blanca y reanudación del polling                   | [Pantalla 4](#-pantalla-4-resultado)                                                                                                                                                    |
+| Redux (arquitectura Flux)                    | Redux Toolkit con slices por dominio y persistencia                                   | [Tecnologías](#-tecnologías) · [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md)                                                                                                               |
+| Arquitectura hexagonal y ROP                 | Dominio sin dependencias externas y casos de uso que devuelven `Result`               | [Arquitectura](#️-arquitectura) · [ADR 0005](docs/adr/0005-result-type-for-rop.md)                                                                                                       |
+| Datos sensibles                              | El número y el CVC solo van al proveedor; la API recibe un token                      | [ADR 0003](docs/adr/0003-card-tokenization-in-browser.md) · [Seguridad](#-seguridad)                                                                                                    |
+| Swagger público y modelo de datos            | `/api/docs` en cada ambiente y tablas generadas desde el esquema                      | [URLs desplegadas](#-urls-desplegadas) · [Modelo de datos](#️-modelo-de-datos)                                                                                                           |
+| Pruebas con más de 80 % de cobertura         | Jest en API y web con umbral de 85 % en el CI                                         | [Cobertura](#-cobertura)                                                                                                                                                                |
+| Desplegado en la nube                        | Producción en AWS (CloudFront, S3, ECS Fargate, ALB y RDS); QA fuera de AWS           | [URLs desplegadas](#-urls-desplegadas) · [ADR 0002](docs/adr/0002-cloudfront-in-front-of-alb.md) · [ADR 0006](docs/adr/0006-qa-environment-off-aws.md)                                  |
+| HTTPS y cabeceras de seguridad               | HTTPS en CloudFront con HSTS, CSP, `X-Frame-Options`; Helmet y _throttling_ en la API | [Seguridad](#-seguridad)                                                                                                                                                                |
+| Móvil primero y responsivo                   | Desde 320 px (referencia iPhone SE) con flexbox y grid                                | [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) · [Storybook](https://ilemarandrade.github.io/card-checkout/) (se activa con el primer despliegue del workflow `storybook`) |
+| Ramas y PR por funcionalidad, uso de IA      | Una issue → una rama → un PR; agentes con revisión                                    | [Flujo de trabajo](#-flujo-de-trabajo) · [Uso de IA](#-uso-de-ia)                                                                                                                       |
 
-| Etapa                               | Estado | Avance             |
-| ----------------------------------- | :----: | ------------------ |
-| S0 Fundación y despliegue esqueleto |   🔵   | `██████░░░░` 23/41 |
-| S1 Catálogo                         |   🔵   | `█░░░░░░░░░` 2/15  |
-| S2 Datos de pago y entrega          |   🔵   | `███░░░░░░░` 4/14  |
-| S3 Pago                             |   🚧   | `░░░░░░░░░░` 0/9   |
-| S4 Resultado y conciliación         |   🚧   | `░░░░░░░░░░` 0/7   |
-| S5 Calidad y entrega                |   🚧   | `░░░░░░░░░░` 0/1   |
+## 🧰 Tecnologías
 
-✅ completa · 🔵 en curso · 🚧 pendiente
+⭐ marca lo que pide la prueba.
 
-<!-- /gen:progress -->
+| Herramienta                             | Versión         | Para qué                                                        |
+| --------------------------------------- | --------------- | --------------------------------------------------------------- |
+| ⭐ React                                | 18.3.1          | La SPA (con React Router 6.30.6)                                |
+| ⭐ Redux Toolkit                        | 2.16.0          | Estado y persistencia del checkout (con `react-redux` 9.3.1)    |
+| Vite                                    | 5.4.21          | Servidor de desarrollo y build de la web                        |
+| Tailwind CSS                            | 4.3.5           | Estilos con los tokens del tema                                 |
+| React Hook Form + Zod                   | 7.93.0 · 4.6.7  | Formularios y validación                                        |
+| ⭐ NestJS                               | 10.4.22         | La API (hexagonal + ROP)                                        |
+| Prisma                                  | 5.22.0          | ORM y migraciones                                               |
+| ⭐ PostgreSQL                           | 16              | Base de datos (RDS en producción)                               |
+| Helmet y `@nestjs/throttler`            | 8.3.1 · 6.8.0   | Cabeceras y límite de peticiones                                |
+| ⭐ Jest                                 | 29.7.0          | Pruebas de API, web e infraestructura                           |
+| Storybook                               | 8.6.19          | Documentación viva de los componentes                           |
+| ⭐ AWS CDK                              | 2.279.0         | Infraestructura como código                                     |
+| ⭐ TypeScript, Node y pnpm              | 5.9.3 · 22 · 10 | Lenguaje y herramientas                                         |
+| ⭐ API del proveedor de pagos (sandbox) | —               | Tokenización y cobro de prueba                                  |
+| ⭐ Asistente de IA (Claude)             | —               | Implementación, revisión y diseño: ver [Uso de IA](#-uso-de-ia) |
 
 ## 🌐 URLs desplegadas
 
-| Ambiente      | Rama   | Web                        | API                        |
-| ------------- | ------ | -------------------------- | -------------------------- |
-| 🧪 QA         | `qa`   | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
-| 🚀 Producción | `main` | 🚧 Próximamente · Etapa S0 | 🚧 Próximamente · Etapa S0 |
+| Ambiente      | Rama   | Web                                                                    | API                                                               | Swagger                                                                                                                                             |
+| ------------- | ------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🧪 QA         | `qa`   | [card-checkout-web.pages.dev](https://card-checkout-web.pages.dev)     | [`/api/health`](https://card-checkout-web.pages.dev/api/health)   | [`/api/docs`](https://card-checkout-web.pages.dev/api/docs) · [`/api/docs-json`](https://card-checkout-web.pages.dev/api/docs-json)                 |
+| 🚀 Producción | `main` | [d1suu2n3xh3ib4.cloudfront.net](https://d1suu2n3xh3ib4.cloudfront.net) | [`/api/health`](https://d1suu2n3xh3ib4.cloudfront.net/api/health) | [`/api/docs`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs) · [`/api/docs-json`](https://d1suu2n3xh3ib4.cloudfront.net/api/docs-json)             |
+| 📘 Storybook  | `main` | 🚧 se publica con S5-4                                                 | —                                                                 | [ilemarandrade.github.io/card-checkout](https://ilemarandrade.github.io/card-checkout/) (activo tras el primer despliegue del workflow `storybook`) |
 
 QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/0006-qa-environment-off-aws.md)); producción va en AWS (S3 + CloudFront, ECS Fargate, ALB y RDS PostgreSQL 16).
+
+> ⏱️ QA despierta en unos segundos en la primera visita: la API duerme sin tráfico y la primera petición tarda más.
+
+## 🧭 Cómo probar
+
+Abre la [app en producción](https://d1suu2n3xh3ib4.cloudfront.net) o la de [QA](https://card-checkout-web.pages.dev) y recorre el flujo de cinco pantallas descrito en [💳 Flujo de pago](#-flujo-de-pago), desde "Pagar con tarjeta de crédito" hasta "Volver al catálogo". Para completarlo necesitas estos datos:
+
+**Tarjetas del sandbox**
+
+| Número                | Resultado    |
+| --------------------- | ------------ |
+| `4242 4242 4242 4242` | ✅ Aprobada  |
+| `4111 1111 1111 1111` | ❌ Rechazada |
+
+Vencimiento futuro (por ejemplo `12/30`) y cualquier CVC de 3 dígitos.
+
+**Datos de ejemplo:** nombre `Ana Pérez`, email `ana@example.com`, celular `3001234567` (10 dígitos, empieza por 3), dirección `Calle 10 # 20-30`, ciudad `Bogotá`, departamento `Cundinamarca`.
+
+**Qué mirar**
+
+- El stock baja tras una compra aprobada.
+- Refrescar en cualquier paso no pierde el progreso.
+- En DevTools → Application → `localStorage`, la clave `cc:checkout:v1` nunca guarda el número ni el CVC.
+- Para ver la entrega de una compra aprobada, toma el `deliveryId` de la transacción (`GET /api/transactions/:id`) y consúltalo en `GET /api/deliveries/:id` desde Swagger (tag `Deliveries`): devuelve dirección, ciudad, departamento y `status`. Ver [🔌 Endpoints](#-endpoints).
+
+Para probar la API directamente, usa Swagger (`/api/docs`); `POST /api/transactions` exige el header `Idempotency-Key` (un UUID v4 por intento).
+
+### 🎨 Diseño de la interfaz
+
+La interfaz se diseñó con Claude y se implementó fiel a ese diseño: [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) (tokens, átomos y estados), [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) (las 5 pantallas en 320, 375 y escritorio), [`docs/design/design-system.md`](docs/design/design-system.md) y el [Storybook](https://ilemarandrade.github.io/card-checkout/).
 
 ## 📚 Swagger
 
 La documentación interactiva de la API está en `/api/docs` (JSON en `/api/docs-json`). Cada operación declara sus respuestas con el sobre y un ejemplo por caso.
+
+El documento OpenAPI versionado está en [`docs/api/openapi.json`](docs/api/openapi.json); se regenera con `pnpm --filter api openapi:export` y el CI falla si está desfasado.
 
 ### 🧾 Sobre de respuesta
 
@@ -161,7 +230,17 @@ Es lo que consulta el polling de la web. Si la transacción sigue `PENDING`, la 
 
 <!-- gen:endpoints -->
 
-🚧 Próximamente · Etapa S1
+| Método | Ruta                       | Resumen                                  |
+| ------ | -------------------------- | ---------------------------------------- |
+| `GET`  | `/api/checkout/config`     | Consulta la configuración del pago       |
+| `GET`  | `/api/customers/{id}`      | Consulta un cliente                      |
+| `GET`  | `/api/deliveries/{id}`     | Consulta una entrega                     |
+| `GET`  | `/api/health`              | Estado del servicio                      |
+| `GET`  | `/api/products`            | Lista el catálogo                        |
+| `GET`  | `/api/products/{id}`       | Consulta un producto                     |
+| `GET`  | `/api/products/{id}/stock` | Consulta el stock de un producto         |
+| `POST` | `/api/transactions`        | Crea una transacción y cobra con tarjeta |
+| `GET`  | `/api/transactions/{id}`   | Consulta el estado de una transacción    |
 
 <!-- /gen:endpoints -->
 
@@ -196,75 +275,95 @@ flowchart LR
 | `infrastructure` | `domain`, `application` | `interfaces`                              |
 | `interfaces`     | `domain`, `application` | `infrastructure`                          |
 
-Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). 🚧 Los diagramas de despliegue llegan con la Etapa S0.
+Cada funcionalidad de la API tiene su carpeta en `apps/api/src/` (`product`, `checkout`, `payment`, `transaction`, `customer`, `delivery` y `shared`) y dentro lleva las capas del diagrama; no todas tienen las cuatro (`checkout` solo `application` e `interfaces`, `payment` solo `domain` e `infrastructure`). El front sigue el mismo criterio en `apps/web/src/` con `catalog`, `checkout`, `transaction`, `shared` y `app` (store, rutas y persistencia).
+
+Reglas completas: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) y [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md). El despliegue en AWS (CloudFront → ALB → ECS Fargate → RDS) y sus decisiones están en el [ADR 0002](docs/adr/0002-cloudfront-in-front-of-alb.md).
 
 ## 🗄️ Modelo de datos
 
 <!-- gen:er -->
 
-```mermaid
-erDiagram
-  Product {
-    String id PK
-    String name
-    String description
-    Int priceInCents
-    String currency
-    Int stock
-    String imageUrl
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Customer {
-    String id PK
-    String fullName
-    String email UK
-    String phone
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Transaction {
-    String id PK
-    String reference UK
-    String productId
-    String customerId
-    Int quantity
-    Int productAmountInCents
-    Int baseFeeInCents
-    Int deliveryFeeInCents
-    Int totalInCents
-    Int installments
-    TransactionStatus status
-    String providerTransactionId
-    CardBrand cardBrand
-    String cardLast4
-    String idempotencyKey UK
-    String requestHash
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Delivery {
-    String id PK
-    String transactionId UK
-    String customerId
-    String addressLine
-    String city
-    String region
-    DeliveryStatus status
-    DateTime createdAt
-    DateTime updatedAt
-  }
-  Transaction }o--|| Product : "product"
-  Transaction }o--|| Customer : "customer"
-  Delivery }o--|| Transaction : "transaction"
-  Delivery }o--|| Customer : "customer"
-```
+`PK` llave primaria · `FK` llave foránea (la columna **Referencia** dice a qué tabla y columna apunta) · `UK` única.
+
+#### Product
+
+| Columna        | Tipo         | Nulo | Clave | Por defecto | Referencia |
+| -------------- | ------------ | ---- | ----- | ----------- | ---------- |
+| `id`           | uuid         | no   | PK    | `uuid()`    |            |
+| `name`         | varchar(120) | no   |       |             |            |
+| `description`  | text         | no   |       |             |            |
+| `priceInCents` | integer      | no   |       |             |            |
+| `currency`     | char(3)      | no   |       | `COP`       |            |
+| `stock`        | integer      | no   |       |             |            |
+| `imageUrl`     | text         | no   |       |             |            |
+| `createdAt`    | timestamp(3) | no   |       | `now()`     |            |
+| `updatedAt`    | timestamp(3) | no   |       |             |            |
+
+#### Customer
+
+| Columna     | Tipo         | Nulo | Clave | Por defecto | Referencia |
+| ----------- | ------------ | ---- | ----- | ----------- | ---------- |
+| `id`        | uuid         | no   | PK    | `uuid()`    |            |
+| `fullName`  | text         | no   |       |             |            |
+| `email`     | text         | no   | UK    |             |            |
+| `phone`     | varchar(10)  | no   |       |             |            |
+| `createdAt` | timestamp(3) | no   |       | `now()`     |            |
+| `updatedAt` | timestamp(3) | no   |       |             |            |
+
+#### Transaction
+
+| Columna                 | Tipo                   | Nulo | Clave | Por defecto | Referencia    |
+| ----------------------- | ---------------------- | ---- | ----- | ----------- | ------------- |
+| `id`                    | uuid                   | no   | PK    | `uuid()`    |               |
+| `reference`             | text                   | no   | UK    |             |               |
+| `productId`             | uuid                   | no   | FK    |             | → Product.id  |
+| `customerId`            | uuid                   | no   | FK    |             | → Customer.id |
+| `quantity`              | integer                | no   |       |             |               |
+| `productAmountInCents`  | integer                | no   |       |             |               |
+| `baseFeeInCents`        | integer                | no   |       |             |               |
+| `deliveryFeeInCents`    | integer                | no   |       |             |               |
+| `totalInCents`          | integer                | no   |       |             |               |
+| `installments`          | integer                | no   |       |             |               |
+| `status`                | enum TransactionStatus | no   |       | `PENDING`   |               |
+| `providerTransactionId` | text                   | sí   |       |             |               |
+| `cardBrand`             | enum CardBrand         | no   |       |             |               |
+| `cardLast4`             | char(4)                | no   |       |             |               |
+| `idempotencyKey`        | text                   | no   | UK    |             |               |
+| `requestHash`           | text                   | no   |       |             |               |
+| `createdAt`             | timestamp(3)           | no   |       | `now()`     |               |
+| `updatedAt`             | timestamp(3)           | no   |       |             |               |
+
+Índices:
+
+- `@@index([status, createdAt])`
+
+#### Delivery
+
+| Columna         | Tipo                | Nulo | Clave  | Por defecto | Referencia       |
+| --------------- | ------------------- | ---- | ------ | ----------- | ---------------- |
+| `id`            | uuid                | no   | PK     | `uuid()`    |                  |
+| `transactionId` | uuid                | no   | FK, UK |             | → Transaction.id |
+| `customerId`    | uuid                | no   | FK     |             | → Customer.id    |
+| `addressLine`   | text                | no   |        |             |                  |
+| `city`          | text                | no   |        |             |                  |
+| `region`        | text                | no   |        |             |                  |
+| `status`        | enum DeliveryStatus | no   |        | `PENDING`   |                  |
+| `createdAt`     | timestamp(3)        | no   |        | `now()`     |                  |
+| `updatedAt`     | timestamp(3)        | no   |        |             |                  |
+
+#### Enums
+
+| Enum                | Valores                                              |
+| ------------------- | ---------------------------------------------------- |
+| `TransactionStatus` | `PENDING`, `APPROVED`, `DECLINED`, `VOIDED`, `ERROR` |
+| `CardBrand`         | `VISA`, `MASTERCARD`                                 |
+| `DeliveryStatus`    | `PENDING`, `ASSIGNED`, `CANCELLED`                   |
 
 <!-- /gen:er -->
 
 ## 💳 Flujo de pago
 
-Así será el cobro de punta a punta (🚧 se implementa entre las etapas S2 y S4):
+Así es el cobro de punta a punta:
 
 ```mermaid
 sequenceDiagram
@@ -283,22 +382,85 @@ sequenceDiagram
   A-->>W: Resultado final (y stock actualizado)
 ```
 
-> 💡 **Decisión:** el stock se **reserva** al crear la transacción y se libera si el pago falla, en vez de descontarse al final. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad.
-
 ### 🛍️ Pantalla 1: productos
 
-La ruta `/` lista el catálogo real de la API en un grid (1 columna en móvil, 2 desde `tablet`). Muestra el stock de cada producto ("10 disponibles", "Últimas 2 unidades", "Agotado"), pagina con "Ver más productos" y trae estados de carga, error con "Reintentar" y lista vacía. El botón de pago aún no hace nada: llega con el modal de la etapa S2. Las 20 imágenes del seed viven en `apps/web/public/images/products/` (1x y 2x en WebP, menos de 200 KB cada una) y son de relleno; sus fuentes están en `SOURCES.md`.
+La ruta `/` lista el catálogo real de la API en un grid (1 columna en móvil, 2 desde `tablet`). Muestra el stock de cada producto ("10 disponibles", "Últimas 2 unidades", "Agotado"), pagina con "Ver más productos" y trae estados de carga, error con "Reintentar" y lista vacía. El botón "Pagar con tarjeta de crédito" abre el modal de tarjeta y entrega (pantalla 2). Las 20 imágenes del seed viven en `apps/web/public/images/products/` (1x y 2x en WebP, menos de 200 KB cada una) y son de relleno; sus fuentes están en `SOURCES.md`.
+
+### 💳 Pantalla 2: tarjeta y entrega
+
+"Pagar con tarjeta de crédito" abre un modal desde abajo, "Paso 1 de 2 · Pago y entrega". Pide número (con el logo VISA o Mastercard y validación Luhn), nombre en la tarjeta, vencimiento `MM/AA`, CVC, cuotas (1, 3, 6 o 12), y nombre, correo, celular, dirección, ciudad y departamento. Antes de seguir hay que aceptar los términos y el tratamiento de datos, con los enlaces que entrega el proveedor de pagos. Los errores salen junto a cada campo ("Revisa el número de la tarjeta.", "La tarjeta está vencida.").
+
+Al pulsar "Continuar al resumen" ("Validando tarjeta…" mientras espera), el navegador tokeniza la tarjeta directamente con el proveedor de pagos ([ADR 0003](docs/adr/0003-card-tokenization-in-browser.md)). Si falla, aparece "No pudimos validar tu tarjeta." y el botón pasa a "Reintentar". En `localStorage` (clave `cc:checkout:v1`) solo se guardan el token, la marca, los últimos 4 dígitos y los datos de entrega; el número, el CVC y el vencimiento nunca se guardan ni llegan a la API.
+
+### 🧾 Pantalla 3: resumen
+
+Un panel sobre el producto atenuado, "Paso 2 de 2 · Resumen", con el detalle del pago: producto × cantidad, tarifa base ($ 3.000), tarifa de envío ($ 10.000) y total. Muestra la tarjeta (•••• y los últimos 4) y la dirección, cada una con "Editar datos", que vuelve al modal sin perder lo escrito. El botón "Pagar $ …" cambia a "Procesando pago…" mientras se crea la transacción.
+
+El pago es idempotente: cada intento lleva un `Idempotency-Key` (UUID) que se conserva ante errores reintentables, así que un reintento nunca cobra dos veces. Si el stock se acabó, vuelve al producto con el aviso "No hay stock suficiente".
+
+### ✅ Pantalla 4: resultado
+
+Consulta el estado cada 2 s, hasta 60 s ("Estamos confirmando tu pago"). Según el estado final muestra:
+
+- **Aprobado:** "¡Pago aprobado!", con referencia, monto y fecha.
+- **Rechazado o anulado:** "Pago rechazado" con el motivo, y las opciones "Volver al catálogo" y "Usar otra tarjeta".
+- **Error:** "No pudimos procesar el pago".
+- **Pendiente tras 60 s:** "Pago en verificación", con la referencia para consultarla después; el conciliador del backend lo resuelve ([ADR 0004](docs/adr/0004-reconciliation-instead-of-webhook.md)).
+
+Si se refresca la página con el pago `PENDING`, la consulta se reanuda desde el id guardado.
+
+### 🔁 Pantalla 5: vuelta al producto
+
+"Volver al catálogo" vacía el checkout, recarga la primera página del catálogo para mostrar el stock actualizado y, si el pago fue aprobado, muestra el aviso "Compra confirmada. El stock ya se actualizó."
+
+### 📦 Reserva de stock
+
+El stock se **reserva** al crear la transacción con una sola sentencia atómica (`UPDATE … WHERE stock >= q`) y se devuelve si el pago termina rechazado, anulado o con error. Cumple "actualizar el stock al completar el pago" y evita vender dos veces la última unidad. Detalle en el [ADR 0001](docs/adr/0001-stock-reservation.md).
 
 ## 🧭 Decisiones
 
-| Decisión                                                                                                             | Dónde                                                               |
+Decisiones de arquitectura (cada ADR tiene contexto, decisión, alternativas y consecuencias):
+
+- [ADR 0001](docs/adr/0001-stock-reservation.md): el stock se reserva al crear la transacción y se libera si el pago falla.
+- [ADR 0002](docs/adr/0002-cloudfront-in-front-of-alb.md): CloudFront delante del ALB, con HTTPS sin dominio y un solo origen.
+- [ADR 0003](docs/adr/0003-card-tokenization-in-browser.md): la tarjeta se tokeniza en el navegador; la API solo recibe el token.
+- [ADR 0004](docs/adr/0004-reconciliation-instead-of-webhook.md): polling y conciliador cada 5 min en vez de webhook.
+- [ADR 0005](docs/adr/0005-result-type-for-rop.md): tipo `Result` propio para la programación orientada a rieles.
+- [ADR 0006](docs/adr/0006-qa-environment-off-aws.md): QA fuera de AWS por costo mínimo, con el mismo Dockerfile y Postgres.
+
+Otros documentos:
+
+| Documento                                                                                                            | Dónde                                                               |
 | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| QA fuera de AWS (costo mínimo, mismo Dockerfile y Postgres)                                                          | [ADR 0006](docs/adr/0006-qa-environment-off-aws.md)                 |
 | Diseño completo, rúbrica y alcance                                                                                   | [Diseño](docs/superpowers/specs/2026-12-15-card-checkout-design.md) |
 | Plan por etapas y tareas                                                                                             | [Plan](docs/superpowers/plans/2026-12-15-card-checkout.md)          |
 | Stack: Node 22, pnpm 10, NestJS 10, Prisma 5, PostgreSQL 16, React 18, Vite 5, Redux Toolkit 2, Tailwind v4, Jest 29 | [`CLAUDE.md`](CLAUDE.md)                                            |
 
-Versiones estables, fijadas exactas y sin mayores con menos de 12 meses. 🚧 Los ADRs de cada etapa se enlazan aquí a medida que se escriben.
+Versiones estables, fijadas exactas y sin mayores con menos de 12 meses.
+
+## 🔄 Flujo de trabajo
+
+Cada cambio sigue el mismo camino, en local y en el worker nocturno:
+
+```mermaid
+flowchart LR
+  I[Issue] --> B[Rama type/n-slug desde qa]
+  B --> T[Pruebas primero]
+  T --> R[code-reviewer]
+  R --> P[PR a qa con Closes n]
+  P --> C[CI]
+  C --> Q[Merge a qa y deploy-qa]
+  Q --> M[Release a main y deploy]
+```
+
+- 🧑‍✈️ **Una issue por tarea:** sin issue no hay código, ni documentos ni configuración. El cuerpo de la issue es su contrato (alcance, criterios y herramienta decidida).
+- 🌿 **Ramas y PR:** `<type>/<n>-<slug>` desde `qa`, un PR hacia `qa` con `Closes #n` y merge commit, sin squash. Después `qa` se libera a `main` con un PR `release: <fecha>`.
+- 🪜 **Pilas de PR:** una issue que depende de otra sin fusionar se apila sobre su rama (profundidad máxima 5) y se enlaza en un Stack de GitHub.
+- 📝 **Commits:** Conventional Commits en inglés con scope, validados por `commitlint` en el hook `commit-msg` de git.
+- 🚦 **Puertas del CI:** lint, typecheck, pruebas con cobertura de 85 %, `content-guard`, `gitleaks` y política de ramas y de issue vinculada.
+- 📋 **Tablero:** Todo → In Progress (PR abierto) → QA (desplegado en `qa`) → Done (release a `main`, la issue se cierra).
+
+Detalle completo: [`CLAUDE.md`](CLAUDE.md) y la skill [`issue-workflow`](.claude/skills/issue-workflow/SKILL.md).
 
 ## 🚀 Cómo correr en local
 
@@ -344,7 +506,7 @@ pnpm build
 pnpm readme:check  # el README no está desfasado y tiene todas sus secciones
 ```
 
-🚧 El despliegue en AWS (`cdk deploy`) se documenta aquí cuando exista el primer deploy (Etapa S0).
+El despliegue no se hace a mano: al fusionar a `qa` corre `deploy-qa` y al fusionar a `main` corre `deploy` (AWS CDK), ambos en GitHub Actions. Las URLs resultantes están en [🌐 URLs desplegadas](#-urls-desplegadas).
 
 En cada arranque del contenedor de la API corren las migraciones (`prisma migrate deploy`) y el seed; el seed solo crea, nunca sobrescribe datos existentes.
 
@@ -352,25 +514,31 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 
 <!-- gen:coverage -->
 
-| Workspace |    Líneas |      Ramas |  Funciones | Sentencias |
-| --------- | --------: | ---------: | ---------: | ---------: |
-| API       | 99.1 % ✅ | 86.78 % ✅ | 97.71 % ✅ | 98.64 % ✅ |
-| Web       |  100 % ✅ | 97.18 % ✅ |   100 % ✅ | 99.48 % ✅ |
+| Workspace |                     Líneas |      Ramas | Funciones | Sentencias |
+| --------- | -------------------------: | ---------: | --------: | ---------: |
+| API       | 🚧 Próximamente · Etapa S1 |            |           |            |
+| Web       |                   100 % ✅ | 97.11 % ✅ |  100 % ✅ | 99.49 % ✅ |
 
 Umbral mínimo: 85 %.
 
 <!-- /gen:coverage -->
 
+Archivos fuera de la cobertura (se leen de `collectCoverageFrom` en los `jest.config.ts`):
+
+- **API:** `src/main.ts`, `src/cli/**` y los módulos de Nest (`src/**/*.module.ts`).
+- **Web:** `src/main.tsx`, las stories (`src/**/*.stories.tsx`), los `index.ts` de reexportación (`src/**/index.ts`), `src/shared/lib/env/env.ts`, los archivos de tipos (`*.d.ts`) y los `*.spec.ts` y `*.d.ts` de `functions/`.
+
 ## 🔒 Seguridad
 
 Lo que ya aplica hoy:
 
-- 🔑 Ningún secreto en el repo: `.env.example` solo trae nombres con valores vacíos; en la nube viven en variables de entorno y en AWS Secrets Manager.
-- 🕵️ `gitleaks` en el CI y el guardián de contenido (`content-guard`) en hooks de git, en el CI y en un workflow programado. Si no hay lista de términos, falla cerrado y nunca imprime lo que encontró.
+- 💳 **Tarjeta:** se tokeniza en el navegador con la llave pública; el número y el CVC no llegan a la API ni a `localStorage` ([ADR 0003](docs/adr/0003-card-tokenization-in-browser.md)).
+- 🔐 **HTTPS y cabeceras:** CloudFront sirve la web y `/api/*` por HTTPS con HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
+- 🛡️ **API:** Helmet y _throttling_ (60 peticiones por minuto), validación de entrada con Zod y `Idempotency-Key` en el pago.
+- 🔑 **Secretos:** ninguno en el repo; `.env.example` solo trae nombres con valores vacíos, y en la nube viven en variables de entorno y en AWS Secrets Manager.
+- 🕵️ **Fugas:** `gitleaks` en el CI y el guardián de contenido (`content-guard`) en hooks de git, en el CI y en un workflow programado. Si no hay lista de términos, falla cerrado y nunca imprime lo que encontró.
 
-🚧 Próximamente: en las etapas S2 y S3, la tarjeta se tokeniza en el navegador y el número y el CVC no llegan a la API ni a `localStorage`. En la etapa S5, cabeceras de seguridad en CloudFront (HSTS, CSP, `X-Frame-Options`), Helmet y _throttling_ en la API, y la revisión OWASP.
-
-> ⚠️ **Limitación conocida:** el tramo CloudFront → ALB irá por HTTP porque no hay dominio para emitir el certificado. El ALB solo acepta tráfico de la _prefix list_ de CloudFront más un header secreto.
+> ⚠️ **Limitación conocida:** el tramo CloudFront → ALB va por HTTP porque no hay dominio para emitir el certificado. El ALB solo acepta tráfico de la _prefix list_ de CloudFront más un header secreto.
 
 ## 🤖 Uso de IA
 
@@ -379,10 +547,13 @@ El desarrollo se hace con agentes de IA, pero con reglas que se pueden auditar:
 - 🧑‍✈️ **Una issue por tarea**: el cuerpo de cada issue es su plan (alcance, criterios y herramienta decidida). Sin issue no hay código.
 - 🧩 **Agentes por área** (`api-builder`, `web-builder`, `infra-builder`) y un `code-reviewer` de solo lectura antes de cada PR.
 - 🔁 **Mismo flujo en local y de noche**: la skill [`issue-workflow`](.claude/skills/issue-workflow/SKILL.md) define puertas, rama, TDD, revisión y PR.
+- 🌙 **Worker nocturno:** `claude-ops` toma las issues marcadas `claude:ready` y las trabaja con el mismo flujo; las que llevan `[manual]` nunca se tocan.
+- 🎨 **Diseño con Claude:** el [Design System](https://claude.ai/artifact/3juTgYiPVs94d36JwSo997) y las [Vistas](https://claude.ai/artifact/2cvPZ3wndV95fc6V8maEBi) se hicieron como artifacts, y la interfaz se implementó fiel a ellos.
+- 🔎 **Evidencia verificable:** cada PR lleva un `## Progreso` con una casilla por criterio de aceptación y cada commit de la IA lleva su coautoría.
 - 🧪 **La IA no se califica sola**: el CI y la Definición de terminado (pruebas, lint, typecheck, cobertura, content-guard y README) deciden.
 
 ### 🤖 Cómo se mantiene este README
 
 - ✍️ La **narrativa** la actualiza quien implementa cada issue cuando cambia algo visible.
-- 🔢 Los **datos** (avance, cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
-- 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria. Solo el avance por etapa queda fuera del chequeo, porque depende del estado de GitHub.
+- 🔢 Los **datos** (cobertura, endpoints y modelo ER) se generan entre marcadores `<!-- gen:... -->` con `pnpm readme:sync`. Si un merge deja conflictos dentro de esos bloques, `pnpm readme:resolve` los resuelve y se regeneran con `pnpm readme:sync`.
+- 🚦 `pnpm readme:check` corre en el CI: falla si un bloque está desfasado o si falta una sección obligatoria.

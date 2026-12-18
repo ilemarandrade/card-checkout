@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 
 const DESCRIPTION = `API del flujo de pago con tarjeta en 5 pasos: 1) catálogo de productos, 2) datos del cliente y de la entrega, 3) resumen con el desglose, 4) pago con el proveedor de pagos y 5) resultado con el stock actualizado.
 
@@ -32,8 +32,9 @@ Los montos van en centavos COP (enteros).
 
 Solo \`PENDING\` puede cambiar de estado. Si el pago no se aprueba, el stock reservado se devuelve. Si el proveedor de pagos no responde, la transacción sigue \`PENDING\` y se reconcilia después.`;
 
-export function setupSwagger(app: INestApplication): void {
-  const config = new DocumentBuilder()
+/** The document metadata; shared by the live Swagger UI and the versioned openapi.json export. */
+export function buildSwaggerConfig(): Omit<OpenAPIObject, 'paths'> {
+  return new DocumentBuilder()
     .setTitle('Card Checkout API')
     .setVersion('1.0.0')
     .setDescription(DESCRIPTION)
@@ -45,6 +46,9 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Customers', 'Lectura de clientes, con el correo enmascarado.')
     .addTag('Deliveries', 'Lectura de entregas.')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+}
+
+export function setupSwagger(app: INestApplication): void {
+  const document = SwaggerModule.createDocument(app, buildSwaggerConfig());
   SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/docs-json' });
 }

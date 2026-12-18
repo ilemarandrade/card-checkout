@@ -30,21 +30,22 @@ El README vale 5 puntos de la rúbrica y es lo primero que lee el revisor. Hoy n
 
 **Secciones sin contenido.** Se muestran como `🚧 Próximamente · Etapa Sn`, con la hoja de ruta visible.
 
+> **Retirado en #200:** el bloque `progress` (avance por etapa) se quitó del README y de `readme-sync`; no aportaba valor a la revisión.
+
 **Datos generados.** `scripts/readme-sync` rellena bloques entre marcadores `<!-- gen:<nombre> -->…<!-- /gen:<nombre> -->`:
 
-| Marcador    | Fuente                                    |
-| ----------- | ----------------------------------------- |
-| `progress`  | issues y milestones S0–S5 (estado ✅🔵🚧) |
-| `coverage`  | resumen de cobertura de Jest (api, web)   |
-| `endpoints` | OpenAPI de la API                         |
-| `er`        | `schema.prisma` → Mermaid ER              |
+| Marcador    | Fuente                                  |
+| ----------- | --------------------------------------- |
+| `coverage`  | resumen de cobertura de Jest (api, web) |
+| `endpoints` | OpenAPI de la API                       |
+| `er`        | `schema.prisma` → Mermaid ER            |
 
 Los bloques sin fuente todavía quedan en 🚧.
 
-**Verificación.** `readme-sync --check` corre en el job `verify` de CI y falla si algún bloque está desfasado (salvo `progress`, que depende del estado de GitHub y se refresca con `--write` al cerrar cada etapa) y si falta una sección obligatoria; `rubric-check` podrá reutilizar ese chequeo cuando exista. `content-guard` ya revisa el README.
+**Verificación.** `readme-sync --check` corre en el job `verify` de CI y falla si algún bloque está desfasado y si falta una sección obligatoria; `rubric-check` podrá reutilizar ese chequeo cuando exista. `content-guard` ya revisa el README.
 
 **Estructura y estilo.** Insignias de CI y cobertura; tabla de contenidos; iconos por sección; diagramas Mermaid (arquitectura, flujo de pago, ER); bloques de comandos copiables; tabla de URLs desplegadas.
 
 ## Lo que queda al constructor
 
-Formato exacto de las insignias, orden fino de secciones y si `progress` usa `gh` o la API REST (decisión de herramienta: si no está fijada en el plan, se comenta con opciones y se bloquea la issue).
+Formato exacto de las insignias y orden fino de secciones.

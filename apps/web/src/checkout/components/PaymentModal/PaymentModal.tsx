@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
+import type { FieldErrors } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
@@ -14,11 +15,11 @@ import {
   tokenizeAndSave,
 } from '@/checkout/store/checkout.slice';
 import type { CheckoutState } from '@/checkout/store/checkout.slice';
-import { useFocusTrap } from '@/shared/lib/use-focus-trap';
 import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { Spinner } from '@/shared/ui/atoms/Spinner';
 import { Text } from '@/shared/ui/atoms/Text';
+import { SheetDialog } from '@/shared/ui/templates/SheetDialog';
 
 export interface PaymentModalProps {
   open: boolean;
@@ -28,6 +29,29 @@ export interface PaymentModalProps {
 type PaymentFormValues = CardFormValues & DeliveryFormValues;
 
 const resolver = zodResolver(cardSchema.and(deliverySchema));
+
+/** Top-to-bottom order on screen: react-hook-form would follow registration order, which puts the checkbox first. */
+const FIELD_LABEL = {
+  number: 'Número de tarjeta',
+  holder: 'Nombre en la tarjeta',
+  expiry: 'Vence',
+  cvc: 'CVC',
+} as const;
+
+const FIELD_ORDER: (keyof PaymentFormValues)[] = [
+  'number',
+  'holder',
+  'expiry',
+  'cvc',
+  'installments',
+  'fullName',
+  'email',
+  'phone',
+  'addressLine',
+  'city',
+  'region',
+  'acceptTerms',
+];
 
 function initialValues(
   customer: CheckoutState['customer'],
@@ -57,22 +81,25 @@ export function PaymentModal({ open, onClose }: PaymentModalProps) {
 function PaymentSheet({ onClose }: { onClose: () => void }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { config, configStatus, tokenizeStatus, customer, delivery } =
+  const { config, configStatus, tokenizeStatus, tokenizeError, customer, delivery } =
     useAppSelector(selectCheckout);
   const titleId = useId();
   const termsErrorId = useId();
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const failureRef = useRef<HTMLDivElement>(null);
   // Delivery already saved when the sheet opens: back from a refresh or from "Editar datos".
   const [recovered] = useState(() => delivery !== null);
 
   const methods = useForm<PaymentFormValues>({
     resolver,
     mode: 'onTouched',
+    shouldFocusError: false,
     defaultValues: initialValues(customer, delivery),
   });
   const {
     register,
     handleSubmit,
+    setFocus,
+    setError,
     formState: { errors },
   } = methods;
 
@@ -81,19 +108,26 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
   }, [dispatch, configStatus]);
 
   const tokenizing = tokenizeStatus === 'loading';
-  // Closing mid-request would unmount the sheet and navigate from a dead component.
-  useFocusTrap(sheetRef, {
-    active: true,
-    onEscape: () => {
-      if (!tokenizing) onClose();
-    },
-  });
   const failed = tokenizeStatus === 'failed';
+  // The provider named a field: mark it, focus it, and bring the alert above the fields into view.
+  useEffect(() => {
+    if (!failed) return;
+    if (tokenizeError) {
+      setError(tokenizeError.field, { type: 'server', message: tokenizeError.message });
+      setFocus(tokenizeError.field);
+    }
+    failureRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [failed, tokenizeError, setError, setFocus]);
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onValid = async (values: PaymentFormValues) => {
     const ok = await dispatch(tokenizeAndSave({ card: values, delivery: values }));
     if (ok) void navigate('/checkout/summary');
-  });
+  };
+  const onInvalid = (invalid: FieldErrors<PaymentFormValues>) => {
+    const first = FIELD_ORDER.find((name) => invalid[name]);
+    if (first) setFocus(first);
+  };
+  const onSubmit = handleSubmit(onValid, onInvalid);
 
   let body;
   if (!config) {
@@ -132,13 +166,23 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
         ) : null}
         {failed ? (
           <div
+            ref={failureRef}
             role="alert"
             className="bg-neutral-0 text-danger-500 ring-danger-500 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
           >
             <Icon name="alert" />
             <div className="min-w-0 text-neutral-900">
-              <strong className="block">No pudimos validar tu tarjeta.</strong>
-              <span>Revisa los datos o intenta con otra tarjeta.</span>
+              {tokenizeError ? (
+                <>
+                  <strong className="block">{FIELD_LABEL[tokenizeError.field]}</strong>
+                  <span>{tokenizeError.message}</span>
+                </>
+              ) : (
+                <>
+                  <strong className="block">No pudimos validar tu tarjeta.</strong>
+                  <span>Revisa los datos o intenta con otra tarjeta.</span>
+                </>
+              )}
             </div>
           </div>
         ) : null}
@@ -192,57 +236,26 @@ function PaymentSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="tablet:items-center fixed inset-0 z-50 flex items-end justify-center">
-      <div aria-hidden="true" className="absolute inset-0 z-40 bg-neutral-900/55" />
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="bg-neutral-0 tablet:h-auto tablet:max-h-11/12 tablet:max-w-lg tablet:rounded-lg h-11/12 relative z-50 flex w-full flex-col overflow-hidden rounded-t-lg shadow-lg"
+    <FormProvider {...methods}>
+      <SheetDialog
+        step="Paso 1 de 2 · Pago y entrega"
+        title="Paga con tarjeta"
+        titleId={titleId}
+        onClose={onClose}
+        // Closing mid-request would unmount the sheet and navigate from a dead component.
+        closeDisabled={tokenizing}
+        closeOnBackdrop={false}
+        onSubmit={(event) => void onSubmit(event)}
+        footer={
+          config ? (
+            <Button type="submit" variant="primary" fullWidth loading={tokenizing}>
+              {tokenizing ? 'Validando tarjeta…' : failed ? 'Reintentar' : 'Continuar al resumen'}
+            </Button>
+          ) : null
+        }
       >
-        <FormProvider {...methods}>
-          <form
-            noValidate
-            onSubmit={(event) => void onSubmit(event)}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-              <div className="min-w-0">
-                <span className="flex gap-2 text-xs font-medium text-neutral-500">
-                  <b className="font-bold text-neutral-900">Paso 1 de 2</b> · Pago y entrega
-                </span>
-                <Text as="h2" size="xl" id={titleId}>
-                  Paga con tarjeta
-                </Text>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={tokenizing}
-                aria-label="Cerrar"
-                className="focus-visible:outline-primary-500 focus-visible:outline-3 inline-flex size-11 flex-none items-center justify-center rounded-full bg-neutral-100 text-neutral-900 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-2">
-              {body}
-            </div>
-            {config ? (
-              <div className="bg-neutral-0 border-t border-neutral-100 px-4 pb-4 pt-3">
-                <Button type="submit" variant="primary" fullWidth loading={tokenizing}>
-                  {tokenizing
-                    ? 'Validando tarjeta…'
-                    : failed
-                      ? 'Reintentar'
-                      : 'Continuar al resumen'}
-                </Button>
-              </div>
-            ) : null}
-          </form>
-        </FormProvider>
-      </div>
-    </div>
+        {body}
+      </SheetDialog>
+    </FormProvider>
   );
 }

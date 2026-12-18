@@ -26,10 +26,11 @@ const SET_STATUS = `mutation($project: ID!, $item: ID!, $field: ID!, $option: St
   }) { projectV2Item { id } }
 }`;
 
-const LIST_ITEMS = `query($project: ID!) {
+const LIST_ITEMS = `query($project: ID!, $after: String) {
   node(id: $project) {
     ... on ProjectV2 {
-      items(first: 100) {
+      items(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
         nodes {
           id
           fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
@@ -59,6 +60,20 @@ export function createBoard({ graphql, owner = 'ilemarandrade', number = 4 }) {
     return board;
   }
 
+  /** Every item of the board: the query is paged, so follow the cursor until the last page. */
+  async function allItems() {
+    const { projectId } = await load();
+    const nodes = [];
+    let after = null;
+    do {
+      const data = await graphql(LIST_ITEMS, { project: projectId, after });
+      const { nodes: page, pageInfo } = data.node.items;
+      nodes.push(...page);
+      after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
+    } while (after);
+    return nodes;
+  }
+
   return {
     loadBoard: load,
 
@@ -77,15 +92,11 @@ export function createBoard({ graphql, owner = 'ilemarandrade', number = 4 }) {
 
     /** Numbers of every issue on the board, whatever its status. */
     async listIssueNumbers() {
-      const { projectId } = await load();
-      const data = await graphql(LIST_ITEMS, { project: projectId });
-      return data.node.items.nodes.map((node) => node.content?.number).filter(Boolean);
+      return (await allItems()).map((node) => node.content?.number).filter(Boolean);
     },
 
     async listItems(status) {
-      const { projectId } = await load();
-      const data = await graphql(LIST_ITEMS, { project: projectId });
-      return data.node.items.nodes
+      return (await allItems())
         .filter((node) => node.content?.number && node.fieldValueByName?.name === status)
         .map((node) => ({ itemId: node.id, issue: node.content.number, status }));
     },

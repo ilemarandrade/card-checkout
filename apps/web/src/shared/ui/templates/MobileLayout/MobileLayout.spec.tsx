@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import * as stories from './MobileLayout.stories';
 
-const { Default, LongTitle } = composeStories(stories);
+const { Default, LongTitle, CustomBrandLabel, Centered } = composeStories(stories);
 
 describe('MobileLayout', () => {
   it('renders the title as the only h1 and the children', () => {
@@ -21,6 +21,20 @@ describe('MobileLayout', () => {
   it('omits the subtitle when not given', () => {
     render(<Default subtitle={undefined} />);
     expect(screen.queryByText('Paga con tu tarjeta en un solo paso.')).not.toBeInTheDocument();
+  });
+
+  it('shows a custom brand label and no h1 when there is no title', () => {
+    render(<CustomBrandLabel />);
+    expect(screen.getByText('Resultado')).toBeInTheDocument();
+    expect(screen.queryByText('Tienda')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it('centres the content when asked', () => {
+    render(<Centered />);
+    expect(screen.getByText('Contenido de la pantalla.').parentElement).toHaveClass(
+      'justify-center',
+    );
   });
 
   it('does not render its own main', () => {

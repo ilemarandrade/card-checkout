@@ -4,9 +4,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { listBlocks, normalizeEol, replaceBlock } from './blocks.mjs';
 import { resolveGeneratedConflicts } from './conflicts.mjs';
-import { renderCoverage, renderEndpoints, renderEr, renderProgress } from './generators.mjs';
+import { renderCoverage, renderEndpoints, renderEr } from './generators.mjs';
 import { REQUIRED_SECTIONS, missingSections } from './sections.mjs';
-import { fetchIssues, readJsonOrNull, readTextOrNull } from './sources.mjs';
+import { readJsonOrNull, readTextOrNull } from './sources.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -18,7 +18,6 @@ export async function prettierMarkdown(text) {
 }
 
 export const defaultGenerators = (root = ROOT) => ({
-  progress: { render: async () => renderProgress(await fetchIssues()), checked: false },
   coverage: {
     render: async () =>
       renderCoverage({
@@ -28,7 +27,7 @@ export const defaultGenerators = (root = ROOT) => ({
   },
   endpoints: {
     render: async () =>
-      renderEndpoints(await readJsonOrNull(resolve(root, 'apps/api/openapi.json'))),
+      renderEndpoints(await readJsonOrNull(resolve(root, 'docs/api/openapi.json'))),
   },
   er: {
     render: async () =>
@@ -54,8 +53,7 @@ async function resolveReadmeConflicts(readme, log) {
 }
 
 /**
- * generators: { [block]: { render: () => string | Promise<string>, checked?: boolean } }
- * `checked: false` blocks are rewritten by --write but ignored by --check.
+ * generators: { [block]: { render: () => string | Promise<string> } }
  */
 export async function run({
   argv,
@@ -94,10 +92,9 @@ export async function run({
   let next = original;
   const stale = [];
   for (const name of names) {
-    const { render, checked = true } = generators[name];
-    if (check && !checked) continue;
+    const { render } = generators[name];
     const updated = replaceBlock(next, name, await format(await render()));
-    if (updated !== next && checked) stale.push(name);
+    if (updated !== next) stale.push(name);
     next = updated;
   }
 

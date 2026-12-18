@@ -24,17 +24,17 @@ function setup(initial, generators) {
 }
 
 const doc =
-  '<!-- gen:er -->\n\nold\n\n<!-- /gen:er -->\n<!-- gen:progress -->\n\nold\n\n<!-- /gen:progress -->\n';
+  '<!-- gen:er -->\n\nold\n\n<!-- /gen:er -->\n<!-- gen:coverage -->\n\nold\n\n<!-- /gen:coverage -->\n';
 const gens = {
   er: { render: () => 'new er' },
-  progress: { render: async () => 'new progress', checked: false },
+  coverage: { render: async () => 'new coverage' },
 };
 
 test('--write rewrites every generated block and is idempotent', async () => {
   const { state, options } = setup(doc, gens);
   assert.equal(await run({ ...options, argv: ['--write'] }), 0);
   assert.match(state.text, /new er/);
-  assert.match(state.text, /new progress/);
+  assert.match(state.text, /new coverage/);
   assert.equal(await run({ ...options, argv: ['--write'] }), 0);
   assert.equal(state.writes, 1);
 });
@@ -44,11 +44,6 @@ test('--check fails naming the stale blocks and never prints their content', asy
   assert.equal(await run({ ...options, argv: ['--check'] }), 1);
   assert.match(state.logs.join('\n'), /gen:er/);
   assert.doesNotMatch(state.logs.join('\n'), /new er/);
-});
-
-test('--check ignores blocks marked checked: false', async () => {
-  const { options } = setup(doc.replace('old\n\n<!-- /gen:er', 'new er\n\n<!-- /gen:er'), gens);
-  assert.equal(await run({ ...options, argv: ['--check'] }), 0);
 });
 
 test('--check passes with CRLF line endings', async () => {
@@ -61,7 +56,7 @@ test('--only limits the blocks that are processed', async () => {
   const { state, options } = setup(doc, gens);
   assert.equal(await run({ ...options, argv: ['--write', '--only', 'er'] }), 0);
   assert.match(state.text, /new er/);
-  assert.match(state.text, /old\n\n<!-- \/gen:progress/);
+  assert.match(state.text, /old\n\n<!-- \/gen:coverage/);
 });
 
 test('--only with an unknown block throws', async () => {
@@ -89,7 +84,6 @@ test('--check passes for a README without markers and no generators', async () =
 test('defaultGenerators render placeholders when the sources do not exist yet', async () => {
   const root = await mkdtemp(join(tmpdir(), 'readme-sync-'));
   const generators = defaultGenerators(root);
-  assert.equal(generators.progress.checked, false);
   assert.match(await generators.coverage.render(), new RegExp(PLACEHOLDER));
   assert.equal(await generators.endpoints.render(), PLACEHOLDER);
   assert.equal(await generators.er.render(), PLACEHOLDER);
@@ -98,29 +92,15 @@ test('defaultGenerators render placeholders when the sources do not exist yet', 
 test('defaultGenerators read the api sources when they exist', async () => {
   const root = await mkdtemp(join(tmpdir(), 'readme-sync-'));
   await mkdir(join(root, 'apps/api/prisma'), { recursive: true });
+  await mkdir(join(root, 'docs/api'), { recursive: true });
   await writeFile(
-    join(root, 'apps/api/openapi.json'),
+    join(root, 'docs/api/openapi.json'),
     JSON.stringify({ paths: { '/api/health': { get: { summary: 'Salud' } } } }),
   );
   await writeFile(join(root, 'apps/api/prisma/schema.prisma'), 'model A {\n  id String @id\n}\n');
   const generators = defaultGenerators(root);
   assert.match(await generators.endpoints.render(), /\/api\/health/);
-  assert.match(await generators.er.render(), /erDiagram/);
-});
-
-test('--check does not render unchecked generators', async () => {
-  let rendered = false;
-  const { options } = setup('<!-- gen:progress -->\nx\n<!-- /gen:progress -->\n', {
-    progress: {
-      render: () => {
-        rendered = true;
-        return 'y';
-      },
-      checked: false,
-    },
-  });
-  assert.equal(await run({ ...options, argv: ['--check'] }), 0);
-  assert.equal(rendered, false);
+  assert.match(await generators.er.render(), /\| Columna \| Tipo \|/);
 });
 
 test('--check fails naming the missing required sections', async () => {

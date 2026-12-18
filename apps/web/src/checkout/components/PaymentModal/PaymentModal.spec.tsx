@@ -16,7 +16,13 @@ import type { CheckoutState } from '../../store/checkout.slice';
 jest.mock('../../api/checkout-api', () => ({ getCheckoutConfig: jest.fn() }));
 jest.mock('../../api/payment-provider-client', () => ({
   tokenizeCard: jest.fn(),
-  TokenizationError: class TokenizationError extends Error {},
+  TokenizationError: class TokenizationError extends Error {
+    issue?: { field: string; message: string };
+    constructor(message: string, _status: number, issue?: { field: string; message: string }) {
+      super(message);
+      this.issue = issue;
+    }
+  },
 }));
 
 const getConfig = checkoutApi.getCheckoutConfig as jest.Mock;
@@ -56,6 +62,7 @@ const emptyCheckout: CheckoutState = {
   configStatus: 'idle',
   configError: null,
   tokenizeStatus: 'idle',
+  tokenizeError: null,
 };
 
 function renderScreen(checkout: Partial<CheckoutState> = {}) {
@@ -133,6 +140,29 @@ describe('PaymentModal from the product screen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('focuses the card number when the form is submitted empty', async () => {
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await waitFor(() => expect(screen.getByLabelText('Número de tarjeta')).toHaveFocus());
+  });
+
+  it.each([
+    ['Vence', '1220'],
+    ['CVC', '12'],
+  ])('focuses %s when it is the first invalid field', async (label, value) => {
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    type(label, value);
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
+    expect(tokenize).not.toHaveBeenCalled();
+  });
+
   it('shows "Campo obligatorio" and does not tokenize when the terms are not accepted', async () => {
     renderScreen();
     await openModal();
@@ -180,6 +210,49 @@ describe('PaymentModal from the product screen', () => {
     tokenize.mockResolvedValue({ token: 'tok_2', brand: 'VISA', last4: '4242' });
     fireEvent.click(retry);
     expect(await screen.findByRole('heading', { name: 'Resumen del pago' })).toBeInTheDocument();
+  });
+
+  it('names the field in the alert, marks it, focuses it and scrolls to the alert', async () => {
+    const scroll = Element.prototype.scrollIntoView as jest.Mock;
+    scroll.mockClear();
+    tokenize.mockRejectedValueOnce(
+      new providerClient.TokenizationError('x', 422, {
+        field: 'holder',
+        message: 'no debe contener menos de 5 caracteres',
+      }),
+    );
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    const label = await screen.findByText('Nombre en la tarjeta', { selector: 'strong' });
+    const alert = label.closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByText('no debe contener menos de 5 caracteres')).toBeInTheDocument();
+    expect(screen.queryByText('No pudimos validar tu tarjeta.')).not.toBeInTheDocument();
+    const field = screen.getByLabelText('Nombre en la tarjeta');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveFocus();
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Número de tarjeta', 'number'],
+    ['Vence', 'expiry'],
+    ['CVC', 'cvc'],
+  ] as const)('puts the provider error on %s', async (label, field) => {
+    tokenize.mockRejectedValueOnce(
+      new providerClient.TokenizationError('x', 422, { field, message: 'Mensaje del proveedor' }),
+    );
+    renderScreen();
+    await openModal();
+    await screen.findByLabelText('Número de tarjeta');
+    fillValidForm();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al resumen' }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('does not show the previous failure when the modal is closed and opened again', async () => {

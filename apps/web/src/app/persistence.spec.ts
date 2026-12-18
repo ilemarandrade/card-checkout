@@ -155,6 +155,7 @@ describe('persistence', () => {
       quantity: 2,
       configStatus: 'idle',
       tokenizeStatus: 'idle',
+      tokenizeError: null,
     });
   });
 

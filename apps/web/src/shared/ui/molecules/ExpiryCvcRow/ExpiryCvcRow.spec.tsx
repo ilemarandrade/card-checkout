@@ -1,5 +1,6 @@
 import { composeStories } from '@storybook/react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 
 import * as stories from './ExpiryCvcRow.stories';
 
@@ -9,6 +10,14 @@ const expiry = () => screen.getByLabelText('Vence');
 const cvc = () => screen.getByLabelText('CVC');
 
 describe('ExpiryCvcRow', () => {
+  it('hands each ref to its own input', () => {
+    const expiryRef = createRef<HTMLInputElement>();
+    const cvcRef = createRef<HTMLInputElement>();
+    render(<Default expiryRef={expiryRef} cvcRef={cvcRef} />);
+    expect(expiryRef.current).toBe(expiry());
+    expect(cvcRef.current).toBe(cvc());
+  });
+
   it('masks 1226 as 12/26 and emits it', () => {
     const onExpiryChange = jest.fn();
     render(<Default onExpiryChange={onExpiryChange} />);

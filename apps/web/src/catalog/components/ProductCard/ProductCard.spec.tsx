@@ -59,10 +59,11 @@ describe('ProductCard', () => {
     expect(onPay).toHaveBeenCalledWith(2);
   });
 
-  it('disables paying, hides the selector and greys the image when sold out', () => {
+  it('disables paying and the selector and greys the image when sold out', () => {
     render(<SoldOut />);
     expect(screen.getByRole('button', { name: 'Pagar con tarjeta de crédito' })).toBeDisabled();
-    expect(screen.queryByRole('group', { name: 'Cantidad' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aumentar cantidad' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Disminuir cantidad' })).toBeDisabled();
     expect(screen.getByRole('img')).toHaveClass('grayscale');
     expect(screen.getByText('Agotado')).toBeInTheDocument();
   });

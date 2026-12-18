@@ -60,9 +60,7 @@ export function ProductCard({ product, onPay, priority = false }: ProductCardPro
           <StockIndicator stock={product.stock} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {soldOut ? null : (
-            <QuantitySelector value={quantity} max={product.stock} onChange={setQuantity} />
-          )}
+          <QuantitySelector value={quantity} max={product.stock} onChange={setQuantity} />
           <Button
             variant="primary"
             disabled={soldOut}

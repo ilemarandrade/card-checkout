@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import * as stories from './SummaryBackdrop.stories';
 
-const { Default, Paying, ThreeInstallments, LongContent, WithError } = composeStories(stories);
+const { Default, Paying, ThreeInstallments, LongContent, WithError, WithCustomer } =
+  composeStories(stories);
 
 describe('SummaryBackdrop', () => {
   it('shows the step, the breakdown and the pay button with the total', () => {
@@ -44,6 +45,57 @@ describe('SummaryBackdrop', () => {
     render(<Default />);
     expect(screen.getByText(/Calle 72 # 10-34/)).toBeInTheDocument();
     expect(screen.getByText(/Bogotá, Cundinamarca/)).toBeInTheDocument();
+  });
+
+  it('shows the customer name, phone and email when the store has them', () => {
+    render(<WithCustomer />);
+    expect(screen.getByText('Ana María Pérez')).toBeInTheDocument();
+    expect(screen.getByText(/3001234567/)).toBeInTheDocument();
+    expect(screen.getByText(/ana@example.com/)).toBeInTheDocument();
+  });
+
+  it('omits the customer lines when there is no customer', () => {
+    render(<Default />);
+    expect(screen.queryByText(/ana@example.com/)).not.toBeInTheDocument();
+  });
+
+  it('is a modal dialog with a close button that calls onClose', () => {
+    const onClose = jest.fn();
+    render(<Default onClose={onClose} />);
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders the given background behind the dialog', () => {
+    render(<Default background={<p>Fondo de prueba</p>} />);
+    expect(screen.getByText('Fondo de prueba')).toBeInTheDocument();
+  });
+
+  it('keeps the background inert and hidden so nothing behind can take focus', () => {
+    const { container } = render(<Default background={<button type="button">Detrás</button>} />);
+    const background = container.querySelector('[data-background]');
+    expect(background).toHaveAttribute('inert');
+    expect(background).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Detrás' })).not.toBeInTheDocument();
+  });
+
+  it('while paying blocks close, Escape and the backdrop', () => {
+    const onClose = jest.fn();
+    const { container } = render(<Paying onClose={onClose} />);
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(container.querySelector('[data-backdrop]')!);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('unlocks the close button after a failed payment', () => {
+    const onClose = jest.fn();
+    render(<WithError onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('calls onPay once per click and onEdit from each edit button', () => {

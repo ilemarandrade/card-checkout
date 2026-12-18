@@ -24,3 +24,7 @@ export const LongTitle: Story = {
     title: 'Un título extremadamente largo para comprobar que el encabezado no desborda a 320 px',
   },
 };
+
+export const CustomBrandLabel: Story = { args: { title: undefined, brandLabel: 'Resultado' } };
+
+export const Centered: Story = { args: { title: undefined, centered: true } };

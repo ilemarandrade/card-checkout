@@ -1,8 +1,15 @@
-import type { Preview } from '@storybook/react-vite';
+import type { Preview, StoryFn } from '@storybook/react-vite';
 
 import '../src/shared/design-system/theme.css';
 
 const preview: Preview = {
+  decorators: [
+    (Story: StoryFn) => (
+      <div className="tablet:p-6 min-h-screen p-4">
+        <Story />
+      </div>
+    ),
+  ],
   parameters: {
     layout: 'fullscreen',
     viewport: {

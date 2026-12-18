@@ -25,6 +25,7 @@ const base: CheckoutState = {
   configStatus: 'succeeded',
   configError: null,
   tokenizeStatus: 'idle',
+  tokenizeError: null,
 };
 
 const savedCustomer = {

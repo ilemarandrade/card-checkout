@@ -59,6 +59,75 @@ describe('tokenizeCard', () => {
     expect(error.message).not.toMatch(/4242|123/);
   });
 
+  it.each([
+    ['card_holder', 'no debe contener menos de 5 caracteres', 'holder'],
+    ['number', 'El número de tarjeta es inválido. Luhn check falló.', 'number'],
+    ['exp_month', 'debe tener la propiedad requerida exp_month', 'expiry'],
+    ['exp_year', 'debe tener la propiedad requerida exp_year', 'expiry'],
+    ['cvc', 'debe tener la propiedad requerida cvc', 'cvc'],
+  ])('ties %s to its form field', async (key, text, field) => {
+    reply(422, { error: { type: 'INPUT_VALIDATION_ERROR', messages: { [key]: [text] } } });
+    const { issue } = await failure();
+    expect(issue?.field).toBe(field);
+  });
+
+  it('keeps the provider text when it is readable', async () => {
+    reply(422, {
+      error: { messages: { card_holder: ['no debe contener menos de 5 caracteres'] } },
+    });
+    expect((await failure()).issue).toEqual({
+      field: 'holder',
+      message: 'no debe contener menos de 5 caracteres',
+    });
+  });
+
+  it.each([
+    ['number', 'debe coincidir con el patron "^\\d{12,19}$"', 'Revisa el número de la tarjeta.'],
+    ['exp_month', 'debe coincidir con el patron "^\\d{2}$"', 'Revisa la fecha de vencimiento.'],
+    ['cvc', 'debe coincidir con el patron "^\\d{3,4}$"', 'El CVC tiene 3 o 4 dígitos.'],
+    ['card_holder', 'debe tener la propiedad requerida card_holder', 'Campo obligatorio'],
+  ])('replaces the technical wording of %s with our copy', async (key, text, message) => {
+    reply(422, { error: { messages: { [key]: [text] } } });
+    expect((await failure()).issue?.message).toBe(message);
+  });
+
+  it('picks the first field in screen order, whatever order the provider sent', async () => {
+    reply(422, {
+      error: {
+        messages: {
+          cvc: ['debe tener la propiedad requerida cvc'],
+          exp_year: ['debe coincidir con el patron "^\\d{2}$"'],
+          card_holder: ['no debe contener menos de 5 caracteres'],
+        },
+      },
+    });
+    expect((await failure()).issue?.field).toBe('holder');
+  });
+
+  it('skips unknown keys, empty lists and messages that echo a card number', async () => {
+    reply(422, {
+      error: {
+        messages: { extra: ['x'], number: [], cvc: ['4242424242424242'], exp_year: ['vencida'] },
+      },
+    });
+    expect((await failure()).issue).toEqual({ field: 'expiry', message: 'vencida' });
+  });
+
+  it.each([
+    ['no messages', { error: { type: 'UNAUTHORIZED', reason: 'x' } }],
+    ['messages that are not lists', { error: { messages: { number: 'mal' } } }],
+    ['only unknown keys', { error: { messages: { extra: ['x'] } } }],
+    ['an empty body', null],
+  ])('has no issue with %s', async (_name, body) => {
+    reply(401, body);
+    expect((await failure()).issue).toBeUndefined();
+  });
+
+  it('has no issue when the error body is not JSON', async () => {
+    fetchMock.mockResolvedValue({ status: 500, json: () => Promise.reject(new Error('x')) });
+    expect(await failure()).toMatchObject({ status: 500, issue: undefined });
+  });
+
   it('fails on a network error', async () => {
     fetchMock.mockRejectedValue(new TypeError('failed 4242424242424242'));
     const error = await failure();

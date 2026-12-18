@@ -11,7 +11,11 @@ import { ApiError, type SerializedApiError } from '@/shared/api/api-error';
 import { detectCardBrand, normalizeCardNumber, parseExpiry } from '@/shared/lib/card';
 
 import { getCheckoutConfig, type CheckoutConfigDto } from '../api/checkout-api';
-import { tokenizeCard } from '../api/payment-provider-client';
+import {
+  tokenizeCard,
+  TokenizationError,
+  type ProviderIssue,
+} from '../api/payment-provider-client';
 import type { CardFormValues, DeliveryFormValues } from '../schemas';
 
 export type CheckoutStep = 'PRODUCT' | 'PAYMENT_FORM' | 'SUMMARY' | 'RESULT';
@@ -39,6 +43,8 @@ export interface CheckoutState {
   configStatus: ConfigStatus;
   configError: SerializedApiError | null;
   tokenizeStatus: TokenizeStatus;
+  /** Provider validation error tied to one field; `null` falls back to the generic text. */
+  tokenizeError: ProviderIssue | null;
 }
 
 const initialState: CheckoutState = {
@@ -54,6 +60,7 @@ const initialState: CheckoutState = {
   configStatus: 'idle',
   configError: null,
   tokenizeStatus: 'idle',
+  tokenizeError: null,
 };
 
 const createThunk = createAsyncThunk.withTypes<{
@@ -107,7 +114,7 @@ export function tokenizeAndSave({
     const { acceptance } = state.config ?? {};
     const expiry = parseExpiry(card.expiry);
     if (!acceptance || !expiry) {
-      dispatch(tokenizeFailed());
+      dispatch(tokenizeFailed(undefined));
       return false;
     }
     try {
@@ -122,7 +129,7 @@ export function tokenizeAndSave({
       const brand = result.brand.toUpperCase();
       const known = brand === 'VISA' || brand === 'MASTERCARD' ? brand : detectCardBrand(digits);
       if (known === 'UNKNOWN') {
-        dispatch(tokenizeFailed());
+        dispatch(tokenizeFailed(undefined));
         return false;
       }
       const success: TokenizeSuccess = {
@@ -146,8 +153,8 @@ export function tokenizeAndSave({
       };
       dispatch(tokenizeSucceeded(success));
       return true;
-    } catch {
-      dispatch(tokenizeFailed());
+    } catch (error) {
+      dispatch(tokenizeFailed(error instanceof TokenizationError ? error.issue : undefined));
       return false;
     }
   };
@@ -182,6 +189,7 @@ const checkoutSlice = createSlice({
     },
     tokenizeStarted(state) {
       state.tokenizeStatus = 'loading';
+      state.tokenizeError = null;
     },
     tokenizeSucceeded(state, { payload }: PayloadAction<TokenizeSuccess>) {
       state.cardMeta = payload.cardMeta;
@@ -192,8 +200,9 @@ const checkoutSlice = createSlice({
       state.idempotencyKey = null;
       state.step = 'SUMMARY';
     },
-    tokenizeFailed(state) {
+    tokenizeFailed(state, { payload }: PayloadAction<ProviderIssue | undefined>) {
       state.tokenizeStatus = 'failed';
+      state.tokenizeError = payload ?? null;
     },
   },
   extraReducers: (builder) => {

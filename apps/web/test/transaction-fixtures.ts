@@ -43,6 +43,7 @@ export function readyState(): Pick<RootState, 'catalog' | 'checkout'> {
       configStatus: 'succeeded',
       configError: null,
       tokenizeStatus: 'idle',
+      tokenizeError: null,
     },
   };
 }
