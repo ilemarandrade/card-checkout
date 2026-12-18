@@ -11,7 +11,7 @@ describe('TransactionResult', () => {
     render(<Approved />);
     expect(screen.getByRole('heading', { name: '¡Pago aprobado!' })).toBeInTheDocument();
     expect(screen.getByText('Tu pedido está confirmado.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Volver al producto' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver al catálogo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Usar otra tarjeta' })).not.toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe('TransactionResult', () => {
     expect(screen.getByText('Fecha')).toBeInTheDocument();
     expect(screen.getByText(/17\/12\/2026/)).toBeInTheDocument();
     expect(screen.getByText(/9:30/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Volver al producto' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver al catálogo' })).toBeInTheDocument();
   });
 
   it('is a page with the "Resultado" brand bar, with no step, extra title or fixed foot', () => {
@@ -86,7 +86,7 @@ describe('TransactionResult', () => {
 
   it('puts the actions full width inside the content, the retry one secondary', () => {
     render(<Declined />);
-    const back = screen.getByRole('button', { name: 'Volver al producto' });
+    const back = screen.getByRole('button', { name: 'Volver al catálogo' });
     const retry = screen.getByRole('button', { name: 'Usar otra tarjeta' });
     expect(back).toHaveClass('w-full');
     expect(retry).toHaveClass('w-full');
@@ -103,7 +103,7 @@ describe('TransactionResult', () => {
   it('calls onBack', () => {
     const onBack = jest.fn();
     render(<Approved onBack={onBack} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Volver al producto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 

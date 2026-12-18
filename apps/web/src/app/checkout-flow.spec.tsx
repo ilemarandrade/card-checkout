@@ -87,7 +87,7 @@ describe('checkout flow (store and routes real, services mocked)', () => {
     expect(await screen.findByRole('heading', { name: '¡Pago aprobado!' })).toBeInTheDocument();
     expect(callsTo('/products')).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Volver al producto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }));
     expect(await screen.findByText('Últimas 3 unidades')).toBeInTheDocument();
     expect(callsTo('/products')).toHaveLength(2);
     expect(screen.getByText('Compra confirmada. El stock ya se actualizó.')).toBeInTheDocument();

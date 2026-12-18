@@ -169,7 +169,7 @@ export function TransactionResult({
         {waiting ? null : (
           <div className="flex w-full flex-col gap-2">
             <Button variant="primary" fullWidth onClick={onBack}>
-              Volver al producto
+              Volver al catálogo
             </Button>
             {canRetry ? (
               <Button variant="secondary" fullWidth onClick={onUseAnotherCard}>

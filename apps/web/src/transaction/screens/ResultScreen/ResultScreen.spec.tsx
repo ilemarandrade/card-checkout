@@ -83,9 +83,9 @@ describe('ResultScreen', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('"Volver al producto" empties the store, reloads the products and goes to /', async () => {
+  it('"Volver al catálogo" empties the store, reloads the products and goes to /', async () => {
     const { store } = renderResult({});
-    fireEvent.click(screen.getByRole('button', { name: 'Volver al producto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }));
     expect(screen.getByTestId('path')).toHaveTextContent('/');
     expect(store.getState().transaction.status).toBe('IDLE');
     expect(store.getState().checkout.productId).toBeNull();
