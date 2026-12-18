@@ -11,7 +11,11 @@ import { ApiError, type SerializedApiError } from '@/shared/api/api-error';
 import { detectCardBrand, normalizeCardNumber, parseExpiry } from '@/shared/lib/card';
 
 import { getCheckoutConfig, type CheckoutConfigDto } from '../api/checkout-api';
-import { tokenizeCard, TokenizationError } from '../api/payment-provider-client';
+import {
+  tokenizeCard,
+  TokenizationError,
+  type ProviderIssue,
+} from '../api/payment-provider-client';
 import type { CardFormValues, DeliveryFormValues } from '../schemas';
 
 export type CheckoutStep = 'PRODUCT' | 'PAYMENT_FORM' | 'SUMMARY' | 'RESULT';
@@ -39,8 +43,8 @@ export interface CheckoutState {
   configStatus: ConfigStatus;
   configError: SerializedApiError | null;
   tokenizeStatus: TokenizeStatus;
-  /** Provider message to show above the form; `null` falls back to the generic text. */
-  tokenizeError: string | null;
+  /** Provider validation error tied to one field; `null` falls back to the generic text. */
+  tokenizeError: ProviderIssue | null;
 }
 
 const initialState: CheckoutState = {
@@ -150,7 +154,7 @@ export function tokenizeAndSave({
       dispatch(tokenizeSucceeded(success));
       return true;
     } catch (error) {
-      dispatch(tokenizeFailed(error instanceof TokenizationError ? error.detail : undefined));
+      dispatch(tokenizeFailed(error instanceof TokenizationError ? error.issue : undefined));
       return false;
     }
   };
@@ -196,7 +200,7 @@ const checkoutSlice = createSlice({
       state.idempotencyKey = null;
       state.step = 'SUMMARY';
     },
-    tokenizeFailed(state, { payload }: PayloadAction<string | undefined>) {
+    tokenizeFailed(state, { payload }: PayloadAction<ProviderIssue | undefined>) {
       state.tokenizeStatus = 'failed';
       state.tokenizeError = payload ?? null;
     },
