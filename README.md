@@ -134,7 +134,7 @@ QA corre fuera de AWS para no pagar un segundo ambiente ([ADR 0006](docs/adr/000
 
 ## 🧭 Cómo probar
 
-Abre la [app en producción](https://d1suu2n3xh3ib4.cloudfront.net) o la de [QA](https://card-checkout-web.pages.dev) y recorre el flujo de cinco pantallas descrito en [💳 Flujo de pago](#-flujo-de-pago), desde "Pagar con tarjeta de crédito" hasta "Volver al producto". Para completarlo necesitas estos datos:
+Abre la [app en producción](https://d1suu2n3xh3ib4.cloudfront.net) o la de [QA](https://card-checkout-web.pages.dev) y recorre el flujo de cinco pantallas descrito en [💳 Flujo de pago](#-flujo-de-pago), desde "Pagar con tarjeta de crédito" hasta "Volver al catálogo". Para completarlo necesitas estos datos:
 
 **Tarjetas del sandbox**
 
@@ -402,7 +402,7 @@ El pago es idempotente: cada intento lleva un `Idempotency-Key` (UUID) que se co
 Consulta el estado cada 2 s, hasta 60 s ("Estamos confirmando tu pago"). Según el estado final muestra:
 
 - **Aprobado:** "¡Pago aprobado!", con referencia, monto y fecha.
-- **Rechazado o anulado:** "Pago rechazado" con el motivo, y las opciones "Volver al producto" y "Usar otra tarjeta".
+- **Rechazado o anulado:** "Pago rechazado" con el motivo, y las opciones "Volver al catálogo" y "Usar otra tarjeta".
 - **Error:** "No pudimos procesar el pago".
 - **Pendiente tras 60 s:** "Pago en verificación", con la referencia para consultarla después; el conciliador del backend lo resuelve ([ADR 0004](docs/adr/0004-reconciliation-instead-of-webhook.md)).
 
@@ -410,7 +410,7 @@ Si se refresca la página con el pago `PENDING`, la consulta se reanuda desde el
 
 ### 🔁 Pantalla 5: vuelta al producto
 
-"Volver al producto" vacía el checkout, recarga la primera página del catálogo para mostrar el stock actualizado y, si el pago fue aprobado, muestra el aviso "Compra confirmada. El stock ya se actualizó."
+"Volver al catálogo" vacía el checkout, recarga la primera página del catálogo para mostrar el stock actualizado y, si el pago fue aprobado, muestra el aviso "Compra confirmada. El stock ya se actualizó."
 
 ### 📦 Reserva de stock
 
@@ -516,7 +516,7 @@ En cada arranque del contenedor de la API corren las migraciones (`prisma migrat
 | Workspace |                     Líneas |      Ramas | Funciones | Sentencias |
 | --------- | -------------------------: | ---------: | --------: | ---------: |
 | API       | 🚧 Próximamente · Etapa S1 |            |           |            |
-| Web       |                   100 % ✅ | 97.12 % ✅ |  100 % ✅ | 99.49 % ✅ |
+| Web       |                   100 % ✅ | 97.11 % ✅ |  100 % ✅ | 99.49 % ✅ |
 
 Umbral mínimo: 85 %.
 

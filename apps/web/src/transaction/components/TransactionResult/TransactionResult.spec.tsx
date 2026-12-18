@@ -86,7 +86,7 @@ describe('TransactionResult', () => {
 
   it('puts the actions full width inside the content, the retry one secondary', () => {
     render(<Declined />);
-    const back = screen.getByRole('button', { name: 'Volver al producto' });
+    const back = screen.getByRole('button', { name: 'Volver al catálogo' });
     const retry = screen.getByRole('button', { name: 'Usar otra tarjeta' });
     expect(back).toHaveClass('w-full');
     expect(retry).toHaveClass('w-full');
