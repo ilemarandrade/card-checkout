@@ -219,4 +219,61 @@ describe('SummaryScreen', () => {
     expect(await screen.findByLabelText('Dirección')).toHaveValue('Calle 1 # 2-3');
     expect(screen.getByLabelText('Número de tarjeta')).toHaveValue('');
   });
+
+  it('shows the customer data in the delivery box', () => {
+    renderSummary();
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.getByText(/3001234567/)).toBeInTheDocument();
+    expect(screen.getByText(/ana@example.com/)).toBeInTheDocument();
+  });
+
+  it('shows the product page dimmed behind the dialog', () => {
+    renderSummary();
+    expect(screen.getByRole('dialog', { name: 'Resumen de tu compra' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Productos' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Productos', hidden: true })).toBeInTheDocument();
+  });
+
+  it('"Cerrar" returns to the product list keeping the cart and the transaction untouched', async () => {
+    const { store } = renderSummary();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const { checkout } = store.getState();
+    expect(checkout.step).toBe('PRODUCT');
+    expect(checkout.productId).toBe('p1');
+    expect(checkout.quantity).toBe(2);
+    expect(checkout.cardMeta).not.toBeNull();
+  });
+
+  it('blocks close, Escape and the backdrop while the payment is processing, then unlocks on error', async () => {
+    let release: () => void = () => undefined;
+    handler.mockImplementation(async (config) => {
+      if (config.url === '/transactions') {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return respond(config, 500, errorEnvelope(500, 'INTERNAL_ERROR', 'Error.'));
+      }
+      return respond(config, 200, envelope([product], { pagination }));
+    });
+    const { container } = renderSummary();
+    fireEvent.click(payButton());
+    const close = await screen.findByRole('button', { name: 'Cerrar' });
+    await waitFor(() => expect(close).toBeDisabled());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(container.querySelector('[data-backdrop]')!);
+    fireEvent.click(close);
+    expect(screen.getByRole('dialog', { name: 'Resumen de tu compra' })).toBeInTheDocument();
+    for (const edit of screen.getAllByRole('button', { name: 'Editar datos' })) {
+      expect(edit).toBeDisabled();
+    }
+    await act(async () => {
+      release();
+    });
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(await screen.findByRole('heading', { name: 'Productos' })).toBeVisible();
+  });
 });

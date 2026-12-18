@@ -7,7 +7,7 @@ import type { CardBrandLogoProps } from '@/shared/ui/atoms/CardBrandLogo';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { Text } from '@/shared/ui/atoms/Text';
 import { SummaryRow } from '@/shared/ui/molecules/SummaryRow';
-import { CheckoutLayout } from '@/shared/ui/templates/CheckoutLayout';
+import { SheetDialog } from '@/shared/ui/templates/SheetDialog';
 
 export interface SummaryBackdropProps {
   product: { name: string; imageUrl: string; priceCents: number };
@@ -15,11 +15,17 @@ export interface SummaryBackdropProps {
   summary: { baseFeeCents: number; deliveryFeeCents: number; totalCents: number };
   card: { brand: CardBrandLogoProps['brand']; last4: string; installments: number };
   delivery: { address: string; city: string; department: string };
+  /** Name, phone and email saved with the delivery; the lines are omitted when `null`. */
+  customer?: { fullName: string; phone: string; email: string } | null;
+  /** Page shown dimmed behind the dialog; defaults to the product image. */
+  background?: ReactNode;
   paying: boolean;
   /** Payment error to show above the action; the button stays enabled to retry. */
   error?: string | null;
   onPay: () => void;
   onEdit: () => void;
+  /** Back to the product; blocked while paying. */
+  onClose: () => void;
 }
 
 function Box({
@@ -51,10 +57,13 @@ export function SummaryBackdrop({
   summary,
   card,
   delivery,
+  customer = null,
+  background,
   paying,
   error = null,
   onPay,
   onEdit,
+  onClose,
 }: SummaryBackdropProps) {
   const installmentsLabel = `${card.installments} ${card.installments === 1 ? 'cuota' : 'cuotas'}`;
 
@@ -69,87 +78,101 @@ export function SummaryBackdrop({
     </button>
   );
 
-  return (
-    <div className="fixed inset-0 overflow-hidden">
-      <div aria-hidden="true" className="absolute inset-0 flex flex-col bg-neutral-50 opacity-60">
-        <img
-          src={product.imageUrl}
-          alt=""
-          width={400}
-          height={300}
-          loading="lazy"
-          decoding="async"
-          className="aspect-4/3 w-full object-cover"
-        />
-        <p className="m-0 break-words p-4 text-lg font-bold text-neutral-900">{product.name}</p>
-      </div>
-      <div className="absolute inset-0 z-40 bg-neutral-900/55" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="summary-title"
-        className="bg-neutral-0 h-15/16 absolute inset-x-0 bottom-0 z-50 overflow-hidden rounded-t-lg shadow-lg"
-      >
-        <CheckoutLayout
-          step="Paso 2 de 2 · Resumen"
-          title="Resumen de tu compra"
-          titleId="summary-title"
-          action={
-            <>
-              {error ? (
-                <div
-                  role="alert"
-                  className="bg-neutral-0 text-danger-500 ring-danger-500 mb-3 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
-                >
-                  <Icon name="alert" />
-                  <span className="min-w-0 break-words text-neutral-900">{error}</span>
-                </div>
-              ) : null}
-              <Button variant="primary" fullWidth loading={paying} onClick={onPay}>
-                {paying ? (
-                  'Procesando pago…'
-                ) : (
-                  <>
-                    <Icon name="lock" />
-                    Pagar {formatCOP(summary.totalCents)}
-                  </>
-                )}
-              </Button>
-              <Text size="xs" tone="muted" className="mb-0 mt-2 text-center">
-                Pago protegido. No guardamos los datos de tu tarjeta.
-              </Text>
-            </>
-          }
+  const footer = (
+    <>
+      {error ? (
+        <div
+          role="alert"
+          className="bg-neutral-0 text-danger-500 ring-danger-500 mb-3 flex items-start gap-3 rounded-md px-4 py-3 text-sm ring-1 ring-inset"
         >
-          <section className="bg-neutral-0 rounded-lg p-4 shadow-sm" aria-label="Detalle del pago">
-            <dl className="m-0">
-              <SummaryRow
-                label={`${product.name} × ${quantity}`}
-                cents={product.priceCents * quantity}
-              />
-              <SummaryRow label="Tarifa base" cents={summary.baseFeeCents} />
-              <SummaryRow label="Tarifa de envío" cents={summary.deliveryFeeCents} />
-              <SummaryRow label="Total" cents={summary.totalCents} emphasis />
-            </dl>
-          </section>
-          <Box title="Tarjeta" action={editButton}>
-            <div className="flex items-center gap-3 font-medium tabular-nums">
-              <CardBrandLogo brand={card.brand} />
-              <span>•••• {card.last4}</span>
-              <Text as="span" size="xs" tone="muted" weight="regular">
-                · {installmentsLabel}
-              </Text>
-            </div>
-          </Box>
-          <Box title="Entrega" action={editButton}>
-            <Text size="sm" className="m-0 break-words">
-              {delivery.address}
-              <br />
-              {delivery.city}, {delivery.department}
-            </Text>
-          </Box>
-        </CheckoutLayout>
+          <Icon name="alert" />
+          <span className="min-w-0 break-words text-neutral-900">{error}</span>
+        </div>
+      ) : null}
+      <Button variant="primary" fullWidth loading={paying} onClick={onPay}>
+        {paying ? (
+          'Procesando pago…'
+        ) : (
+          <>
+            <Icon name="lock" />
+            Pagar {formatCOP(summary.totalCents)}
+          </>
+        )}
+      </Button>
+      <Text size="xs" tone="muted" className="mb-0 mt-2 text-center">
+        Pago protegido. No guardamos los datos de tu tarjeta.
+      </Text>
+    </>
+  );
+
+  return (
+    <>
+      <div aria-hidden="true" className="fixed inset-0 overflow-hidden bg-neutral-50">
+        {background ?? (
+          <div className="flex flex-col opacity-60">
+            <img
+              src={product.imageUrl}
+              alt=""
+              width={400}
+              height={300}
+              loading="lazy"
+              decoding="async"
+              className="aspect-4/3 w-full object-cover"
+            />
+            <p className="m-0 break-words p-4 text-lg font-bold text-neutral-900">{product.name}</p>
+          </div>
+        )}
       </div>
-    </div>
+      <SheetDialog
+        step="Paso 2 de 2 · Resumen"
+        title="Resumen de tu compra"
+        titleId="summary-title"
+        onClose={onClose}
+        closeDisabled={paying}
+        footer={footer}
+      >
+        <section className="bg-neutral-0 rounded-lg p-4 shadow-sm" aria-label="Detalle del pago">
+          <dl className="m-0">
+            <SummaryRow
+              label={`${product.name} × ${quantity}`}
+              cents={product.priceCents * quantity}
+            />
+            <SummaryRow label="Tarifa base" cents={summary.baseFeeCents} />
+            <SummaryRow label="Tarifa de envío" cents={summary.deliveryFeeCents} />
+            <SummaryRow label="Total" cents={summary.totalCents} emphasis />
+          </dl>
+        </section>
+        <Box title="Tarjeta" action={editButton}>
+          <div className="flex items-center gap-3 font-medium tabular-nums">
+            <CardBrandLogo brand={card.brand} />
+            <span>•••• {card.last4}</span>
+            <Text as="span" size="xs" tone="muted" weight="regular">
+              · {installmentsLabel}
+            </Text>
+          </div>
+        </Box>
+        <Box title="Entrega" action={editButton}>
+          <Text size="sm" className="m-0 break-words">
+            {customer ? (
+              <>
+                <strong>{customer.fullName}</strong>
+                <br />
+              </>
+            ) : null}
+            {delivery.address}
+            <br />
+            {delivery.city}, {delivery.department}
+            {customer ? (
+              <>
+                <br />
+                {customer.phone}
+                <br />
+                {customer.email}
+              </>
+            ) : null}
+          </Text>
+        </Box>
+      </SheetDialog>
+    </>
   );
 }

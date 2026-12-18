@@ -23,6 +23,7 @@ const meta = {
     paying: false,
     onPay: noop,
     onEdit: noop,
+    onClose: noop,
   },
 } satisfies Meta<typeof SummaryBackdrop>;
 
@@ -30,6 +31,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithCustomer: Story = {
+  args: {
+    customer: { fullName: 'Ana María Pérez', phone: '3001234567', email: 'ana@example.com' },
+  },
+};
 
 export const Paying: Story = { args: { paying: true } };
 
@@ -50,6 +57,11 @@ export const LongContent: Story = {
     },
     quantity: 12,
     summary: { baseFeeCents: 100000, deliveryFeeCents: 900000, totalCents: 228780000 },
+    customer: {
+      fullName: 'Ana María Pérez Rodríguez de la Hoz',
+      phone: '3001234567',
+      email: 'ana.maria.perez.rodriguez.de.la.hoz@correo-de-ejemplo-muy-largo.com.co',
+    },
     delivery: {
       address:
         'Carrera 100 # 200-300, torre 5, apartamento 1204, conjunto residencial Los Almendros',
